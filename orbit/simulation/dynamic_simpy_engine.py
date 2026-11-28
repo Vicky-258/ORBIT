@@ -392,16 +392,48 @@ class DynamicSimPyEngine:
                     demands[node.id] = {"read_ms": 3.0, "write_ms": 7.0}
 
             elif cat == ComponentCategory.CACHE or "redis" in name_lower:
-                demands[node.id] = {"lookup_ms": 0.65, "write_ms": 0.75}
+                status, model, warns = self.registry.check_compatibility(node.model_name, node.version, workload)
+                warnings.extend(warns)
+                if model:
+                    p = model.fitted_parameters
+                    demands[node.id] = {
+                        "lookup_ms": float(p.get("base_hit_latency_ms", 0.65)),
+                        "write_ms": float(p.get("write_ms", p.get("base_hit_latency_ms", 0.65) + 0.10)),
+                    }
+                else:
+                    warnings.append(f"Uncalibrated CACHE node '{node.model_name}:{node.version}' (status={status}); applying conservative fallback.")
+                    demands[node.id] = {"lookup_ms": 1.10, "write_ms": 1.25}
 
             elif cat in (ComponentCategory.INGRESS, ComponentCategory.COMPUTE):
-                demands[node.id] = {"route_ms": 0.35, "process_ms": 1.20}
+                status, model, warns = self.registry.check_compatibility(node.model_name, node.version, workload)
+                warnings.extend(warns)
+                if model:
+                    p = model.fitted_parameters
+                    demands[node.id] = {
+                        "route_ms": float(p.get("route_ms", 0.35)),
+                        "process_ms": float(p.get("process_ms", 1.20)),
+                    }
+                else:
+                    warnings.append(f"Uncalibrated {cat.value} node '{node.model_name}:{node.version}' (status={status}); using fallback baseline.")
+                    demands[node.id] = {"route_ms": 0.50, "process_ms": 1.50}
 
             elif cat == ComponentCategory.QUEUE:
-                demands[node.id] = {"enqueue_ms": 0.45, "dequeue_ms": 0.50}
+                status, model, warns = self.registry.check_compatibility(node.model_name, node.version, workload)
+                warnings.extend(warns)
+                if model:
+                    p = model.fitted_parameters
+                    demands[node.id] = {
+                        "enqueue_ms": float(p.get("enqueue_ms", 0.45)),
+                        "dequeue_ms": float(p.get("dequeue_ms", 0.50)),
+                    }
+                else:
+                    warnings.append(f"Uncalibrated QUEUE node '{node.model_name}:{node.version}' (status={status}); using fallback baseline.")
+                    demands[node.id] = {"enqueue_ms": 0.70, "dequeue_ms": 0.80}
 
             else:
-                demands[node.id] = {"default_ms": 1.0}
+                status, model, warns = self.registry.check_compatibility(node.model_name, node.version, workload)
+                warnings.extend(warns)
+                demands[node.id] = {"default_ms": 1.0 if model else 1.5}
 
         return demands
 

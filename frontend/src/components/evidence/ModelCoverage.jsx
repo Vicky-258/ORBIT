@@ -47,18 +47,18 @@ export default function ModelCoverage() {
   ];
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="p-4 rounded-xl bg-[#121215] border border-white/[0.08] text-zinc-300 space-y-1">
-        <span className="font-semibold text-white">Empirical Model Operating Ranges</span>
-        <p className="text-zinc-400 leading-relaxed">
-          The table below indicates the validated boundaries for each empirical performance model registered in SQLite. Operating within the <strong className="text-emerald-400">OBSERVED</strong> range guarantees high fidelity.
+    <div className="space-y-4 text-xs font-sans">
+      <div className="p-5 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] space-y-1.5 shadow-xs">
+        <span className="font-bold text-[var(--text-primary)]">Empirical Model Operating Ranges</span>
+        <p className="text-[var(--text-secondary)] leading-relaxed">
+          The table below indicates the validated boundaries for each empirical performance model registered in SQLite. Operating within the <strong className="text-[var(--status-active)] font-semibold">OBSERVED</strong> range guarantees high fidelity.
         </p>
       </div>
 
-      <div className="rounded-xl border border-white/[0.08] bg-[#121215] overflow-hidden shadow-xs">
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-container-lowest)] overflow-hidden shadow-xs">
         <table className="w-full text-left">
           <thead>
-            <tr className="border-b border-white/[0.08] bg-[#09090b] text-zinc-400">
+            <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)] text-[var(--text-secondary)] font-mono">
               <th className="py-3 px-4 font-semibold">Component &amp; Version</th>
               <th className="py-3 px-4 font-semibold">Coverage Status</th>
               <th className="py-3 px-4 font-semibold">Validated Operating Range</th>
@@ -66,22 +66,22 @@ export default function ModelCoverage() {
               <th className="py-3 px-4 font-semibold">Validation Notes</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.05]">
+          <tbody className="divide-y divide-[var(--border-subtle)]">
             {coverageData.map((row, idx) => (
-              <tr key={idx} className="hover:bg-white/[0.02]">
-                <td className="py-3 px-4 font-semibold text-white font-mono text-[11px]">
+              <tr key={idx} className="hover:bg-[var(--surface-container-high)]/30 transition-colors">
+                <td className="py-3 px-4 font-semibold text-[var(--text-primary)] font-mono text-[11px]">
                   {row.component}
                 </td>
                 <td className="py-3 px-4">
                   <StatusBadge status={row.status} type="evidence" />
                 </td>
-                <td className="py-3 px-4 font-mono text-zinc-400 text-[11px]">
+                <td className="py-3 px-4 font-mono text-[var(--text-tertiary)] text-[11px]">
                   {row.range}
                 </td>
-                <td className="py-3 px-4 font-mono text-zinc-300 text-[11px]">
+                <td className="py-3 px-4 font-mono text-[var(--text-secondary)] text-[11px]">
                   {row.r2}
                 </td>
-                <td className="py-3 px-4 text-zinc-400 text-xs">
+                <td className="py-3 px-4 text-[var(--text-secondary)] text-xs">
                   {row.notes}
                 </td>
               </tr>

@@ -303,7 +303,7 @@ def test_orchestrator_integration_with_mocked_llm():
     mock_explanation_structured = MagicMock()
 
     # When called for WorkloadExtractionResult vs RecommendationExplanation
-    def structured_side_effect(schema_cls):
+    def structured_side_effect(schema_cls, **kwargs):
         if schema_cls.__name__ == "WorkloadExtractionResult":
             return mock_extraction_structured
         return mock_explanation_structured

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, HelpCircle, Shield, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 
 export default function UncertaintyPanel() {
   const uncertaintyItems = [
@@ -30,10 +30,10 @@ export default function UncertaintyPanel() {
   ];
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="p-4 rounded-xl bg-[#121215] border border-white/[0.08] text-zinc-300 space-y-1">
-        <span className="font-semibold text-white">Scientific Uncertainty &amp; Limitation Disclosures</span>
-        <p className="text-zinc-400 leading-relaxed">
+    <div className="space-y-4 text-xs font-sans">
+      <div className="p-5 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] space-y-1.5 shadow-xs">
+        <span className="font-bold text-[var(--text-primary)]">Scientific Uncertainty &amp; Limitation Disclosures</span>
+        <p className="text-[var(--text-secondary)] leading-relaxed">
           In alignment with ORBIT empirical integrity guidelines, all heuristic bounds and model limitations are disclosed openly to prevent overconfident architectural conclusions.
         </p>
       </div>
@@ -42,18 +42,18 @@ export default function UncertaintyPanel() {
         {uncertaintyItems.map((item, idx) => (
           <div
             key={idx}
-            className="p-4 rounded-xl bg-[#121215] border border-white/[0.08] shadow-xs space-y-2 text-xs hover:border-zinc-700 transition-all"
+            className="p-4 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] shadow-xs space-y-2 text-xs hover:border-[var(--border-muted)] transition-all"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-white flex items-center gap-2">
-                <Info className="w-4 h-4 text-zinc-400 shrink-0" />
+              <span className="font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                <Info className="w-4 h-4 text-[var(--text-tertiary)] shrink-0" />
                 <span>{item.title}</span>
               </span>
-              <span className="badge-saas bg-zinc-800 text-zinc-300 border border-zinc-700 text-[10px] shrink-0">
+              <span className="px-2.5 py-0.5 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[10px] font-mono shrink-0">
                 {item.badge}
               </span>
             </div>
-            <p className="text-zinc-400 leading-relaxed pl-6">
+            <p className="text-[var(--text-secondary)] leading-relaxed pl-6">
               {item.description}
             </p>
           </div>

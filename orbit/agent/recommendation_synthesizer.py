@@ -219,11 +219,29 @@ class RecommendationSynthesizer:
             ),
         ]
 
-        # 3. Invoke LLM with structured output
+        # 3. Invoke LLM with structured output via multi-model fallback chain
         try:
-            model = self.provider_mgr.get_chat_model()
-            structured = model.with_structured_output(RecommendationExplanation)
-            explanation = structured.invoke(messages)
+            explanation_messages = [
+                SystemMessage(content=SYNTHESIS_SYSTEM_PROMPT + "\nReturn a valid JSON object matching RecommendationExplanation schema exactly."),
+                HumanMessage(
+                    content=(
+                        "Synthesize an evidence-backed architectural explanation for the following evaluation results:\n\n"
+                        + evidence_str
+                    )
+                ),
+            ]
+            if isinstance(self.provider_mgr, LLMProviderManager) and hasattr(self.provider_mgr, "invoke_structured_with_fallback"):
+                explanation, _meta = self.provider_mgr.invoke_structured_with_fallback(
+                    RecommendationExplanation,
+                    explanation_messages,
+                    role="responder",
+                    method="json_mode",
+                    max_tokens=2048,
+                )
+            else:
+                model = self.provider_mgr.get_chat_model()
+                structured = model.with_structured_output(RecommendationExplanation, method="json_mode")
+                explanation = structured.invoke(explanation_messages)
 
             if not isinstance(explanation, RecommendationExplanation):
                 raise ValueError(f"LLM returned invalid explanation object: {type(explanation)}")

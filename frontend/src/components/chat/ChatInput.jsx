@@ -1,22 +1,53 @@
-import React, { useRef, useEffect } from 'react';
-import { ArrowUp, Paperclip } from 'lucide-react';
+import React, { useRef, useEffect, useState } from 'react';
+import {
+  ArrowUp,
+  Loader2,
+  Zap,
+  TrendingUp,
+  Layers,
+  Server,
+  Sparkles,
+  Copy,
+  Check,
+  X,
+  Pin,
+} from 'lucide-react';
+
+const COMPOSER_QUICK_CHIPS = [
+  { id: 'caching', label: 'In-Memory Caching', icon: Zap, prompt: 'Evaluate how adding a Redis cache tier impacts database connection saturation and p95 queue wait times.' },
+  { id: 'stress', label: '3x Peak Load', icon: TrendingUp, prompt: 'Stress-test the architecture candidate up to 3x peak offered load and identify the primary saturation bottleneck.' },
+  { id: 'queue', label: 'Async Queue Buffering', icon: Layers, prompt: 'Model an asynchronous message queue buffer to absorb peak write bursts and simulate worker queue depths in SimPy.' },
+  { id: 'direct-db', label: 'Direct DB vs. Cache', icon: Server, prompt: 'Compare direct PostgreSQL connection pooling against Redis read caching under 60% write contention.' },
+];
 
 export default function ChatInput({
   value,
   onChange,
   onSubmit,
   disabled = false,
-  placeholder = "Describe your application idea, requirements, or ask a question...",
+  placeholder = "Describe your application requirements, operational load, or ask an architectural trade-off question...",
+  onSelectQuickPrompt = null,
+  onRecallLastPrompt = null,
+  pinnedContext = null,
+  onClearPinnedContext = null,
 }) {
   const textareaRef = useRef(null);
+  const [copied, setCopied] = useState(false);
 
-  // Auto-resize textarea height cleanly up to 160px then scroll internally
+  // Auto-focus composer when an architecture context is pinned from the workspace
+  useEffect(() => {
+    if (pinnedContext && textareaRef.current) {
+      textareaRef.current.focus();
+    }
+  }, [pinnedContext]);
+
+  // Auto-resize textarea height cleanly up to 180px then scroll internally
   useEffect(() => {
     const el = textareaRef.current;
     if (el) {
       el.style.height = 'auto';
       const scrollH = el.scrollHeight;
-      el.style.height = `${Math.min(Math.max(scrollH, 24), 160)}px`;
+      el.style.height = `${Math.min(Math.max(scrollH, 26), 180)}px`;
     }
   }, [value]);
 
@@ -26,16 +57,71 @@ export default function ChatInput({
       if (!disabled && value.trim()) {
         onSubmit();
       }
+    } else if (e.key === 'ArrowUp' && (!value || value.trim().length === 0) && onRecallLastPrompt) {
+      e.preventDefault();
+      onRecallLastPrompt();
+    } else if (e.key === 'Escape' && value) {
+      e.preventDefault();
+      onChange('');
+    }
+  };
+
+  const handleCopyInput = async () => {
+    if (!value) return;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {
+      console.warn('Copy input failed', e);
     }
   };
 
   const hasText = Boolean(value && value.trim().length > 0);
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 pb-5 pt-2">
-      <div className="flex flex-col rounded-2xl border border-white/[0.12] bg-[#141417] shadow-xl focus-within:border-zinc-500/80 focus-within:ring-1 focus-within:ring-zinc-500/30 transition-all duration-200 overflow-hidden">
-        {/* Top Textarea Container: Pure text input that expands naturally */}
-        <div className="px-4 pt-3.5 pb-2">
+    <div className="w-full max-w-4xl mx-auto px-4 pb-4 pt-2 select-none">
+      {/* Unified Input Container */}
+      <div className="relative flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-mid)] shadow-sm focus-within:border-[var(--border-muted)] transition-colors duration-150 overflow-visible">
+
+        {/* Pinned Architecture Context Banner */}
+        {pinnedContext && (
+          <div className="px-4 py-2.5 bg-[var(--accent-highlight)]/70 border-b border-[var(--border-subtle)] rounded-t-3xl flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-6 h-6 rounded-full bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] flex items-center justify-center shrink-0">
+                <Pin className="w-3.5 h-3.5" />
+              </span>
+              <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-[var(--accent-primary)] shrink-0">
+                  Pinned Context:
+                </span>
+                <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                  {pinnedContext.title}
+                </span>
+                {pinnedContext.subtitle && (
+                  <span className="text-[11px] font-mono text-[var(--text-secondary)] hidden sm:inline whitespace-nowrap">
+                    ({pinnedContext.subtitle})
+                  </span>
+                )}
+              </div>
+            </div>
+            {onClearPinnedContext && (
+              <button
+                type="button"
+                onClick={onClearPinnedContext}
+                title="Unpin architecture context"
+                className="p-1 rounded-full text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Text Input Row */}
+        <div className="px-5 pt-4 pb-2">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -43,43 +129,102 @@ export default function ChatInput({
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={disabled}
-            placeholder={placeholder}
-            className="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 resize-none outline-none overflow-y-auto leading-relaxed scrollbar-thin scrollbar-thumb-zinc-700 m-0 p-0 block"
-            style={{ minHeight: '24px', maxHeight: '160px' }}
+            placeholder={
+              pinnedContext
+                ? `Ask a question about ${pinnedContext.title}...`
+                : placeholder
+            }
+            className="w-full bg-transparent text-[15px] sm:text-base text-[var(--text-primary)] placeholder-[var(--text-tertiary)] resize-none outline-none overflow-y-auto leading-relaxed scrollbar-thin scrollbar-thumb-[var(--border-muted)] m-0 p-0 block font-sans"
+            style={{ minHeight: '30px', maxHeight: '180px' }}
           />
         </div>
 
-        {/* Bottom Toolbar: Completely separate row with helper hint on left and action button on right */}
-        <div className="flex items-center justify-between px-3 py-2 border-t border-white/[0.04] bg-[#121215]/60 min-h-[38px]">
-          {/* Left Action / Keyboard Shortcut Hint */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled
-              title="Attachments coming in future phase"
-              className="p-1 rounded-lg text-zinc-500 hover:text-zinc-400 transition-colors cursor-not-allowed opacity-60"
-            >
-              <Paperclip className="w-3.5 h-3.5" />
-            </button>
-            <span className="text-[11px] text-zinc-400 hidden sm:inline-block">
-              Shift + Enter for a new line
+        {/* Bottom Dock Toolbar */}
+        <div className="flex items-center justify-between px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--surface-container-low)]/70 rounded-b-xl min-h-[38px] gap-2">
+          {/* Left Helper Hint */}
+          <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-tertiary)] whitespace-nowrap overflow-hidden">
+            <span className="inline-flex items-center gap-1">
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[10px]">
+                ↵
+              </kbd>
+              <span>Send</span>
             </span>
+            <span className="hidden xl:inline text-[var(--text-tertiary)]">·</span>
+            <span className="hidden xl:inline-flex items-center gap-1">
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[10px]">
+                Shift+↵
+              </kbd>
+              <span>New line</span>
+            </span>
+
+            {hasText && (
+              <>
+                <span className="hidden lg:inline text-[var(--text-tertiary)]">·</span>
+                <span className="text-[10px] hidden lg:inline tabular-nums">
+                  {value.length} chars
+                </span>
+              </>
+            )}
+
+            {!hasText && onRecallLastPrompt && (
+              <>
+                <span className="hidden sm:inline text-[var(--text-tertiary)]">·</span>
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px]">
+                  <kbd className="px-1 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[9px]">
+                    ↑
+                  </kbd>
+                  <span>Recall</span>
+                </span>
+              </>
+            )}
           </div>
 
-          {/* Right Action: Send Button */}
-          <div>
+          {/* Right Action Bar: Clear, Copy, Send */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {hasText && (
+              <button
+                type="button"
+                onClick={handleCopyInput}
+                title={copied ? "Copied!" : "Copy prompt"}
+                className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="w-3.5 h-3.5 text-[var(--status-active)]" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+              </button>
+            )}
+
+            {hasText && (
+              <button
+                type="button"
+                onClick={() => onChange('')}
+                title="Clear input (Esc)"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onSubmit}
               disabled={disabled || !hasText}
-              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer ${
-                disabled || !hasText
-                  ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed opacity-50'
-                  : 'bg-zinc-100 hover:bg-white text-zinc-950 shadow-sm active:scale-95'
+              className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                disabled
+                  ? 'bg-[var(--surface-container-high)] text-[var(--text-tertiary)] cursor-not-allowed opacity-60'
+                  : hasText
+                  ? 'bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)]'
+                  : 'bg-[var(--surface-container-high)] text-[var(--text-tertiary)] cursor-not-allowed opacity-50'
               }`}
-              title="Send message"
+              title={disabled ? 'Running...' : 'Send'}
             >
-              <ArrowUp className="w-3.5 h-3.5 stroke-[2.5]" />
+              {disabled ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
+              ) : (
+                <ArrowUp className="w-3.5 h-3.5 stroke-[2.25]" />
+              )}
             </button>
           </div>
         </div>

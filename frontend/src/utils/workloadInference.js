@@ -160,6 +160,7 @@ export function enrichPromptWithTechnicalEstimates(conversationContext) {
   const hasExplicitRps = /(\d+)\s*(?:rps|req\/s|qps)/i.test(text);
   const hasExplicitP95 = /(\d+)\s*ms/i.test(text);
   const hasExplicitBudget = /\$\s*(\d+)/i.test(text);
+  const isUnconstrainedBudget = /budget\s*(?:isn'?t|is\s+not|doesn'?t|does\s+not)\s+(?:a\s+problem|matter|an\s+issue)|no\s+budget\s+limit|unlimited\s+budget|cost\s+(?:doesn'?t|does\s+not)\s+matter/i.test(text);
 
   const userMatch = text.match(/(\d+(?:\.\d+)?)\s*(k|thousand|m|million)?\s*(?:active\s*)?(?:daily\s*)?(?:users|dau|mau|people)/i);
   let calculatedQps = 500;
@@ -178,7 +179,7 @@ export function enrichPromptWithTechnicalEstimates(conversationContext) {
     additions.push('Latency SLA target: p95 latency under 100 ms.');
   }
 
-  if (!hasExplicitBudget) {
+  if (!hasExplicitBudget && !isUnconstrainedBudget) {
     additions.push('Monthly cloud budget limit: $250/mo.');
   }
 

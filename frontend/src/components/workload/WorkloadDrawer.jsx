@@ -35,26 +35,26 @@ export default function WorkloadDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-50 flex justify-end font-sans">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
         onClick={() => setIsWorkloadDrawerOpen(false)}
       />
 
       {/* Slide-over Drawer Panel */}
-      <div className="relative w-full max-w-xl bg-white border-l border-slate-200 h-full shadow-2xl flex flex-col z-10 overflow-hidden">
+      <div className="relative w-full max-w-xl bg-[var(--surface-container-low)] border-l border-[var(--border-subtle)] h-full shadow-2xl flex flex-col z-10 overflow-hidden text-[var(--text-primary)]">
         {/* Drawer Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0 bg-white">
+        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0 bg-[var(--surface-container-mid)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 shadow-2xs">
+            <div className="w-8 h-8 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)] shadow-2xs">
               <Sliders className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">
+              <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
                 Configure Workload Requirements
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Adjust traffic, latency SLA, and budget to evaluate architectures
               </p>
             </div>
@@ -63,7 +63,7 @@ export default function WorkloadDrawer() {
           <button
             type="button"
             onClick={() => setIsWorkloadDrawerOpen(false)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -75,14 +75,14 @@ export default function WorkloadDrawer() {
           <WorkloadPresets />
 
           {/* 2. Numeric Workload Inputs */}
-          <div className="space-y-4 pt-2 border-t border-slate-100">
-            <label className="text-xs font-semibold text-slate-700 block">
+          <div className="space-y-4 pt-2 border-t border-[var(--border-subtle)]">
+            <label className="text-xs font-semibold text-[var(--text-primary)] block">
               Core Performance &amp; SLA Inputs
             </label>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1.5">
+                <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
                   Expected Traffic (RPS)
                 </label>
                 <input
@@ -92,13 +92,13 @@ export default function WorkloadDrawer() {
                   step="10"
                   value={workloadInputs.qps}
                   onChange={(e) => updateWorkloadField('qps', parseFloat(e.target.value) || 100)}
-                  className="font-mono text-xs"
+                  className="font-mono text-xs w-full bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] rounded-xl p-2.5 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)]"
                 />
-                <span className="text-[11px] text-slate-500 mt-1 block">Offered requests per second</span>
+                <span className="text-[11px] text-[var(--text-tertiary)] mt-1 block">Offered requests per second</span>
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1.5">
+                <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
                   Max Response Time (p95 ms)
                 </label>
                 <input
@@ -108,17 +108,17 @@ export default function WorkloadDrawer() {
                   step="5"
                   value={workloadInputs.p95_sla_ms}
                   onChange={(e) => updateWorkloadField('p95_sla_ms', parseFloat(e.target.value) || 100)}
-                  className="font-mono text-xs"
+                  className="font-mono text-xs w-full bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] rounded-xl p-2.5 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)]"
                 />
-                <span className="text-[11px] text-slate-500 mt-1 block">Maximum acceptable SLA tail latency</span>
+                <span className="text-[11px] text-[var(--text-tertiary)] mt-1 block">Maximum acceptable SLA tail latency</span>
               </div>
             </div>
 
             {/* Traffic Mix Slider */}
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div className="p-4 rounded-2xl bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-700 font-medium">Traffic Mix (Reads vs. Writes):</span>
-                <span className="font-mono font-semibold text-slate-900">
+                <span className="text-[var(--text-secondary)] font-medium">Traffic Mix (Reads vs. Writes):</span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">
                   {Math.round((workloadInputs.read_ratio ?? 0.85) * 100)}% Read / {Math.round((workloadInputs.write_ratio ?? 0.15) * 100)}% Write
                 </span>
               </div>
@@ -129,8 +129,9 @@ export default function WorkloadDrawer() {
                 step="0.05"
                 value={workloadInputs.read_ratio ?? 0.85}
                 onChange={(e) => updateWorkloadField('read_ratio', parseFloat(e.target.value))}
+                className="w-full accent-[var(--accent-primary)]"
               />
-              <div className="flex justify-between text-[11px] text-slate-500 font-sans">
+              <div className="flex justify-between text-[11px] text-[var(--text-tertiary)] font-sans">
                 <span>Write-Heavy (OLTP)</span>
                 <span>Balanced</span>
                 <span>Read-Heavy (Catalog)</span>
@@ -139,7 +140,7 @@ export default function WorkloadDrawer() {
 
             {/* Budget */}
             <div>
-              <label className="text-xs font-medium text-slate-700 block mb-1.5">
+              <label className="text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
                 Maximum Monthly Cloud Budget ($/mo)
               </label>
               <input
@@ -149,15 +150,15 @@ export default function WorkloadDrawer() {
                 step="10"
                 value={workloadInputs.budget_usd || 250}
                 onChange={(e) => updateWorkloadField('budget_usd', parseFloat(e.target.value) || 250)}
-                className="font-mono text-xs"
+                className="font-mono text-xs w-full bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] rounded-xl p-2.5 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)]"
               />
-              <span className="text-[11px] text-slate-500 mt-1 block">Infrastructure hosting spending ceiling</span>
+              <span className="text-[11px] text-[var(--text-tertiary)] mt-1 block">Infrastructure hosting spending ceiling</span>
             </div>
           </div>
 
           {/* 3. Natural Language Workload Description */}
-          <div className="space-y-2 pt-2 border-t border-slate-100">
-            <label className="text-xs font-semibold text-slate-700 block">
+          <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+            <label className="text-xs font-semibold text-[var(--text-primary)] block">
               Natural Language Description
             </label>
             <textarea
@@ -165,9 +166,9 @@ export default function WorkloadDrawer() {
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="e.g. Design a backend for an e-commerce API expecting approximately 500 requests per second with p95 latency under 100 ms..."
-              className="text-xs bg-white border border-slate-300 focus:border-slate-500 rounded-lg p-3 text-slate-900 placeholder:text-slate-400 transition-all resize-none w-full"
+              className="text-xs bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] focus:border-[var(--accent-primary)] rounded-xl p-3 text-[var(--text-primary)] placeholder-[var(--text-tertiary)] transition-all resize-none w-full focus:outline-none"
             />
-            <span className="text-[11px] text-slate-500 block">
+            <span className="text-[11px] text-[var(--text-tertiary)] block">
               Parsed by ORBIT into structured traffic and constraint parameters.
             </span>
           </div>
@@ -177,11 +178,11 @@ export default function WorkloadDrawer() {
         </form>
 
         {/* Drawer Footer */}
-        <div className="p-4 px-6 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
+        <div className="p-4 px-6 border-t border-[var(--border-subtle)] bg-[var(--surface-container-mid)] flex items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={() => setIsWorkloadDrawerOpen(false)}
-            className="btn-saas-secondary text-xs py-2 px-4"
+            className="h-9 px-4 rounded-full bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs font-semibold transition-all cursor-pointer"
           >
             Cancel
           </button>
@@ -190,16 +191,16 @@ export default function WorkloadDrawer() {
             type="button"
             onClick={() => handleRunWorkflow()}
             disabled={loading}
-            className="btn-saas-primary text-xs py-2 px-5 flex items-center gap-2"
+            className="h-9 px-5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer active:scale-95 disabled:opacity-50"
           >
             {loading ? (
               <>
-                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <div className="w-3.5 h-3.5 border-2 border-[var(--text-on-accent)] border-t-transparent rounded-full animate-spin" />
                 <span>Simulating...</span>
               </>
             ) : (
               <>
-                <Play className="w-3.5 h-3.5 fill-white" />
+                <Play className="w-3.5 h-3.5 fill-current" />
                 <span>Save &amp; Run Simulation</span>
               </>
             )}

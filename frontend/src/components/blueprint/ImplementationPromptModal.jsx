@@ -1,62 +1,142 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { X, Copy, Check, Terminal, RefreshCw } from 'lucide-react';
-import { generateAIPrompt } from '../../utils/aiPromptGenerator';
+import {
+  generateADR,
+  generateDockerCompose,
+  generateEnvExample,
+  generateK6Script,
+  generateInitSql,
+  generateStarterReadme,
+  triggerFileDownload,
+} from '../../utils/artifactGenerators';
+import { triggerZipDownload } from '../../utils/zipBuilder';
+import { generateImplementationPrompt } from '../../utils/aiPromptGenerator';
+import {
+  X,
+  Copy,
+  Check,
+  Terminal,
+  FileText,
+  Server,
+  Key,
+  Download,
+  RefreshCw,
+  Sparkles,
+  Archive,
+  Activity,
+  Database,
+} from 'lucide-react';
+
+const ARTIFACT_TABS = [
+  { id: 'adr', label: 'ADR-001.md', filename: 'ADR-001.md', mime: 'text/markdown', icon: FileText, desc: 'Michael Nygard Architecture Decision Record' },
+  { id: 'compose', label: 'docker-compose.yml', filename: 'docker-compose.yml', mime: 'text/yaml', icon: Server, desc: 'Containerized compose stack with tuned connection limits' },
+  { id: 'env', label: '.env.example', filename: '.env.example', mime: 'text/plain', icon: Key, desc: 'Calibrated connection pool sizes & timeout variables' },
+  { id: 'k6', label: 'loadtest.k6.js', filename: 'loadtest.k6.js', mime: 'text/javascript', icon: Activity, desc: 'Calibrated k6 verification script for local SLA testing' },
+  { id: 'sql', label: 'init.sql', filename: 'init.sql', mime: 'text/sql', icon: Database, desc: 'PostgreSQL 16 schema, indexes & seed data' },
+  { id: 'prompt', label: 'AI Prompt.md', filename: 'ai-implementation-prompt.md', mime: 'text/markdown', icon: Terminal, desc: 'Strict non-goals & specification for Cursor / Claude Code' },
+];
 
 export default function ImplementationPromptModal() {
   const {
     isPromptModalOpen,
     setIsPromptModalOpen,
     response,
+    selectedArchitecture,
+    activeWorkload,
   } = useApp();
 
+  const [activeTab, setActiveTab] = useState('adr');
+  const [copied, setCopied] = useState(false);
+  const [downloadAllSuccess, setDownloadAllSuccess] = useState(false);
+
+  // Editable content buffer per tab
+  const [contents, setContents] = useState({
+    adr: '',
+    compose: '',
+    env: '',
+    k6: '',
+    sql: '',
+    prompt: '',
+  });
+
   const decisionResult = response?.decision_result || response?.decisionResult;
-  const workload = decisionResult?.workload || response?.workload || {};
+  const workload = activeWorkload || decisionResult?.workload || response?.workload || {};
   const candidates = response?.candidates || [];
   const recommendation = response?.recommendation || {};
-  const winner = recommendation.winner || candidates.find((c) => c.id === recommendation.winner_id) || candidates[0];
+  const winner = selectedArchitecture || recommendation.winner || candidates[0];
 
-  const [promptText, setPromptText] = useState('');
-  const [copied, setCopied] = useState(false);
+  // Initialize or regenerate all artifact contents whenever modal opens or response changes
+  const refreshArtifacts = () => {
+    if (!response) return;
+    const adr = generateADR(winner, workload, candidates, recommendation, decisionResult);
+    const compose = generateDockerCompose(winner, workload, decisionResult);
+    const env = generateEnvExample(winner, workload, decisionResult);
+    const k6 = generateK6Script(winner, workload);
+    const sql = generateInitSql(winner, workload);
+    const effectiveResponse = winner
+      ? {
+          ...response,
+          recommendation: {
+            ...recommendation,
+            winner_id: winner.id,
+            winner_name: winner.name,
+            winner,
+          },
+        }
+      : response;
+    const prompt = generateImplementationPrompt(effectiveResponse, workload);
 
-  // Generate prompt when modal opens or simulation response changes
+    setContents({
+      adr,
+      compose,
+      env,
+      k6,
+      sql,
+      prompt,
+    });
+    setCopied(false);
+  };
+
   useEffect(() => {
-    if (winner) {
-      const generated = generateAIPrompt(winner, workload, recommendation, decisionResult);
-      setPromptText(generated);
+    if (isPromptModalOpen && response) {
+      refreshArtifacts();
     }
-  }, [winner, workload, recommendation, decisionResult, isPromptModalOpen]);
-
-  // Handle escape key
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isPromptModalOpen) {
-        setIsPromptModalOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isPromptModalOpen, setIsPromptModalOpen]);
+  }, [isPromptModalOpen, response, selectedArchitecture]);
 
   if (!isPromptModalOpen) return null;
 
-  const handleCopy = async () => {
+  const currentTabConfig = ARTIFACT_TABS.find((t) => t.id === activeTab) || ARTIFACT_TABS[0];
+  const currentContent = contents[activeTab] || '';
+
+  const handleCopyCurrent = async () => {
     try {
-      await navigator.clipboard.writeText(promptText);
+      await navigator.clipboard.writeText(currentContent);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch (err) {
-      console.error('Failed to copy to clipboard:', err);
+      console.error('Failed to copy artifact content', err);
     }
   };
 
-  const handleRegenerate = () => {
-    const fresh = generateAIPrompt(winner, workload, recommendation, decisionResult);
-    setPromptText(fresh);
+  const handleDownloadCurrent = () => {
+    triggerFileDownload(currentTabConfig.filename, currentContent, currentTabConfig.mime);
+  };
+
+  const handleDownloadAll = () => {
+    const readme = generateStarterReadme(winner, workload);
+    triggerZipDownload('orbit-starter-stack.zip', [
+      ...ARTIFACT_TABS.map((tab) => ({
+        name: tab.filename,
+        content: contents[tab.id] || '',
+      })),
+      { name: 'README.md', content: readme },
+    ]);
+    setDownloadAllSuccess(true);
+    setTimeout(() => setDownloadAllSuccess(false), 3000);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 select-none font-sans animate-fadeIn">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
@@ -64,88 +144,131 @@ export default function ImplementationPromptModal() {
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-3xl bg-[#111622] border border-white/[0.08] rounded-xl shadow-2xl flex flex-col z-10 max-h-[90vh] overflow-hidden">
+      <div className="relative w-full max-w-4xl bg-[var(--surface-container-mid)] border border-[var(--border-muted)] rounded-3xl shadow-2xl flex flex-col z-10 max-h-[92vh] overflow-hidden text-[var(--text-primary)]">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between shrink-0 bg-[#0d121c]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-              <Terminal className="w-4 h-4" />
+        <div className="px-5 sm:px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0 bg-[var(--surface-container-low)]">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-[var(--accent-highlight)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)] shadow-2xs">
+              <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-white tracking-tight flex items-center gap-2">
-                <span>AI Implementation Blueprint</span>
-                <span className="badge-saas bg-white/[0.05] text-slate-400 border border-white/10 text-[10px]">
-                  Cursor · Claude Code · Copilot
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)] tracking-tight">
+                  Production Architecture &amp; Artifact Studio
+                </h2>
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20 text-[10px] font-mono font-semibold">
+                  SimPy Calibrated
                 </span>
-              </h2>
-              <p className="text-xs text-slate-400">
-                Structured specification with strict infrastructure boundaries and non-goals
+              </div>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Ready-to-deploy Architecture Decision Record, Docker Compose stack, and environment configs
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsPromptModalOpen(false)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadAll}
+              className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95"
+              title="Download complete starter stack (ADR, Compose, .env, k6 load test, init.sql, README) as a .zip archive"
+            >
+              {downloadAllSuccess ? <Check className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
+              <span>{downloadAllSuccess ? 'Downloaded ZIP!' : 'Download Starter Repo (.zip)'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsPromptModalOpen(false)}
+              className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer"
+              title="Close modal (Esc)"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
-        {/* Modal Body: Editable Prompt Preview */}
-        <div className="p-6 flex-1 overflow-y-auto space-y-3 font-mono text-xs">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-sans">
-            <span>Review, edit, or copy this prompt directly into your AI coding tool:</span>
-            <span className="text-slate-500 font-mono">{promptText.length} characters</span>
+        {/* Tab Switcher Bar */}
+        <div className="px-5 sm:px-6 py-2.5 bg-[var(--surface-container-low)]/80 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 overflow-x-auto scrollbar-none">
+          <div className="flex items-center gap-1.5">
+            {ARTIFACT_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-mono font-medium flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-semibold shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:flex items-center text-[11px] font-mono text-[var(--text-tertiary)]">
+            {currentTabConfig.desc}
+          </div>
+        </div>
+
+        {/* Modal Body: Editable Code & Text Viewer */}
+        <div className="p-4 sm:p-6 flex-1 overflow-y-auto space-y-2 font-mono text-xs">
+          <div className="flex items-center justify-between text-[var(--text-secondary)] text-xs font-sans">
+            <span className="flex items-center gap-1.5">
+              <span className="font-semibold text-[var(--text-primary)] font-mono">{currentTabConfig.filename}</span>
+              <span>— Editable preview:</span>
+            </span>
+            <span className="text-[var(--text-tertiary)] font-mono">
+              {currentContent.split('\n').length} lines · {currentContent.length} chars
+            </span>
           </div>
 
           <textarea
-            value={promptText}
-            onChange={(e) => setPromptText(e.target.value)}
-            rows={18}
-            className="w-full bg-[#0b0f17] border border-white/10 rounded-lg p-4 font-mono text-xs text-slate-200 leading-relaxed resize-none focus:outline-none focus:border-indigo-500"
+            value={currentContent}
+            onChange={(e) => setContents({ ...contents, [activeTab]: e.target.value })}
+            rows={19}
+            className="w-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-2xl p-4 font-mono text-xs text-[var(--text-primary)] leading-relaxed resize-none focus:outline-none focus:border-[var(--border-focus)] transition-colors selection:bg-[var(--accent-primary)]/20"
             spellCheck={false}
           />
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-4 border-t border-white/[0.06] bg-[#0d121c] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 sm:px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--surface-container-low)] flex items-center justify-between gap-3 shrink-0 flex-wrap">
           <button
             type="button"
-            onClick={handleRegenerate}
-            className="btn btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5"
-            title="Reset edits to canonical generated prompt"
+            onClick={refreshArtifacts}
+            className="px-3.5 py-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition-all shadow-2xs"
+            title="Reset manual edits to original generated content"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Reset Edits</span>
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Copy Button */}
             <button
               type="button"
-              onClick={() => setIsPromptModalOpen(false)}
-              className="btn btn-secondary text-xs py-1.5 px-4"
+              onClick={handleCopyCurrent}
+              className="h-9 px-4 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-[var(--text-primary)] text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
             >
-              Close
+              {copied ? <Check className="w-3.5 h-3.5 text-[var(--status-active)]" /> : <Copy className="w-3.5 h-3.5 text-[var(--accent-primary)]" />}
+              <span>{copied ? 'Copied to Clipboard!' : `Copy ${currentTabConfig.filename}`}</span>
             </button>
 
+            {/* Download Button */}
             <button
               type="button"
-              onClick={handleCopy}
-              className="btn btn-primary text-xs py-1.5 px-4 flex items-center gap-2"
+              onClick={handleDownloadCurrent}
+              className="h-9 px-4 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold flex items-center gap-1.5 transition-all shadow-md cursor-pointer active:scale-95"
             >
-              {copied ? (
-                <>
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span className="font-semibold text-emerald-950">Copied to Clipboard!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-4 h-4" />
-                  <span>Copy Prompt</span>
-                </>
-              )}
+              <Download className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Download {currentTabConfig.filename}</span>
             </button>
           </div>
         </div>

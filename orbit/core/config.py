@@ -48,11 +48,11 @@ class BenchmarkConfig(BaseModel):
     warmup_duration_seconds: int = 3
 
 class LLMConfig(BaseModel):
-    """LLM provider configuration for Architecture Agent (supports OpenAI and Groq)."""
+    """LLM provider configuration for Architecture Agent (supports Groq and OpenAI)."""
     openai_api_key: Optional[str] = Field(default_factory=lambda: os.getenv("OPENAI_API_KEY") or os.getenv("GROQ_API_KEY"))
     openai_model_name: str = Field(default_factory=lambda: (
-        os.getenv("OPENAI_MODEL_NAME") or (
-            os.getenv("GROQ_MODEL_NAME") or os.getenv("OPENAI_MODEL_NAME") or ("openai/gpt-oss-120b" if (os.getenv("GROQ_API_KEY") or (os.getenv("OPENAI_API_KEY") or "").startswith("gsk_")) else "gpt-4o-mini")
+        os.getenv("GROQ_MODEL_NAME") or os.getenv("OPENAI_MODEL_NAME") or (
+            "qwen/qwen3.8-27b" if (os.getenv("GROQ_API_KEY") or (os.getenv("OPENAI_API_KEY") or "").startswith("gsk_")) else "gpt-4o-mini"
         )
     ))
     openai_api_base: Optional[str] = Field(default_factory=lambda: (

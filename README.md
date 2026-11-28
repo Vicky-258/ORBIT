@@ -4,7 +4,7 @@
 [![React 18](https://img.shields.io/badge/UI-React%2018%20%2B%20Vite-61DAFB.svg)](frontend/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![SimPy](https://img.shields.io/badge/simulation-SimPy%204.1-orange.svg)](https://simpy.readthedocs.io/)
-[![Tests](https://img.shields.io/badge/tests-374%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-206%20passed-brightgreen.svg)](tests/)
 [![Architecture](https://img.shields.io/badge/orchestrator-LangGraph-purple.svg)](orbit/agent/orchestrator.py)
 
 **ORBIT** is an autonomous platform for engineering teams that designs, benchmarks, simulates, and recommends backend system architectures. By unifying **LangGraph agentic reasoning**, **empirical container benchmarks**, and **SimPy request-level discrete-event simulation**, ORBIT translates natural-language system requirements into mathematically validated, evidence-backed architectural decisions.
@@ -131,10 +131,10 @@ flowchart TD
 Runs 100% locally with zero external API keys or network dependencies. Natural language parsing and recommendation synthesis use deterministic regex extractors and template engines, backed by reconciled empirical benchmarks.
 
 ### 2. LLM-Powered Mode (Optional)
-When an API key (`GROQ_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`) is provided in `.env`:
-- Extracts natural language requirements using LangChain structured outputs (`with_structured_output`).
-- Synthesizes executive summaries and trade-off rationales grounded in the deterministic simulation results.
-- **Anti-Hallucination Guardrail**: The LLM cannot overturn the mathematically chosen Pareto winner or alter quantitative metrics.
+When API keys (`GEMINI_API_KEY`, `GROQ_API_KEY`, `CF_API_KEY` + `CF_ACCOUNT_ID`, or `OPENAI_API_KEY`) are provided in `.env`:
+- **Per-Agent Multi-Provider Routing (`orbit/agent/provider.py` & `orbit/agent/usage_band.py`)**: Routes fast structured extraction/context tasks (`gemini-3.1-flash-lite` → Groq/Cloudflare) separately from high-reasoning synthesis (`gemini-4-hydrogen` → Gemini Flash / Groq / Cloudflare), with 60s sliding-window RPM/TPM pacing, per-model cooldowns, and truncation auto-continuation.
+- **3-Agent Conversational Consultant (`orbit/agent/consult_agents.py` & `orbit/agent/consultant.py`)**: Decouples `ContextIntentAgent` (intent & constraint tracking), `SimulationEvidenceAgent` (deterministic SimPy / `ComponentRegistry` execution, 0 LLM tokens), and `ArchitectResponderAgent` (grounded synthesis).
+- **Anti-Hallucination Guardrail**: The LLM cannot overturn the mathematically chosen winner or alter quantitative SimPy metrics.
 
 ---
 
@@ -144,11 +144,16 @@ When an API key (`GROQ_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`) is pr
 | :--- | :---: | :--- |
 | `/api/demo/run` | `POST` | Primary demo endpoint returning standardized Sections A–E (`DemoWorkflowResponse`). |
 | `/api/agent/run` | `POST` | Runs the full LangGraph orchestrator with customizable investigation budgets. |
+| `/api/agent/explain` | `POST` | Generates plain-English architectural explanations grounded in simulation metrics. |
+| `/api/agent/consult` | `POST` | Runs the 3-agent interactive consultation pipeline with live SimPy stress-test & benchmark tools. |
+| `/api/simulation/stress-test` | `POST` | Multi-step SimPy What-If concurrency & traffic stress-test endpoint. |
+| `/api/cloud/calibrate` | `POST` | Calibrates AWS/GCP instance SKUs and Little's Law database pool headroom. |
+| `/api/sessions` | `GET` | Lists persisted consultation sessions from SQLite (`orbit/storage/`). |
+| `/api/blueprints` | `GET` | Lists saved shareable architecture blueprints. |
 | `/api/sdk/capabilities` | `GET` | Discovers Simulation SDK capabilities, supported components, and execution modes. |
-| `/api/sdk/workspaces` | `POST` | Creates an isolated simulation experimentation workspace. |
-| `/api/sdk/workspaces/{id}/simulate` | `POST` | Runs discrete-event simulation against a workspace topology. |
+| `/api/sdk/workspaces/{id}` | `GET` | Inspects an isolated simulation experimentation workspace. |
 | `/api/workflow/run` | `POST` | Direct execution of candidate simulation and feasibility ranking. |
-| `/api/registry/components` | `GET` | Lists all registered components and their empirical performance models. |
+| `/api/registry/models` | `GET` | Lists all registered components and their empirical performance models. |
 | `/api/health` | `GET` | Health check endpoint returning engine status and active version. |
 
 ---
@@ -176,8 +181,8 @@ cd frontend && npm install && cd ..
 ### Running the Full Test Suite
 
 ```bash
-# Run all 374 unit, integration, and simulation tests
-.venv/bin/pytest -v
+# Run all unit, integration, and simulation tests (206 passed)
+.venv/bin/pytest -q
 ```
 
 ### Building the Frontend
@@ -204,6 +209,11 @@ ORBIT/
 │   ├── agent/                         # LangChain & LangGraph agentic reasoning layer
 │   │   ├── orchestrator.py            # LangGraph StateGraph workflow orchestrator
 │   │   ├── architecture_agent.py      # Requirements parser & dynamic domain extractor
+│   │   ├── consult_agents.py          # 3-agent consultation pipeline (Context, Simulation, Responder)
+│   │   ├── consultant.py              # Interactive architecture consultant coordinator
+│   │   ├── consultant_tools.py        # Bounded SimPy stress & benchmark tool suite
+│   │   ├── provider.py                # Multi-provider LLM router & failover chains
+│   │   ├── usage_band.py              # Sliding-window RPM/TPM pacer & per-model cooldowns
 │   │   ├── investigation_planner.py   # Investigation loop and hypothesis evaluator
 │   │   ├── investigation_policy.py    # Deterministic policy gatekeeper
 │   │   ├── recommendation_synthesizer.py # Grounded trade-off explanation synthesizer
@@ -215,13 +225,16 @@ ORBIT/
 │   │   ├── docker_runner.py           # Docker pgbench runner with cgroup resource limits
 │   │   ├── synthetic_runner.py        # Seeded synthetic benchmark fixture runner
 │   │   └── e2e_calibration.py         # Multi-tier calibration harness
-│   ├── core/                          # Fundamental schemas and system configuration
+│   ├── core/                          # Fundamental schemas, cloud tiers, and system config
+│   │   ├── cloud_tiers.py             # AWS/GCP hardware SKU & Little's Law calibration
 │   │   ├── config.py                  # Pricing, path, and resource defaults
+│   │   ├── demo_response_builder.py   # Standardized DemoWorkflowResponse builder
 │   │   └── schemas.py                 # Core Pydantic data contracts
 │   ├── evaluation/                    # Two-stage feasibility and Pareto decision engine
 │   │   ├── feasibility_filter.py      # Stage 1: Hard SLA feasibility filtering
 │   │   ├── tradeoff_analyzer.py       # Stage 2: Pareto dominance and preference scoring
 │   │   └── recommender.py             # Explainable recommendation builder
+│   ├── followup/                      # Bounded clarification interview engine
 │   ├── modeling/                      # Empirical model fitting and validation
 │   │   └── model_trainer.py           # Zero-leakage group-based model trainer
 │   ├── registry/                      # Persistent SQLite model registry
@@ -235,15 +248,16 @@ ORBIT/
 │   │   ├── simpy_engine.py            # Static candidate topology simulator
 │   │   ├── dynamic_simpy_engine.py    # Arbitrary SDK topology DAG simulator
 │   │   └── metrics_collector.py       # Tail latency and utilization percentiles
+│   ├── storage/                       # SQLite session & shareable blueprint persistence
 │   └── ui/                            # Streamlit legacy interface
 │       └── streamlit_app.py           # Interactive Streamlit dashboard
 ├── frontend/                          # React 18 + Vite frontend
 │   ├── src/
 │   │   ├── features/                  # Slot-based feature architecture
-│   │   ├── components/                # Modular UI components
+│   │   ├── components/                # Modular UI components (blueprint, chat, compare, evidence, stress)
 │   │   └── App.jsx                    # Root application component
 │   └── package.json                   # Frontend dependencies
-└── tests/                             # 374 automated tests (Unit, Integration, SDK)
+└── tests/                             # Automated tests (Unit, Integration, Agent, SDK)
 ```
 
 ---

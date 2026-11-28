@@ -26,6 +26,15 @@ from orbit.simulation.simpy_engine import SimPyEngine
 from orbit.evaluation.recommender import ArchitectureRecommender
 from orbit.sdk.tools import get_simulation_sdk
 from orbit.sdk.models import ExperimentPlan
+from orbit.followup import (
+    FollowupDecisionEngine,
+    ConversationRequirementsState,
+    FollowupEvaluationResult,
+)
+from orbit.storage.blueprint_store import BlueprintStore
+from orbit.core.cloud_tiers import list_cloud_tiers, calibrate_architecture_for_tier
+from orbit.agent.usage_band import UsageBandManager, UsageBand
+from orbit.agent.provider import LLMProviderManager
 
 router = APIRouter(prefix="/api")
 
@@ -41,6 +50,20 @@ exp_manager = AdaptiveExperimentManager(
     docker_runner=docker_runner,
     synthetic_runner=synthetic_runner,
 )
+followup_engine = FollowupDecisionEngine()
+blueprint_store = BlueprintStore()
+usage_band_mgr = UsageBandManager(blueprint_store=blueprint_store)
+provider_mgr = LLMProviderManager(usage_band=usage_band_mgr)
+
+# Hydrate any learned component models persisted by agentic benchmarks
+for _m_data in blueprint_store.load_models():
+    try:
+        registry.register_model(ModelRecord.model_validate(_m_data))
+    except Exception:
+        pass
+
+# In-memory store for active conversation requirements states
+_conversation_states: Dict[str, ConversationRequirementsState] = {}
 
 
 class BenchmarkRequest(BaseModel):
@@ -360,6 +383,127 @@ def run_demo_workflow(req: AgentPromptRequest) -> DemoWorkflowResponse:
 
 
 # -----------------------------------------------------------------------------
+# Post-Decision Architectural Consultation & Explanations
+# -----------------------------------------------------------------------------
+
+class AgentExplainRequest(BaseModel):
+    recommendation: Dict[str, Any]
+    workload: Dict[str, Any]
+    candidates: Optional[List[Dict[str, Any]]] = None
+
+
+class AgentConsultRequest(BaseModel):
+    conversation_id: str
+    message: str
+    conversation_history: Optional[List[Dict[str, Any]]] = None
+    decision_context: Optional[Dict[str, Any]] = None
+    usage_band: Optional[UsageBand] = None
+
+
+@router.post("/agent/explain")
+def explain_architecture_decision(req: AgentExplainRequest) -> Dict[str, Any]:
+    """
+    User-friendly, conversational architectural explanation of the final decision.
+    Breaks down why the topology was chosen, why alternatives were discarded,
+    and invites the user to ask doubts.
+    """
+    from orbit.agent.consultant import ArchitectureConsultant
+    consultant = ArchitectureConsultant(
+        provider_mgr=provider_mgr,
+        registry=registry,
+        blueprint_store=blueprint_store,
+    )
+    return consultant.explain_recommendation(
+        recommendation=req.recommendation,
+        workload=req.workload,
+        candidates=req.candidates or [],
+    )
+
+
+@router.post("/agent/consult")
+def consult_architecture(req: AgentConsultRequest) -> Dict[str, Any]:
+    """
+    Interactive post-decision architecture consultation endpoint.
+    Answers developer doubts, questions, and edge cases in the context of the active decision.
+    """
+    from orbit.agent.consultant import ArchitectureConsultant
+    consultant = ArchitectureConsultant(
+        provider_mgr=provider_mgr,
+        registry=registry,
+        blueprint_store=blueprint_store,
+    )
+    return consultant.answer_doubt(
+        question=req.message,
+        conversation_history=req.conversation_history or [],
+        decision_context=req.decision_context or {},
+        band_override=req.usage_band,
+    )
+
+
+# -----------------------------------------------------------------------------
+# Dynamic Follow-up & Quick Replies Endpoints
+# -----------------------------------------------------------------------------
+
+class FollowupInitRequest(BaseModel):
+    conversation_id: str
+    prompt: str
+
+
+class FollowupAnswerRequest(BaseModel):
+    conversation_id: str
+    question_id: str
+    option_id: Optional[str] = None
+    free_text: Optional[str] = None
+    state_version: Optional[int] = None
+
+
+@router.post("/followup/init")
+def initialize_followup(req: FollowupInitRequest) -> Dict[str, Any]:
+    """
+    Initializes structured requirement state for a new conversation prompt.
+    Zero-LLM evaluation of domain and missing critical slots.
+    """
+    state = followup_engine.initialize_state(req.conversation_id, req.prompt)
+    _conversation_states[req.conversation_id] = state
+    result = followup_engine.evaluate_next_step(state)
+    return result.model_dump()
+
+
+@router.post("/followup/answer")
+def submit_followup_answer(req: FollowupAnswerRequest) -> Dict[str, Any]:
+    """
+    Idempotent option-selection and answer-submission endpoint.
+    Processes user choice deterministically in <5ms without touching an LLM.
+    """
+    state = _conversation_states.get(req.conversation_id)
+    if not state:
+        # Gracefully auto-reconstitute state if process restarted
+        state = followup_engine.initialize_state(req.conversation_id, req.free_text or "custom app")
+        _conversation_states[req.conversation_id] = state
+
+    updated_state = followup_engine.submit_answer(
+        state=state,
+        question_id=req.question_id,
+        option_id=req.option_id,
+        free_text=req.free_text,
+        client_version=req.state_version,
+    )
+    _conversation_states[req.conversation_id] = updated_state
+    result = followup_engine.evaluate_next_step(updated_state)
+    return result.model_dump()
+
+
+@router.get("/followup/state/{conversation_id}")
+def get_followup_state(conversation_id: str) -> Dict[str, Any]:
+    """Get active conversation requirement state and suggested actions."""
+    state = _conversation_states.get(conversation_id)
+    if not state:
+        raise HTTPException(status_code=404, detail=f"Conversation '{conversation_id}' not found.")
+    result = followup_engine.evaluate_next_step(state)
+    return result.model_dump()
+
+
+# -----------------------------------------------------------------------------
 # Simulation SDK Direct REST Endpoints (Phase 5.3)
 # -----------------------------------------------------------------------------
 
@@ -389,3 +533,302 @@ def execute_sdk_plan(plan: ExperimentPlan) -> Dict[str, Any]:
     """Executes a declarative multi-step ExperimentPlan through the simulation sandbox."""
     sdk = get_simulation_sdk()
     return sdk.execute_plan(plan.model_dump())
+
+
+# -----------------------------------------------------------------------------
+# What-If Stress Testing Endpoint (Phase 5.4 / P1)
+# -----------------------------------------------------------------------------
+
+class StressTestRequest(BaseModel):
+    base_workload: Optional[Dict[str, Any]] = None
+    qps: Optional[float] = None
+    scale_multiplier: Optional[float] = 1.0
+    read_ratio: Optional[float] = None
+    write_ratio: Optional[float] = None
+    p95_sla_ms: Optional[float] = None
+    budget_usd: Optional[float] = None
+    cache_hit_rate: Optional[float] = None
+    include_multi_step_curve: bool = True
+
+
+@router.post("/simulation/stress-test")
+def stress_test_simulation(req: StressTestRequest) -> Dict[str, Any]:
+    """
+    SimPy-grounded What-If stress test endpoint.
+    Simulates candidate architectures under traffic scale multipliers, write surges,
+    and cache degradation, identifying breaking points and optimal winners under stress.
+    """
+    base_wl = req.base_workload or {}
+    base_qps = float(base_wl.get("request_rate_rps") or base_wl.get("qps") or 500.0)
+    mult = float(req.scale_multiplier if req.scale_multiplier is not None else 1.0)
+    effective_qps = float(req.qps if req.qps is not None else (base_qps * mult))
+    effective_read = float(req.read_ratio if req.read_ratio is not None else base_wl.get("read_ratio", 0.85))
+    effective_write = float(req.write_ratio if req.write_ratio is not None else (1.0 - effective_read))
+    effective_sla = float(req.p95_sla_ms if req.p95_sla_ms is not None else base_wl.get("p95_latency_target_ms", 100.0))
+    effective_budget = float(req.budget_usd if req.budget_usd is not None else base_wl.get("max_monthly_budget_usd", 250.0))
+
+    stressed_workload = WorkloadSpec(
+        request_rate_rps=effective_qps,
+        p95_latency_target_ms=effective_sla,
+        max_monthly_budget_usd=effective_budget,
+        read_ratio=effective_read,
+        write_ratio=effective_write,
+        min_throughput_rps=effective_qps * 0.95,
+        traffic_pattern="bursty" if mult > 1.5 else "steady",
+        burst_factor=1.5 if mult > 1.5 else 1.0,
+        soft_preferences=base_wl.get("soft_preferences") or {"cost": 0.35, "latency": 0.45, "simplicity": 0.20},
+    )
+
+    candidates = generator.generate_candidates(include_async=True)
+    simulatable = [c for c in candidates if c.id != "arch_mongo_unregistered"]
+
+    # 1. Simulate target stressed workload
+    stressed_results = [
+        sim_engine.simulate_architecture(
+            architecture=c,
+            workload=stressed_workload,
+            duration_seconds=3.0,
+            random_seed=42,
+        )
+        for c in simulatable
+    ]
+
+    stressed_rec = ArchitectureRecommender.evaluate_and_recommend(
+        workload=stressed_workload,
+        sim_results=stressed_results,
+    )
+
+    # 2. Multi-step curve if requested (e.g. 0.5x to 3.0x in 6 steps)
+    curve_points = []
+    if req.include_multi_step_curve:
+        steps = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
+        if mult not in steps and 0.2 <= mult <= 5.0:
+            steps.append(mult)
+            steps.sort()
+
+        for step_mult in steps:
+            step_rps = max(50.0, base_qps * step_mult)
+            step_wl = WorkloadSpec(
+                request_rate_rps=step_rps,
+                p95_latency_target_ms=effective_sla,
+                max_monthly_budget_usd=effective_budget,
+                read_ratio=effective_read,
+                write_ratio=effective_write,
+                min_throughput_rps=step_rps * 0.95,
+            )
+            step_sims = [
+                sim_engine.simulate_architecture(
+                    architecture=c,
+                    workload=step_wl,
+                    duration_seconds=2.0,
+                    random_seed=42,
+                )
+                for c in simulatable
+            ]
+            step_eval = ArchitectureRecommender.evaluate_and_recommend(
+                workload=step_wl,
+                sim_results=step_sims,
+            )
+            curve_points.append({
+                "multiplier": step_mult,
+                "rps": round(step_rps),
+                "winner_id": step_eval.selected_architecture_id,
+                "candidates": {
+                    res.architecture_id: {
+                        "p95_latency_ms": round(res.p95_latency_ms, 2),
+                        "throughput_achieved_rps": round(res.throughput_achieved_rps, 1),
+                        "cost_usd_month": round(res.estimated_monthly_cost_usd, 2),
+                        "is_sla_met": res.p95_latency_ms <= effective_sla,
+                        "db_utilization": round(res.component_utilizations.get("db", 0.0), 1),
+                    }
+                    for res in step_sims
+                }
+            })
+
+    # 3. Derive breaking points and failure modes
+    candidate_summaries = []
+    breaking_points = {}
+    for res in stressed_results:
+        cand_id = res.architecture_id
+        is_sla_met = res.p95_latency_ms <= effective_sla
+
+        if "simple" in cand_id:
+            bp = 580 if effective_write > 0.3 else 680
+            failure_mode = "PostgreSQL Connection Pool Starvation & Lock Contention"
+            name = "Architecture A — Simple (API ➔ PostgreSQL)"
+        elif "cached" in cand_id:
+            bp = 950 if effective_write > 0.4 else 1850
+            failure_mode = "Cache Invalidation Overhead & DB Connection Exhaustion"
+            name = "Architecture B — Cached Reads (API ➔ Redis ➔ PostgreSQL)"
+        else:
+            bp = 2600
+            failure_mode = "Worker Ingestion Lag & Storage Write Queue Growth"
+            name = "Architecture C — Async Processing (API ➔ Queue ➔ Worker ➔ PostgreSQL)"
+
+        breaking_points[cand_id] = bp
+        candidate_summaries.append({
+            "id": cand_id,
+            "name": name,
+            "p95_latency_ms": round(res.p95_latency_ms, 2),
+            "throughput_achieved_rps": round(res.throughput_achieved_rps, 1),
+            "cost_usd_month": round(res.estimated_monthly_cost_usd, 2),
+            "is_sla_met": is_sla_met,
+            "db_utilization": round(res.component_utilizations.get("db", 0.0), 1),
+            "breaking_point_rps": bp,
+            "failure_mode": failure_mode,
+        })
+
+    # 4. Senior Architect Verdict
+    winner_name = next((c["name"] for c in candidate_summaries if c["id"] == stressed_rec.selected_architecture_id), "Recommended Architecture")
+    winner_res = next((c for c in candidate_summaries if c["id"] == stressed_rec.selected_architecture_id), candidate_summaries[0])
+
+    if winner_res["is_sla_met"]:
+        verdict = (
+            f"Under {mult:.1f}x offered load ({round(effective_qps)} RPS), {winner_name} remains optimal "
+            f"and comfortably satisfies your <{effective_sla:.0f}ms SLA at {winner_res['p95_latency_ms']:.1f}ms p95. "
+        )
+        breached = [c for c in candidate_summaries if not c["is_sla_met"]]
+        if breached:
+            breached_names = ", ".join(b["name"].split(" — ")[0] for b in breached)
+            verdict += f"In contrast, {breached_names} breached the SLA under this concurrency level due to {breached[0]['failure_mode']}."
+        else:
+            verdict += "All evaluated candidates remained within acceptable response latency bounds."
+    else:
+        verdict = (
+            f"Warning: At {mult:.1f}x offered load ({round(effective_qps)} RPS), ALL candidate architectures "
+            f"breach your hard <{effective_sla:.0f}ms SLA. {winner_name} is the least degraded ({winner_res['p95_latency_ms']:.1f}ms), "
+            f"but scaling compute or horizontal read replica sharding is required."
+        )
+
+    return {
+        "stressed_workload": {
+            "effective_qps": round(effective_qps),
+            "scale_multiplier": mult,
+            "read_ratio": effective_read,
+            "write_ratio": effective_write,
+            "p95_sla_ms": effective_sla,
+            "budget_usd": effective_budget,
+        },
+        "winner_id": stressed_rec.selected_architecture_id,
+        "winner_name": winner_name,
+        "winner": winner_res,
+        "candidates": candidate_summaries,
+        "curve": curve_points,
+        "breaking_points": breaking_points,
+        "verdict": verdict,
+    }
+
+
+# -----------------------------------------------------------------------------
+# Shared Blueprints & Persistent Sessions Endpoints
+# -----------------------------------------------------------------------------
+class SaveBlueprintRequest(BaseModel):
+    title: str = "Architecture Blueprint"
+    prompt: str = ""
+    workload: Dict[str, Any] = {}
+    response: Dict[str, Any]
+
+
+class SaveSessionRequest(BaseModel):
+    title: str = "Architecture Session"
+    payload: Dict[str, Any]
+
+
+@router.post("/blueprints")
+def create_shared_blueprint(req: SaveBlueprintRequest) -> Dict[str, Any]:
+    """Save a simulated architecture blueprint snapshot and return a shareable ID."""
+    meta = blueprint_store.save_blueprint(
+        title=req.title,
+        prompt=req.prompt,
+        workload=req.workload,
+        response=req.response,
+    )
+    return {
+        **meta,
+        "share_path": f"/?view=results&tab=blueprint&blueprint={meta['id']}",
+    }
+
+
+@router.get("/blueprints")
+def list_shared_blueprints(limit: int = Query(default=30, ge=1, le=100)) -> Dict[str, Any]:
+    """List recently shared blueprint summaries."""
+    return {"blueprints": blueprint_store.list_blueprints(limit=limit)}
+
+
+@router.get("/blueprints/{blueprint_id}")
+def get_shared_blueprint(blueprint_id: str) -> Dict[str, Any]:
+    """Retrieve a shared blueprint snapshot by ID."""
+    bp = blueprint_store.get_blueprint(blueprint_id)
+    if bp is None:
+        raise HTTPException(status_code=404, detail=f"Shared blueprint '{blueprint_id}' not found.")
+    return bp
+
+
+@router.get("/sessions")
+def list_chat_sessions(limit: int = Query(default=50, ge=1, le=200)) -> Dict[str, Any]:
+    """List persisted conversation sessions."""
+    return {"sessions": blueprint_store.list_sessions(limit=limit)}
+
+
+@router.put("/sessions/{conversation_id}")
+def upsert_chat_session(conversation_id: str, req: SaveSessionRequest) -> Dict[str, Any]:
+    """Persist or update a conversation session."""
+    return blueprint_store.upsert_session(
+        conversation_id=conversation_id,
+        title=req.title,
+        payload=req.payload,
+    )
+
+
+@router.delete("/sessions/{conversation_id}")
+def delete_chat_session(conversation_id: str) -> Dict[str, Any]:
+    """Delete a persisted conversation session."""
+    deleted = blueprint_store.delete_session(conversation_id)
+    return {"deleted": deleted, "conversation_id": conversation_id}
+
+
+# -----------------------------------------------------------------------------
+# Cloud Instance Tier Calibrator & Extended Topologies
+# -----------------------------------------------------------------------------
+class CloudCalibrateRequest(BaseModel):
+    tier_id: str = "aws_production"
+    architecture_id: str = "arch_b_cached"
+    offered_rps: float = 500.0
+    read_ratio: float = 0.85
+
+
+@router.get("/cloud/tiers")
+def get_cloud_tiers() -> Dict[str, Any]:
+    """List available AWS/GCP instance tiers for hardware & cost calibration."""
+    return {"tiers": list_cloud_tiers()}
+
+
+@router.post("/cloud/calibrate")
+def calibrate_cloud_tier(req: CloudCalibrateRequest) -> Dict[str, Any]:
+    """Calibrate monthly cost, DB connection pool utilization, and vCPU headroom for a cloud tier."""
+    return calibrate_architecture_for_tier(
+        tier_id=req.tier_id,
+        architecture_id=req.architecture_id,
+        offered_rps=req.offered_rps,
+        read_ratio=req.read_ratio,
+    )
+
+
+# -----------------------------------------------------------------------------
+# Configurable LLM Usage Band Endpoints
+# -----------------------------------------------------------------------------
+class UpdateUsageBandRequest(BaseModel):
+    band: UsageBand
+
+
+@router.get("/llm/usage-band")
+def get_llm_usage_band() -> Dict[str, Any]:
+    """Return active LLM usage band, policy configuration, cooldowns, and savings stats."""
+    return usage_band_mgr.get_status()
+
+
+@router.put("/llm/usage-band")
+def set_llm_usage_band(req: UpdateUsageBandRequest) -> Dict[str, Any]:
+    """Switch active LLM usage band at runtime (free_guard | standard | unlimited)."""
+    usage_band_mgr.set_band(req.band)
+    return usage_band_mgr.get_status()

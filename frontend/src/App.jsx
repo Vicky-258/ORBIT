@@ -1,21 +1,22 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, Suspense, lazy } from 'react';
 import { useApp } from './context/AppContext';
 
+import AppHeader from './components/layout/AppHeader';
 import ChatInterface from './components/chat/ChatInterface';
-import PromptStudio from './components/prompt/PromptStudio';
-import ResultsHeader from './components/layout/ResultsHeader';
-
-import WorkloadDrawer from './components/workload/WorkloadDrawer';
-import ImplementationPromptModal from './components/blueprint/ImplementationPromptModal';
-
-import ArchitectureBlueprint from './components/blueprint/ArchitectureBlueprint';
-import CompareOptions from './components/comparison/CompareOptions';
-import TechnicalProof from './components/evidence/TechnicalProof';
-
 import LoadingState from './components/shared/LoadingState';
 import ErrorState from './components/shared/ErrorState';
 import EmptyState from './components/shared/EmptyState';
-import FeatureManager from './features/FeatureManager';
+import Tooltip from './components/shared/Tooltip';
+import { Award, Layers, ShieldCheck, Activity } from 'lucide-react';
+
+const PromptStudio = lazy(() => import('./components/prompt/PromptStudio'));
+const WorkloadDrawer = lazy(() => import('./components/workload/WorkloadDrawer'));
+const ImplementationPromptModal = lazy(() => import('./components/blueprint/ImplementationPromptModal'));
+const WhatIfStressTester = lazy(() => import('./components/stress/WhatIfStressTester'));
+const ArchitectureBlueprint = lazy(() => import('./components/blueprint/ArchitectureBlueprint'));
+const CompareOptions = lazy(() => import('./components/comparison/CompareOptions'));
+const TechnicalProof = lazy(() => import('./components/evidence/TechnicalProof'));
+const FeatureManager = lazy(() => import('./features/FeatureManager'));
 
 export default function App() {
   const {
@@ -23,16 +24,22 @@ export default function App() {
     goToChat,
     goToPrompt,
     activeTab,
+    setActiveTab,
     loading,
     error,
     response,
     handleRunWorkflow,
+    isStressModalOpen,
+    setIsStressModalOpen,
+    workspaceLayout,
+    hasGeneratedResult,
+    audienceMode,
   } = useApp();
 
-  // Keyboard shortcut: Esc returns to Chat interface if on results or prompt studio
+  // Keyboard shortcut: Esc closes Tuning Studio back to workspace
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && (viewMode === 'results' || viewMode === 'prompt')) {
+      if (e.key === 'Escape' && viewMode === 'prompt') {
         goToChat();
       }
     };
@@ -40,57 +47,154 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [viewMode, goToChat]);
 
-  // Stage 1: AI-First Chat Interface (Primary ORBIT interaction)
-  if (viewMode === 'chat') {
-    return (
-      <div className="h-screen w-screen flex flex-col bg-[#09090b] text-zinc-100 overflow-hidden font-sans">
-        <ChatInterface />
-        <ImplementationPromptModal />
-        <FeatureManager />
-      </div>
-    );
-  }
+  const candidatesCount = response?.candidates?.length || 3;
 
-  // Legacy Stage 1B: Advanced Manual Prompt-Focused Studio
+  const CANVAS_TABS = [
+    {
+      id: 'blueprint',
+      label: audienceMode === 'builder' ? 'Your Blueprint' : 'Overview & Blueprint',
+      icon: Award,
+      tip: 'Interactive traffic map, speed & cost estimates, and stack breakdown for the selected design.',
+    },
+    {
+      id: 'compare',
+      label: audienceMode === 'builder' ? `Compare Plans (${candidatesCount})` : `Compare Options (${candidatesCount})`,
+      icon: Layers,
+      tip: 'Compare Simple, Cached, and Async setups side-by-side and switch the active selection.',
+    },
+    {
+      id: 'technical',
+      label: audienceMode === 'builder' ? 'Under the Hood' : 'Technical Proof',
+      icon: ShieldCheck,
+      tip: 'Agent investigation steps, calibrated database models, and simulation assumptions.',
+    },
+  ];
+
+  // Optional Manual Tuning Studio
   if (viewMode === 'prompt') {
     return (
-      <div className="h-screen w-screen flex flex-col bg-[#09090b] text-zinc-100 overflow-hidden font-sans">
-        <PromptStudio />
-        <ImplementationPromptModal />
-        <FeatureManager />
+      <div className="h-screen w-screen flex flex-col bg-[var(--surface-base)] text-[var(--text-primary)] overflow-hidden font-sans">
+        <AppHeader />
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <Suspense fallback={<LoadingState message="Loading Tuning Studio..." />}>
+            <PromptStudio />
+          </Suspense>
+        </div>
+        <Suspense fallback={null}>
+          <ImplementationPromptModal />
+          <FeatureManager />
+          {isStressModalOpen && (
+            <WhatIfStressTester isModal={true} onClose={() => setIsStressModalOpen(false)} />
+          )}
+        </Suspense>
       </div>
     );
   }
 
-  // Stage 2: Architecture Blueprint & Results
+  const showSplit = hasGeneratedResult && workspaceLayout === 'split';
+  const showChat = !hasGeneratedResult || workspaceLayout === 'chat' || showSplit;
+  const showCanvas = hasGeneratedResult && (workspaceLayout === 'canvas' || showSplit);
+
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#09090b] text-zinc-100 overflow-hidden font-sans">
-      {/* 1. Results Navigation & Context Header */}
-      <ResultsHeader />
+    <div className="h-screen w-screen flex flex-col bg-[var(--surface-base)] text-[var(--text-primary)] overflow-hidden font-sans">
+      <AppHeader />
 
-      {/* 2. Main Scrollable Content Canvas */}
-      <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 min-h-0 bg-[#09090b]">
-        <div className="max-w-6xl mx-auto">
-          {loading ? (
-            <LoadingState message="Simulating Candidate Topologies & Evaluating Constraints..." />
-          ) : error ? (
-            <ErrorState error={error} onRetry={() => handleRunWorkflow()} />
-          ) : !response ? (
-            <EmptyState onGoToPrompt={goToPrompt} />
-          ) : (
-            <>
-              {activeTab === 'blueprint' && <ArchitectureBlueprint />}
-              {activeTab === 'compare' && <CompareOptions />}
-              {activeTab === 'technical' && <TechnicalProof />}
-            </>
-          )}
-        </div>
-      </main>
+      {/* Unified Split-Pane SaaS Workbench */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Left Pane: AI Architect Chat & Guided Onboarding */}
+        <section
+          className={`h-full min-h-0 flex flex-col transition-all duration-300 ease-[var(--ease-spring)] overflow-hidden ${
+            showChat
+              ? showSplit
+                ? 'w-full lg:w-[40%] xl:w-[38%] border-r border-[var(--border-subtle)]'
+                : 'w-full'
+              : 'w-0 opacity-0 pointer-events-none'
+          }`}
+        >
+          <ChatInterface embeddedInWorkbench={showSplit} />
+        </section>
 
-      {/* 3. Global Drawers and Modals */}
-      <WorkloadDrawer />
-      <ImplementationPromptModal />
-      <FeatureManager />
+        {/* Right Pane: Live Plain-English Architecture Canvas */}
+        {hasGeneratedResult && (
+          <section
+            className={`h-full min-h-0 flex flex-col bg-[var(--surface-base)] transition-all duration-300 ease-[var(--ease-spring)] overflow-hidden ${
+              showCanvas
+                ? showSplit
+                  ? 'hidden lg:flex lg:w-[60%] xl:w-[62%]'
+                  : 'flex w-full'
+                : 'w-0 opacity-0 pointer-events-none'
+            }`}
+          >
+            {/* Compact Canvas Sub-Navigation (Underline Tabs) */}
+            <div className="px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)]/50 flex items-center justify-between gap-3 shrink-0">
+              <nav className="flex items-center gap-4 -mb-px">
+                {CANVAS_TABS.map((tab) => {
+                  const Icon = tab.icon;
+                  const active = activeTab === tab.id;
+                  return (
+                    <Tooltip key={tab.id} content={tab.tip} align="start">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`py-2.5 border-b-2 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'border-[var(--accent-primary)] text-[var(--text-primary)]'
+                            : 'border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{tab.label}</span>
+                      </button>
+                    </Tooltip>
+                  );
+                })}
+              </nav>
+
+              <Tooltip content="Simulate 2×–5× traffic spikes, write bursts, and cache drops." align="end">
+                <button
+                  type="button"
+                  onClick={() => setIsStressModalOpen(true)}
+                  className="btn-orbital-secondary h-7 px-2.5 text-[11px] flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Activity className="w-3 h-3" />
+                  <span>{audienceMode === 'builder' ? 'Viral Spike Test' : 'Stress Simulator'}</span>
+                </button>
+              </Tooltip>
+            </div>
+
+            {/* Scrollable Blueprint / Compare / Proof Canvas */}
+            <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 min-h-0">
+              <div className="max-w-5xl mx-auto">
+                {loading ? (
+                  <LoadingState message="Testing your architecture under simulated traffic..." />
+                ) : error ? (
+                  <ErrorState error={error} onRetry={() => handleRunWorkflow()} />
+                ) : !response ? (
+                  <EmptyState onGoToPrompt={goToPrompt} />
+                ) : (
+                  <Suspense fallback={<LoadingState message="Loading Architecture View..." />}>
+                    <div key={activeTab} className="animate-orbit-enter">
+                      {activeTab === 'blueprint' && <ArchitectureBlueprint />}
+                      {activeTab === 'compare' && <CompareOptions />}
+                      {activeTab === 'technical' && <TechnicalProof />}
+                    </div>
+                  </Suspense>
+                )}
+              </div>
+            </main>
+          </section>
+        )}
+      </div>
+
+      {/* Global Drawers & Modals */}
+      <Suspense fallback={null}>
+        <WorkloadDrawer />
+        <ImplementationPromptModal />
+        <FeatureManager />
+        {isStressModalOpen && (
+          <WhatIfStressTester isModal={true} onClose={() => setIsStressModalOpen(false)} />
+        )}
+      </Suspense>
     </div>
   );
 }

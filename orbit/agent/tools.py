@@ -23,7 +23,14 @@ from orbit.modeling.model_trainer import ModelTrainer
 from orbit.simulation.simpy_engine import SimPyEngine
 from orbit.evaluation.recommender import ArchitectureRecommender
 
-ALLOWED_BENCHMARK_COMPONENTS = {"postgres_db", "redis_cache", "mongodb_cluster"}
+ALLOWED_BENCHMARK_COMPONENTS = {
+    "postgres_db",
+    "redis_cache",
+    "mongodb_cluster",
+    "kafka_broker",
+    "cdn_edge",
+    "postgres_replica",
+}
 
 
 @tool("validate_workload")
@@ -138,7 +145,17 @@ def run_benchmark(
         reg = registry or ComponentRegistry()
         workload = WorkloadSpec(**workload_data)
         syn_runner = SyntheticBenchmarkRunner(seed=seed)
-        exp_mgr = AdaptiveExperimentManager(registry=reg, synthetic_runner=syn_runner)
+        doc_runner = None
+        if not force_synthetic:
+            try:
+                doc_runner = DockerBenchmarkRunner()
+            except Exception:
+                doc_runner = None
+        exp_mgr = AdaptiveExperimentManager(
+            registry=reg,
+            docker_runner=doc_runner,
+            synthetic_runner=syn_runner,
+        )
 
         campaign = exp_mgr.run_campaign(
             component_name=clean_name,

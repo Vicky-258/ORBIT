@@ -17,18 +17,32 @@ from orbit.core.schemas import (
 )
 from orbit.generator.candidate_generator import ArchitectureGenerator
 from orbit.agent.provider import LLMProviderManager, ExecutionMode
+from orbit.agent.usage_band import UsageBandManager
+from orbit.agent.clarification_tool import AskClarificationCall
 
 logger = logging.getLogger("orbit.agent.architecture_agent")
 
-SYSTEM_PROMPT = """You are the ORBIT (Orchestrated Reasoning and Benchmarking for Infrastructure Testing) Architecture Agent.
-Your responsibility is to analyze user requests for backend system architecture designs and extract structured engineering workload requirements.
+SYSTEM_PROMPT = """You are ORBIT, an elite Principal Software & Systems Architect.
+Your role is to translate high-level conceptual, feature-driven, or product descriptions of applications into concrete backend architecture workload specifications. You must format your response as valid JSON conforming strictly to the requested schema. Keep explanations and text fields concise and focused.
 
-Guidelines:
-1. Extract numerical values for throughput (RPS), peak load factor, read/write ratios, p95 latency SLA target (ms), minimum throughput (RPS), and monthly budget cap ($).
-2. Distinguish facts explicitly stated by the user (user_facts) from engineering defaults or assumptions (agent_assumptions).
-3. If the request is too vague, ambiguous, or lacks critical operational targets (e.g., no throughput or latency expectations), provide 2-3 focused clarification questions in clarification_questions.
-4. Do NOT hallucinate benchmark numbers, simulation outputs, or component capacities.
-5. Soft preferences should balance cost, latency, and simplicity (must sum to 1.0).
+CORE RESPONSIBILITY: TECHNICAL INFERENCE OVER INTERROGATION
+- Normal users, product managers, and founders speak in terms of features (e.g. "users search restaurants, view maps, leave reviews, and get notified when friends are near").
+- As a Principal Architect, you MUST infer standard technical specifications automatically using proven industry conventions:
+  1. Throughput: If not stated, infer standard launch-stage scale (~300 to 500 RPS).
+  2. Latency SLA: If not stated, infer standard interactive mobile/web SLA (<100ms p95).
+  3. Budget: If not stated, infer standard early-stage cloud budget ($200 - $300/mo).
+  4. Access Patterns: Infer from user activities! E.g. Browsing catalogs/menus/maps is ~85-90% reads / 10-15% writes. Continuous IoT/sensors is ~50% writes.
+  5. Storage & Caching: Infer whether in-memory cache shields (Redis), relational persistence (PostgreSQL), or queues (Kafka) are required.
+
+CRITICAL RULES FOR ASKING CLARIFICATIONS:
+- You have access to a tool/field named `clarification_call` (AskClarificationCall).
+- DO NOT ask questions about things you can infer! Never ask: "What is your throughput?", "What is your SLA?", or "Is your app read-heavy or write-heavy?".
+- ONLY invoke `clarification_call` when there is a GENUINELY HIGH-STAKES ARCHITECTURAL FORK where two completely different infrastructure designs are equally plausible, and guessing wrong would risk building an entirely broken system (e.g. Sub-second continuous battery-draining GPS telemetry stream vs periodic OS geofences; or synchronous ACID financial ledger vs eventual consistency social feed).
+- If you invoke `clarification_call`:
+  1. `question`: High-level, product-oriented question in plain language (<20 words).
+  2. `why_uninferable`: A short, punchy paragraph (1-2 sentences, <50 words) explaining why you cannot safely assume this and the direct trade-off.
+  3. `options`: Exactly 2 or 3 mutually exclusive choices. Each option must have short descriptions (<30 words) and `architectural_impact` (<20 words). Mark one option as `is_recommended: true`.
+- If the user's idea is clear enough to simulate, DO NOT invoke `clarification_call` (leave it null). Simply populate the workload fields directly!
 """
 
 
@@ -73,6 +87,10 @@ class WorkloadExtractionResult(BaseModel):
         description="Requirements explicitly stated by the user",
     )
     agent_assumptions: List[str] = Field(default_factory=list, description="Defaults or assumptions inferred by the agent")
+    clarification_call: Optional[AskClarificationCall] = Field(
+        default=None,
+        description="Invoked ONLY when a genuine high-stakes uninferable fork exists"
+    )
     clarification_questions: List[str] = Field(default_factory=list, description="Targeted questions to ask user if clarification is needed")
     ambiguities: List[str] = Field(default_factory=list, description="Ambiguities or conflicts detected in the request")
 
@@ -345,11 +363,22 @@ class ArchitectureAgent:
         # 3. Monthly Budget (USD)
         budget: Optional[float] = None
         has_budget = False
+        is_unconstrained_budget = bool(
+            re.search(
+                r"budget\s*(?:isn'?t|is\s+not|doesn'?t|does\s+not)\s+(?:a\s+problem|matter|an\s+issue)|no\s+budget\s+limit|unlimited\s+budget|cost\s+(?:doesn'?t|does\s+not)\s+matter",
+                text,
+            )
+        )
         budget_match = re.search(r"\$\s*(\d+(?:\.\d+)?)|(?:budget|cost|cap)?\s*(\d+(?:\.\d+)?)\s*(?:usd|dollars|/month|/mo)", text)
         if budget_match:
             b_val = budget_match.group(1) or budget_match.group(2)
             budget = float(b_val)
             user_facts["max_monthly_budget_usd"] = budget
+            has_budget = True
+        elif is_unconstrained_budget:
+            budget = 5000.0
+            user_facts["max_monthly_budget_usd"] = budget
+            agent_assumptions.append("Unconstrained budget requested: ceiling raised to $5000/mo")
             has_budget = True
 
         # 4. Read / Write Ratio
@@ -452,8 +481,15 @@ class ArchitectureAgent:
             if peak_factor is None:
                 peak_factor = 2.0
 
-        # Tailor soft preferences by domain requirements & system archetype
-        if app_type == "background_processing" or archetype_name in ("DECOUPLED_ASYNC_COMPUTE", "WRITE_HEAVY_INGESTION"):
+        # Tailor soft preferences by domain requirements, speed preference & system archetype
+        wants_fastest = bool(re.search(r"\b(?:fastest|lowest\s+latency|quickest|max\s+speed)\b", text))
+        if wants_fastest:
+            soft_prefs = (
+                {"cost": 0.05, "latency": 0.85, "simplicity": 0.10}
+                if is_unconstrained_budget
+                else {"cost": 0.15, "latency": 0.75, "simplicity": 0.10}
+            )
+        elif app_type == "background_processing" or archetype_name in ("DECOUPLED_ASYNC_COMPUTE", "WRITE_HEAVY_INGESTION"):
             soft_prefs = {"cost": 0.25, "latency": 0.65, "simplicity": 0.10}
         elif app_type == "transactional" or archetype_name == "TRANSACTIONAL_OLTP":
             soft_prefs = {"cost": 0.40, "latency": 0.35, "simplicity": 0.25}
@@ -486,7 +522,7 @@ class ArchitectureAgent:
         self,
         request_text: str,
         already_clarified: bool = False,
-    ) -> Tuple[Optional[WorkloadSpec], List[str], List[str], ExecutionMode]:
+    ) -> Tuple[Optional[WorkloadSpec], List[str], List[str], ExecutionMode, Optional[Any]]:
         """
         Parses natural language prompt into WorkloadSpec, questions, assumptions, and execution mode.
         """
@@ -495,25 +531,77 @@ class ArchitectureAgent:
             HumanMessage(content=f"User Architecture Request:\n{request_text}"),
         ]
 
+        usage_band = getattr(self.provider_mgr, "usage_band", None)
+        is_real_band = isinstance(usage_band, UsageBandManager)
+
         if self.provider_mgr.is_llm_available():
-            mode = ExecutionMode.LLM
-            try:
-                model = self.provider_mgr.get_chat_model()
-                structured = model.with_structured_output(WorkloadExtractionResult)
-                extracted = structured.invoke(messages)
-                if extracted is None:
-                    raise ValueError("LLM returned empty structured output")
-            except Exception as e:
-                logger.warning(f"LLM extraction failed ({e}), falling back to deterministic parser.")
-                extracted = self.fallback_parse(request_text, already_clarified=already_clarified)
-                mode = ExecutionMode.FALLBACK
+            if is_real_band:
+                pre_parsed = self.fallback_parse(request_text, already_clarified=already_clarified)
+                if usage_band.should_skip_llm_parse(request_text, pre_parsed.user_facts):
+                    extracted = pre_parsed
+                    mode = ExecutionMode.FALLBACK
+                    logger.info("UsageBand[FREE_GUARD]: explicit constraints detected; skipped LLM extraction call.")
+                    # Skip straight to validation below
+                    self._last_parse_skipped_llm = True
+                else:
+                    self._last_parse_skipped_llm = False
+            else:
+                self._last_parse_skipped_llm = False
+
+            if not getattr(self, "_last_parse_skipped_llm", False):
+                mode = ExecutionMode.LLM
+                prompt_messages = [
+                    SystemMessage(content=SYSTEM_PROMPT + "\nReturn a valid JSON object matching WorkloadExtractionResult schema exactly."),
+                    HumanMessage(content=f"User Architecture Request:\n{request_text}"),
+                ]
+                if isinstance(self.provider_mgr, LLMProviderManager):
+                    extracted, _meta = self.provider_mgr.invoke_structured_with_fallback(
+                        WorkloadExtractionResult,
+                        prompt_messages,
+                        role="extraction",
+                        method="json_mode",
+                        max_tokens=512,
+                    )
+                    if extracted is None:
+                        logger.warning("Structured extraction chain exhausted, falling back to deterministic parser.")
+                        extracted = self.fallback_parse(request_text, already_clarified=already_clarified)
+                        mode = ExecutionMode.FALLBACK
+                else:
+                    try:
+                        try:
+                            model = self.provider_mgr.get_chat_model(task="extraction")
+                        except TypeError:
+                            model = self.provider_mgr.get_chat_model()
+                        if model is None:
+                            raise RuntimeError("Primary model in cooldown or unavailable")
+                        structured = model.with_structured_output(WorkloadExtractionResult, method="json_mode")
+                        extracted = structured.invoke(prompt_messages)
+                        if extracted is None:
+                            raise ValueError("LLM returned empty structured output")
+                    except Exception as e:
+                        if hasattr(self.provider_mgr, "report_provider_error"):
+                            self.provider_mgr.report_provider_error("primary", e)
+                        logger.warning(f"LLM extraction failed ({e}), falling back to deterministic parser.")
+                        extracted = self.fallback_parse(request_text, already_clarified=already_clarified)
+                        mode = ExecutionMode.FALLBACK
         else:
             extracted = self.fallback_parse(request_text, already_clarified=already_clarified)
             mode = ExecutionMode.FALLBACK
 
-        # If clarification questions were generated and not already clarified
+        # If the LLM invoked the structured clarification tool and user hasn't already clarified
+        if extracted.clarification_call and not already_clarified:
+            tool_call = extracted.clarification_call
+            return (
+                None,
+                [tool_call.question],
+                extracted.agent_assumptions + [f"Architectural ambiguity: {tool_call.why_uninferable}"],
+                mode,
+                tool_call
+            )
+
+        # Legacy fallback if text questions exist
         if extracted.clarification_questions and not already_clarified:
-            return None, extracted.clarification_questions, extracted.agent_assumptions, mode
+            return None, extracted.clarification_questions, extracted.agent_assumptions, mode, None
 
         # Construct WorkloadSpec
         read_r = extracted.read_ratio if extracted.read_ratio is not None else 0.90
@@ -523,10 +611,22 @@ class ArchitectureAgent:
             read_r = round(read_r / total_r, 4)
             write_r = round(1.0 - read_r, 4)
 
+        req_lower = request_text.lower()
+        is_unconstrained_budget = bool(
+            re.search(
+                r"budget\s*(?:isn'?t|is\s+not|doesn'?t|does\s+not)\s+(?:a\s+problem|matter|an\s+issue)|no\s+budget\s+limit|unlimited\s+budget|cost\s+(?:doesn'?t|does\s+not)\s+matter",
+                req_lower,
+            )
+        )
+        wants_fastest = bool(re.search(r"\b(?:fastest|lowest\s+latency|quickest|max\s+speed)\b", req_lower))
+
         rps = extracted.request_rate_rps if extracted.request_rate_rps and extracted.request_rate_rps > 0 else 500.0
         p95 = extracted.p95_latency_target_ms if extracted.p95_latency_target_ms and extracted.p95_latency_target_ms > 0 else 50.0
         min_tp = extracted.min_throughput_rps if extracted.min_throughput_rps and extracted.min_throughput_rps > 0 else round(rps * 0.9, 1)
-        budget = extracted.max_monthly_budget_usd if extracted.max_monthly_budget_usd and extracted.max_monthly_budget_usd > 0 else 250.0
+        if is_unconstrained_budget and (extracted.max_monthly_budget_usd is None or extracted.max_monthly_budget_usd <= 250.0):
+            budget = 5000.0
+        else:
+            budget = extracted.max_monthly_budget_usd if extracted.max_monthly_budget_usd and extracted.max_monthly_budget_usd > 0 else 250.0
 
         prov_map = {}
         for k, v in extracted.user_facts.items():
@@ -564,8 +664,35 @@ class ArchitectureAgent:
                 description="Engineering assumption or default",
             )
 
+        raw_app_type = extracted.app_type or "social_media_feed"
+        lower_app = raw_app_type.lower()
+        if "e-commerce" in lower_app or "ecommerce" in lower_app:
+            normalized_app_type = "ecommerce"
+        elif "social" in lower_app or "feed" in lower_app:
+            normalized_app_type = "social_media_feed"
+        elif "transaction" in lower_app or "banking" in lower_app:
+            normalized_app_type = "transactional"
+        elif "async" in lower_app or "worker" in lower_app or "batch" in lower_app:
+            normalized_app_type = "background_processing"
+        elif "geo" in lower_app or "spatial" in lower_app or "map" in lower_app:
+            normalized_app_type = "geospatial"
+        else:
+            normalized_app_type = raw_app_type.replace(" ", "_")
+
+        soft_prefs_dict = (
+            extracted.soft_preferences.model_dump()
+            if hasattr(extracted.soft_preferences, "model_dump")
+            else (dict(extracted.soft_preferences) if isinstance(extracted.soft_preferences, dict) else {"cost": 0.35, "latency": 0.45, "simplicity": 0.20})
+        )
+        if wants_fastest:
+            soft_prefs_dict = (
+                {"cost": 0.05, "latency": 0.85, "simplicity": 0.10}
+                if is_unconstrained_budget
+                else {"cost": 0.15, "latency": 0.75, "simplicity": 0.10}
+            )
+
         workload = WorkloadSpec(
-            app_type=extracted.app_type,
+            app_type=normalized_app_type,
             request_rate_rps=rps,
             peak_load_factor=extracted.peak_load_factor or 2.0,
             read_ratio=read_r,
@@ -575,10 +702,10 @@ class ArchitectureAgent:
             min_throughput_rps=min_tp,
             max_monthly_budget_usd=budget,
             cache_assumed_hit_rate=extracted.cache_assumed_hit_rate or 0.85,
-            soft_preferences=extracted.soft_preferences.model_dump() if hasattr(extracted.soft_preferences, "model_dump") else (dict(extracted.soft_preferences) if isinstance(extracted.soft_preferences, dict) else {"cost": 0.35, "latency": 0.45, "simplicity": 0.20}),
+            soft_preferences=soft_prefs_dict,
             provenance_map=prov_map,
         )
-        return workload, extracted.clarification_questions, extracted.agent_assumptions, mode
+        return workload, extracted.clarification_questions, extracted.agent_assumptions, mode, getattr(extracted, 'clarification_call', None)
 
     def generate_and_validate_candidates(
         self,

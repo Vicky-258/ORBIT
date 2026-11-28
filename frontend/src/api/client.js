@@ -55,3 +55,191 @@ export async function checkBackendHealth() {
     return false;
   }
 }
+
+export async function initFollowup(conversationId, prompt) {
+  const response = await fetch(`${API_BASE}/followup/init`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ conversation_id: conversationId, prompt }),
+  });
+  if (!response.ok) {
+    throw new Error(`Followup init error: ${response.status}`);
+  }
+  return await response.json();
+}
+
+export async function submitFollowupAnswer({ conversationId, questionId, optionId, freeText, stateVersion }) {
+  const response = await fetch(`${API_BASE}/followup/answer`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      conversation_id: conversationId,
+      question_id: questionId,
+      option_id: optionId || null,
+      free_text: freeText || null,
+      state_version: stateVersion || 1,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`Followup answer error: ${response.status}`);
+  }
+  return await response.json();
+}
+
+export async function getFollowupState(conversationId) {
+  const response = await fetch(`${API_BASE}/followup/state/${conversationId}`);
+  if (!response.ok) {
+    throw new Error(`Followup state error: ${response.status}`);
+  }
+  return await response.json();
+}
+
+export async function explainArchitectureDecision({ recommendation, workload, candidates = [] }) {
+  const response = await fetch(`${API_BASE}/agent/explain`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      recommendation,
+      workload,
+      candidates,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`Explain decision error: ${response.status}`);
+  }
+  return await response.json();
+}
+
+export async function consultArchitecture({
+  conversationId,
+  message,
+  conversationHistory = [],
+  decisionContext = {},
+  usageBand = null,
+}) {
+  const payload = {
+    conversation_id: conversationId,
+    message,
+    conversation_history: conversationHistory,
+    decision_context: decisionContext,
+  };
+  if (usageBand) {
+    payload.usage_band = usageBand;
+  }
+  const response = await fetch(`${API_BASE}/agent/consult`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(`Architecture consultation error: ${response.status}`);
+  }
+  return await response.json();
+}
+
+export async function getUsageBandStatus() {
+  const response = await fetch(`${API_BASE}/llm/usage-band`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch usage band status: ${response.status}`);
+  }
+  return await response.json();
+}
+
+export async function setUsageBand(band) {
+  const response = await fetch(`${API_BASE}/llm/usage-band`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ band }),
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to update usage band: ${response.status}`);
+  }
+  return await response.json();
+}
+
+export async function runStressTest(params = {}) {
+  const response = await fetch(`${API_BASE}/simulation/stress-test`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  if (!response.ok) {
+    throw new Error(`Stress test error: ${response.status}`);
+  }
+  return await response.json();
+}
+
+export async function saveSharedBlueprint({ title, prompt = '', workload = {}, response: blueprintResponse }) {
+  const res = await fetch(`${API_BASE}/blueprints`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title,
+      prompt,
+      workload,
+      response: blueprintResponse,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to save shared blueprint: ${res.status}`);
+  }
+  return await res.json();
+}
+
+export async function getSharedBlueprint(blueprintId) {
+  const res = await fetch(`${API_BASE}/blueprints/${encodeURIComponent(blueprintId)}`);
+  if (!res.ok) {
+    throw new Error(`Shared blueprint not found: ${res.status}`);
+  }
+  return await res.json();
+}
+
+export async function listSessions() {
+  const res = await fetch(`${API_BASE}/sessions`);
+  if (!res.ok) {
+    throw new Error(`Failed to list sessions: ${res.status}`);
+  }
+  return await res.json();
+}
+
+export async function saveSession(conversationId, title, payload) {
+  const res = await fetch(`${API_BASE}/sessions/${encodeURIComponent(conversationId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, payload }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to save session: ${res.status}`);
+  }
+  return await res.json();
+}
+
+export async function deleteSession(conversationId) {
+  const res = await fetch(`${API_BASE}/sessions/${encodeURIComponent(conversationId)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to delete session: ${res.status}`);
+  }
+  return await res.json();
+}
+
+export async function listCloudTiers() {
+  const res = await fetch(`${API_BASE}/cloud/tiers`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch cloud tiers: ${res.status}`);
+  }
+  return await res.json();
+}
+
+export async function calibrateCloudTier(params = {}) {
+  const res = await fetch(`${API_BASE}/cloud/calibrate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to calibrate cloud tier: ${res.status}`);
+  }
+  return await res.json();
+}

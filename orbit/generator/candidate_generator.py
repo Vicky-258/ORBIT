@@ -255,11 +255,120 @@ class ArchitectureGenerator:
         self.validate_graph(arch)
         return arch
 
-    def generate_candidates(self, include_async: bool = True, include_unsupported: bool = False) -> List[ArchitectureGraph]:
+    def generate_architecture_d_replicas(self) -> ArchitectureGraph:
+        """Architecture D: Read Replicas (API -> Primary + Read Replica PostgreSQL)"""
+        api = ComponentConfig(
+            name="api_service",
+            component_type=ComponentType.API,
+            version="fastapi:0.110",
+            cpu_cores=2.0,
+            memory_mb=1024,
+            concurrency_limit=48,
+            monthly_cost_usd=0.0,
+        )
+        api.monthly_cost_usd = self.calculate_component_cost(api)
+
+        postgres = ComponentConfig(
+            name="postgres_db",
+            component_type=ComponentType.DATABASE,
+            version="postgres:16-alpine",
+            cpu_cores=4.0,
+            memory_mb=4096,
+            concurrency_limit=50,
+            monthly_cost_usd=0.0,
+            parameters={"max_connections": 100, "read_replicas": 1},
+        )
+        postgres.monthly_cost_usd = round(self.calculate_component_cost(postgres) * 1.65, 2)
+
+        components = {"api": api, "db": postgres}
+        connections = [("api", "db")]
+        total_cost = round(api.monthly_cost_usd + postgres.monthly_cost_usd, 2)
+
+        arch = ArchitectureGraph(
+            id="arch_d_replicas",
+            name="Architecture D — Read Replicas (API → Primary + Read Replica)",
+            description="Routes read queries to a dedicated PostgreSQL read replica while keeping writes strongly consistent on the primary node without cache invalidation logic.",
+            components=components,
+            connections=connections,
+            read_path=["api", "db"],
+            write_path=["api", "db"],
+            queue_present=False,
+            required_models=["postgres_db:postgres:16-alpine"],
+            total_monthly_cost_usd=total_cost,
+            metadata={"complexity_score": 2.2, "stateful_components": 2, "extended_topology": True},
+        )
+        self.validate_graph(arch)
+        return arch
+
+    def generate_architecture_e_cdn(self) -> ArchitectureGraph:
+        """Architecture E: Edge CDN + Cache Shield (Edge CDN -> API -> Redis -> PostgreSQL)"""
+        api = ComponentConfig(
+            name="api_service",
+            component_type=ComponentType.API,
+            version="fastapi:0.110",
+            cpu_cores=2.0,
+            memory_mb=1024,
+            concurrency_limit=64,
+            monthly_cost_usd=0.0,
+        )
+        api.monthly_cost_usd = self.calculate_component_cost(api)
+
+        cache = ComponentConfig(
+            name="redis_cache",
+            component_type=ComponentType.CACHE,
+            version="redis:7.2-alpine",
+            cpu_cores=1.0,
+            memory_mb=1024,
+            concurrency_limit=150,
+            monthly_cost_usd=0.0,
+            parameters={"edge_cdn_enabled": True, "maxmemory_policy": "allkeys-lru"},
+        )
+        cache.monthly_cost_usd = round(self.calculate_component_cost(cache) + 20.0, 2)
+
+        postgres = ComponentConfig(
+            name="postgres_db",
+            component_type=ComponentType.DATABASE,
+            version="postgres:16-alpine",
+            cpu_cores=2.0,
+            memory_mb=2048,
+            concurrency_limit=25,
+            monthly_cost_usd=0.0,
+        )
+        postgres.monthly_cost_usd = self.calculate_component_cost(postgres)
+
+        components = {"api": api, "cache": cache, "db": postgres}
+        connections = [("api", "cache"), ("api", "db"), ("db", "cache")]
+        total_cost = round(api.monthly_cost_usd + cache.monthly_cost_usd + postgres.monthly_cost_usd, 2)
+
+        arch = ArchitectureGraph(
+            id="arch_e_cdn",
+            name="Architecture E — Edge CDN + Cache (CDN → API → Redis → PostgreSQL)",
+            description="Offloads public/cacheable reads to edge PoPs before hitting the origin API and Redis cache, maximizing throughput headroom under global spikes.",
+            components=components,
+            connections=connections,
+            read_path=["api", "cache", "db"],
+            write_path=["api", "db", "cache"],
+            queue_present=False,
+            required_models=["redis_cache:redis:7.2-alpine", "postgres_db:postgres:16-alpine"],
+            total_monthly_cost_usd=total_cost,
+            metadata={"complexity_score": 2.8, "stateful_components": 2, "extended_topology": True},
+        )
+        self.validate_graph(arch)
+        return arch
+
+    def generate_candidates(
+        self,
+        include_async: bool = True,
+        include_unsupported: bool = False,
+        include_extended: bool = False,
+    ) -> List[ArchitectureGraph]:
         """Generate set of candidates for evaluation."""
         candidates = [self.generate_architecture_a(), self.generate_architecture_b()]
         if include_async:
             candidates.append(self.generate_architecture_c())
+        if include_extended:
+            candidates.append(self.generate_architecture_d_replicas())
+            candidates.append(self.generate_architecture_e_cdn())
         if include_unsupported:
             candidates.append(self.generate_unsupported_candidate())
         return candidates

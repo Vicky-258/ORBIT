@@ -1,84 +1,336 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { RotateCcw, Layers } from 'lucide-react';
-import { CANONICAL_PRESETS } from '../../constants/presets';
+import {
+  Columns2,
+  MessageSquare,
+  LayoutDashboard,
+  Sun,
+  Moon,
+  Share2,
+  Check,
+  Download,
+  ChevronDown,
+  Gauge,
+  Sliders,
+} from 'lucide-react';
+import OrbitLogo from '../shared/OrbitLogo';
+import Tooltip from '../shared/Tooltip';
+import { translateArchitectureTitle } from '../../utils/plainEnglish';
+
+const BAND_OPTIONS = [
+  {
+    id: 'free_guard',
+    name: 'Free Guard',
+    desc: 'Elastic burst when needed, daily quota & fuzzy cache.',
+    badge: 'Default',
+  },
+  {
+    id: 'standard',
+    name: 'Standard',
+    desc: 'Balanced reasoning depth with 2,000 daily calls.',
+    badge: 'Balanced',
+  },
+  {
+    id: 'unlimited',
+    name: 'Pro Unlimited',
+    desc: 'Maximum reasoning depth & tool rounds, no cache.',
+    badge: 'Max',
+  },
+];
 
 export default function AppHeader() {
   const {
+    response,
+    selectedArchitecture,
+    workspaceLayout,
+    setWorkspaceLayout,
+    hasGeneratedResult,
+    audienceMode,
+    setAudienceMode,
+    usageBandStatus,
+    changeUsageBand,
+    refreshUsageBand,
     backendConnected,
-    selectedPresetId,
-    loadPreset,
-    resetToDefault,
+    theme,
+    toggleTheme,
+    createShareLink,
+    setIsPromptModalOpen,
+    goToPrompt,
+    viewMode,
+    goToChat,
   } = useApp();
 
+  const [shareCopied, setShareCopied] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
+  const [bandMenuOpen, setBandMenuOpen] = useState(false);
+  const bandRef = useRef(null);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (bandRef.current && !bandRef.current.contains(e.target)) {
+        setBandMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const rec = response?.recommendation || {};
+  const rawTitle = selectedArchitecture?.name || rec?.winner_name || 'New Project';
+  const projectTitle =
+    audienceMode === 'builder' ? translateArchitectureTitle(rawTitle) : rawTitle;
+
+  const activeBand = usageBandStatus?.band || 'free_guard';
+  const dailyCalls = usageBandStatus?.daily_calls ?? 0;
+  const dailyBudget = usageBandStatus?.config?.daily_llm_budget ?? 400;
+  const usagePct = Math.min(100, Math.round((dailyCalls / Math.max(1, dailyBudget)) * 100));
+  const cacheHits = (usageBandStatus?.stats?.cache_hits ?? 0) + (usageBandStatus?.stats?.fuzzy_cache_hits ?? 0);
+  const activeCooldowns = usageBandStatus?.active_cooldowns_seconds || {};
+  const hasCooldown = Object.keys(activeCooldowns).length > 0;
+
+  const handleShare = async () => {
+    if (isSharing || !response) return;
+    setIsSharing(true);
+    try {
+      const shareUrl = await createShareLink();
+      if (shareUrl && navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      }
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 2200);
+    } catch (e) {
+      console.error('Failed to share blueprint:', e);
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
   return (
-    <header className="h-14 border-b border-slate-200 bg-white px-6 flex items-center justify-between shrink-0 z-20 shadow-2xs">
-      {/* Brand: Logo & Product Title */}
-      <div className="flex items-center gap-2.5">
-        <div className="w-7 h-7 rounded-lg bg-slate-900 flex items-center justify-center text-white text-xs shadow-xs">
-          <Layers className="w-3.5 h-3.5 stroke-[2.5]" />
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="font-bold text-sm text-slate-900 tracking-tight">ORBIT</span>
-          <span className="text-xs font-normal text-slate-400 border-l border-slate-200 pl-2">
-            Architecture Copilot
-          </span>
-        </div>
-      </div>
-
-      {/* Center: Scenario Quick Switcher */}
-      <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200/60">
-        {CANONICAL_PRESETS.map((p) => {
-          const isSelected = selectedPresetId === p.id;
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => loadPreset(p)}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
-                isSelected
-                  ? 'bg-white text-slate-900 shadow-xs border border-slate-200/80 font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-              }`}
-            >
-              {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-slate-900" />}
-              <span>{p.title.replace(/Scenario \d+: /, '')}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Right: Backend Status & Reset */}
-      <div className="flex items-center gap-3">
-        {/* Backend readiness indicator */}
-        <div
-          className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs"
-          title={backendConnected ? 'FastAPI Backend Ready' : 'Backend Offline'}
-        >
-          <span
-            className={`w-2 h-2 rounded-full ${
-              backendConnected
-                ? 'bg-emerald-500'
-                : 'bg-rose-500'
-            }`}
-          />
-          <span className="hidden md:inline text-[11px] font-medium text-slate-600">
-            {backendConnected ? 'API Connected' : 'Offline'}
-          </span>
-        </div>
-
-        <div className="h-4 w-px bg-slate-200" />
-
-        {/* Reset Action */}
+    <header className="h-12 border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-4 flex items-center justify-between gap-3 shrink-0 z-30">
+      {/* Left: Brand & Project Title */}
+      <div className="flex items-center gap-2.5 min-w-0">
         <button
           type="button"
-          onClick={resetToDefault}
-          className="btn-saas-secondary text-xs py-1 px-2.5 rounded-md flex items-center gap-1.5 text-slate-600 hover:text-slate-900"
-          title="Reset to default baseline"
+          onClick={goToChat}
+          className="flex items-center gap-2 shrink-0 cursor-pointer"
+          title="ORBIT Home"
         >
-          <RotateCcw className="w-3 h-3" />
-          <span className="hidden sm:inline text-xs">Reset</span>
+          <OrbitLogo size={18} className="w-4.5 h-4.5" />
+          <span className="font-semibold text-xs tracking-tight text-[var(--text-primary)]">
+            ORBIT
+          </span>
         </button>
+
+        <span className="text-[var(--border-muted)] hidden sm:inline">/</span>
+
+        <div className="hidden sm:flex items-center gap-2 min-w-0">
+          <span className="text-xs text-[var(--text-secondary)] truncate max-w-[240px]">
+            {hasGeneratedResult ? projectTitle : 'Drafting Desk'}
+          </span>
+          <span
+            className="w-1.5 h-1.5 rounded-full shrink-0"
+            style={{ backgroundColor: backendConnected ? 'var(--status-active)' : 'var(--status-warning)' }}
+            title={backendConnected ? 'Engine connected' : 'Engine offline'}
+          />
+        </div>
+      </div>
+
+      {/* Center: Layout & Audience Mode */}
+      <div className="flex items-center gap-2 shrink-0">
+        {hasGeneratedResult && viewMode !== 'prompt' && (
+          <div className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-base)] p-0.5">
+            {[
+              { id: 'split', label: 'Split', icon: Columns2, desktopOnly: true, tip: 'Show AI chat and Blueprint sheet side-by-side' },
+              { id: 'chat', label: 'Chat', icon: MessageSquare, desktopOnly: false, tip: 'Focus on the AI Architect conversation' },
+              { id: 'canvas', label: 'Sheet', icon: LayoutDashboard, desktopOnly: false, tip: 'Focus on the full-width Blueprint & Comparison sheet' },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = workspaceLayout === item.id;
+              return (
+                <Tooltip key={item.id} content={item.tip}>
+                  <button
+                    type="button"
+                    onClick={() => setWorkspaceLayout(item.id)}
+                    className={`${item.desktopOnly ? 'hidden lg:flex' : 'flex'} px-2 sm:px-2.5 py-1 rounded text-[11px] font-medium items-center gap-1.5 transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[var(--surface-container-high)] text-[var(--text-primary)]'
+                        : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon className="w-3 h-3" />
+                    <span>{item.label}</span>
+                  </button>
+                </Tooltip>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-base)] p-0.5">
+          <Tooltip content="Plain-English outcomes, user capacity, and monthly cost">
+            <button
+              type="button"
+              onClick={() => setAudienceMode('builder')}
+              className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                audienceMode === 'builder'
+                  ? 'bg-[var(--surface-container-high)] text-[var(--text-primary)]'
+                  : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Builder
+            </button>
+          </Tooltip>
+          <Tooltip content="Technical SimPy p95 latency, RPS, and provenance details">
+            <button
+              type="button"
+              onClick={() => setAudienceMode('engineer')}
+              className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                audienceMode === 'engineer'
+                  ? 'bg-[var(--surface-container-high)] text-[var(--text-primary)]'
+                  : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Engineer
+            </button>
+          </Tooltip>
+        </div>
+      </div>
+
+      {/* Right: AI Plan, Theme, Share, Export */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        <div className="relative" ref={bandRef}>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !bandMenuOpen;
+              setBandMenuOpen(next);
+              if (next) refreshUsageBand();
+            }}
+            className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] bg-[var(--surface-base)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors cursor-pointer"
+            title="AI Plan & Daily Quota"
+          >
+            <Gauge className="w-3 h-3" />
+            <span className="hidden lg:inline">
+              {BAND_OPTIONS.find((b) => b.id === activeBand)?.name || 'Free Guard'}
+            </span>
+            <span className="text-[10px] font-mono tabular-nums text-[var(--text-tertiary)] hidden xl:inline">
+              {dailyCalls}/{dailyBudget}
+            </span>
+            <ChevronDown className="w-3 h-3 text-[var(--text-tertiary)]" />
+          </button>
+
+          {bandMenuOpen && (
+            <div className="animate-orbit-pop absolute right-0 mt-1.5 w-72 rounded-md bg-[var(--surface-container-mid)] border border-[var(--border-muted)] p-3 space-y-2.5 z-50">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  AI Reasoning Plan
+                </span>
+                <span className="text-[10px] font-mono tabular-nums text-[var(--text-tertiary)]">
+                  {usagePct}% used today
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <div className="h-1 w-full rounded-full bg-[var(--surface-container-high)] overflow-hidden">
+                  <div
+                    className="h-full transition-all duration-300"
+                    style={{
+                      width: `${Math.max(4, usagePct)}%`,
+                      backgroundColor: usagePct > 90 ? 'var(--status-danger)' : 'var(--accent-primary)',
+                    }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[10px] text-[var(--text-tertiary)] font-mono">
+                  <span>{cacheHits} cached saves</span>
+                  <span>{hasCooldown ? 'Cooldown active' : 'Burst ready'}</span>
+                </div>
+              </div>
+
+              <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded">
+                {BAND_OPTIONS.map((opt) => {
+                  const selected = activeBand === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={async () => {
+                        await changeUsageBand(opt.id);
+                        setBandMenuOpen(false);
+                      }}
+                      className={`w-full text-left p-2 transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-[var(--accent-highlight)]'
+                          : 'hover:bg-[var(--surface-container-high)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-[var(--text-primary)]">
+                          {opt.name}
+                        </span>
+                        <span className="text-[10px] font-mono text-[var(--text-tertiary)]">
+                          {selected ? 'Active' : opt.badge}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-snug">
+                        {opt.desc}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {audienceMode === 'engineer' && (
+          <button
+            type="button"
+            onClick={goToPrompt}
+            className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hidden sm:flex items-center gap-1.5 transition-colors cursor-pointer"
+            title="Manual Tuning Studio"
+          >
+            <Sliders className="w-3 h-3" />
+            <span className="hidden xl:inline">Tune</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Switch to Drafting Paper (Light)' : 'Switch to Carbon (Dark)'}
+          className="h-7 w-7 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
+        >
+          {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+        </button>
+
+        {hasGeneratedResult && (
+          <>
+            <button
+              type="button"
+              onClick={handleShare}
+              disabled={isSharing || !response}
+              className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hidden sm:flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Copy shareable link"
+            >
+              {shareCopied ? (
+                <Check className="w-3.5 h-3.5 text-[var(--status-active)]" />
+              ) : (
+                <Share2 className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden lg:inline">{shareCopied ? 'Copied' : 'Share'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsPromptModalOpen(true)}
+              className="btn-orbital-primary h-7 px-3 text-[11px] flex items-center gap-1.5 cursor-pointer"
+              title="Export Docker Compose, ADR, and AI Coding Spec"
+            >
+              <Download className="w-3 h-3" />
+              <span className="hidden sm:inline">Export Spec</span>
+            </button>
+          </>
+        )}
       </div>
     </header>
   );

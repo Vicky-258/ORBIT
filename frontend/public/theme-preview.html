@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ORBIT — The Real Swiss Companion Explorations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      background: #0b0d11;
+      color: #e2e8f0;
+      padding: 40px 24px 80px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    .top-bar {
+      margin-bottom: 36px;
+      text-align: center;
+    }
+    .top-bar h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #f8fafc;
+    }
+    .top-bar p {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-top: 8px;
+      max-width: 760px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* THE BENCHMARK: SWISS LIGHT */
+    .benchmark-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 44px;
+      color: #0f172a;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .benchmark-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .benchmark-tag {
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* PREVIEWS GRID */
+    .themes-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    .theme-card {
+      border-radius: 18px;
+      padding: 28px;
+      border: 1px solid;
+      transition: transform 0.15s ease;
+    }
+
+    .theme-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid;
+    }
+    .theme-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .theme-subtitle {
+      font-size: 13px;
+      margin-top: 4px;
+      opacity: 0.8;
+    }
+    .pick-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* ARCHITECTURAL COMPONENT PREVIEW (MOCK WORKSPACE SLICE) */
+    .mock-workspace {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+    @media(max-width: 900px) {
+      .mock-workspace { grid-template-columns: 1fr; }
+    }
+
+    .mock-panel {
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid;
+    }
+
+    .panel-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-label::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 2px;
+      background: currentColor;
+    }
+
+    /* TOPOLOGY STRIP */
+    .topo-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+    .node-box {
+      border-radius: 8px;
+      padding: 10px 14px;
+      min-width: 130px;
+      border: 1px solid;
+    }
+    .node-kicker {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 2px;
+    }
+    .node-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .node-meta {
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 4px;
+      opacity: 0.75;
+    }
+
+    .wire-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 9px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      opacity: 0.6;
+      white-space: nowrap;
+    }
+    .wire-line {
+      width: 30px;
+      height: 2px;
+      margin: 3px 0;
+      position: relative;
+    }
+    .wire-line::after {
+      content: '▶';
+      position: absolute;
+      right: -3px;
+      top: -6px;
+      font-size: 8px;
+    }
+
+    /* METRIC TILES */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .m-tile {
+      border-radius: 8px;
+      padding: 12px 14px;
+      border: 1px solid;
+    }
+    .m-title {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.7;
+    }
+    .m-val {
+      font-size: 20px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 2px;
+    }
+    .m-sub {
+      font-size: 11px;
+      margin-top: 4px;
+      opacity: 0.8;
+    }
+
+    /* SIDEBAR DECISION CARD */
+    .why-block {
+      border-radius: 10px;
+      padding: 14px;
+      border: 1px solid;
+      margin-bottom: 10px;
+    }
+    .why-title {
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .why-body {
+      font-size: 12px;
+      line-height: 1.5;
+      opacity: 0.85;
+    }
+
+    /* SEMANTIC COLOR PALETTE BAR */
+    .palette-swatches {
+      display: flex;
+      gap: 8px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px dashed;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid;
+    }
+    .swatch-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+
+    /* =================================================================
+       THEME SPECIFICATIONS
+       ================================================================= */
+
+    /* 0. BENCHMARK: SWISS LIGHT */
+    .swiss-light {
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .swiss-light .mock-panel { background: #f8fafc; border-color: #e2e8f0; }
+    .swiss-light .panel-label { color: #64748b; }
+    .swiss-light .node-box.primary { background: #ffffff; border-color: #0f172a; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .swiss-light .node-box.cache { background: #fefce8; border-color: #fde047; }
+    .swiss-light .node-box.db { background: #f0f9ff; border-color: #bae6fd; }
+    .swiss-light .node-box.queue { background: #faf5ff; border-color: #e9d5ff; }
+    .swiss-light .wire-line { background: #cbd5e1; }
+    .swiss-light .wire-line::after { color: #94a3b8; }
+    .swiss-light .m-tile { background: #ffffff; border-color: #e2e8f0; }
+    .swiss-light .m-tile.highlight { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    .swiss-light .m-tile.highlight .m-val { color: #15803d; }
+    .swiss-light .why-block { background: #ffffff; border-color: #e2e8f0; }
+    .swiss-light .palette-swatches { border-color: #e2e8f0; }
+
+
+    /* OPTION A: WARM CHARCOAL & LINEN (Linear / Raycast / Claude Dark)
+       Not pitch black (#000), not blue-tinted (#1e293b).
+       Rich neutral charcoal (#141517), elevated warm grey cards (#1e2024), 
+       hairline borders (#2c2e33), pure white type with cream secondary.
+    */
+    .theme-charcoal {
+      background: #141517;
+      border-color: #2c2e33;
+      color: #f1f1f3;
+    }
+    .theme-charcoal .theme-head { border-color: #24262b; }
+    .theme-charcoal .pick-badge { background: #f1f1f3; color: #141517; }
+    .theme-charcoal .mock-panel { background: #1a1b1e; border-color: #2c2e33; }
+    .theme-charcoal .panel-label { color: #9da1aa; }
+    
+    .theme-charcoal .node-box.primary { background: #23252a; border-color: #4a4d57; }
+    .theme-charcoal .node-box.primary .node-kicker { color: #9da1aa; }
+    .theme-charcoal .node-box.cache { background: #242014; border-color: #634f19; color: #fef08a; }
+    .theme-charcoal .node-box.cache .node-kicker { color: #eab308; }
+    .theme-charcoal .node-box.db { background: #16222f; border-color: #1e496a; color: #bae6fd; }
+    .theme-charcoal .node-box.db .node-kicker { color: #38bdf8; }
+    .theme-charcoal .node-box.queue { background: #23192f; border-color: #4f2d72; color: #e9d5ff; }
+    .theme-charcoal .node-box.queue .node-kicker { color: #c084fc; }
+
+    .theme-charcoal .wire-line { background: #40444f; }
+    .theme-charcoal .wire-line::after { color: #697080; }
+    .theme-charcoal .wire-connector { color: #9da1aa; }
+
+    .theme-charcoal .m-tile { background: #212328; border-color: #2e3138; }
+    .theme-charcoal .m-tile.highlight { background: #12281e; border-color: #236343; }
+    .theme-charcoal .m-tile.highlight .m-val { color: #4ade80; }
+    .theme-charcoal .m-tile.highlight .m-title { color: #86efac; }
+    .theme-charcoal .why-block { background: #212328; border-color: #2e3138; }
+    .theme-charcoal .palette-swatches { border-color: #2c2e33; }
+
+
+    /* OPTION B: SLATE INK & ICE (Vercel / Apple Developer Dark)
+       Deep slate (#0b0f19), subtle steel cards (#111827),
+       crisp ice borders (#1f293d), cool white type (#f8fafc).
+       Feels extremely high-tech, like a premium IDE/Studio.
+    */
+    .theme-slate-ink {
+      background: #090d16;
+      border-color: #1e293b;
+      color: #f8fafc;
+    }
+    .theme-slate-ink .theme-head { border-color: #1e293b; }
+    .theme-slate-ink .pick-badge { background: #38bdf8; color: #090d16; }
+    .theme-slate-ink .mock-panel { background: #0f172a; border-color: #1e293b; }
+    .theme-slate-ink .panel-label { color: #94a3b8; }
+
+    .theme-slate-ink .node-box.primary { background: #1e293b; border-color: #334155; }
+    .theme-slate-ink .node-box.primary .node-kicker { color: #94a3b8; }
+    .theme-slate-ink .node-box.cache { background: #1c1917; border-color: #78350f; color: #fde68a; }
+    .theme-slate-ink .node-box.cache .node-kicker { color: #f59e0b; }
+    .theme-slate-ink .node-box.db { background: #0c1e33; border-color: #0369a1; color: #7dd3fc; }
+    .theme-slate-ink .node-box.db .node-kicker { color: #38bdf8; }
+    .theme-slate-ink .node-box.queue { background: #1e1333; border-color: #6b21a8; color: #d8b4fe; }
+    .theme-slate-ink .node-box.queue .node-kicker { color: #c084fc; }
+
+    .theme-slate-ink .wire-line { background: #334155; }
+    .theme-slate-ink .wire-line::after { color: #64748b; }
+    .theme-slate-ink .wire-connector { color: #94a3b8; }
+
+    .theme-slate-ink .m-tile { background: #141e33; border-color: #23314f; }
+    .theme-slate-ink .m-tile.highlight { background: #062b1b; border-color: #166534; }
+    .theme-slate-ink .m-tile.highlight .m-val { color: #34d399; }
+    .theme-slate-ink .m-tile.highlight .m-title { color: #6ee7b7; }
+    .theme-slate-ink .why-block { background: #141e33; border-color: #23314f; }
+    .theme-slate-ink .palette-swatches { border-color: #1e293b; }
+
+
+    /* OPTION C: PURE MONO ARCHITECT (Minimalist Architectural Blueprint)
+       Near-monochrome deep black (#0a0a0a), sharp high-contrast 
+       hairline borders (#262626), zero saturated fills, relies on
+       laser-sharp contrast and 1 or 2 precision neon indicator pips.
+    */
+    .theme-pure-mono {
+      background: #0a0a0a;
+      border-color: #262626;
+      color: #fafafa;
+    }
+    .theme-pure-mono .theme-head { border-color: #262626; }
+    .theme-pure-mono .pick-badge { background: #ffffff; color: #000000; }
+    .theme-pure-mono .mock-panel { background: #121212; border-color: #262626; }
+    .theme-pure-mono .panel-label { color: #a1a1aa; }
+
+    .theme-pure-mono .node-box.primary { background: #18181b; border-color: #3f3f46; }
+    .theme-pure-mono .node-box.primary .node-kicker { color: #a1a1aa; }
+    .theme-pure-mono .node-box.cache { background: #18181b; border-color: #52525b; border-left: 3px solid #eab308; }
+    .theme-pure-mono .node-box.cache .node-kicker { color: #eab308; }
+    .theme-pure-mono .node-box.db { background: #18181b; border-color: #52525b; border-left: 3px solid #38bdf8; }
+    .theme-pure-mono .node-box.db .node-kicker { color: #38bdf8; }
+    .theme-pure-mono .node-box.queue { background: #18181b; border-color: #52525b; border-left: 3px solid #a855f7; }
+    .theme-pure-mono .node-box.queue .node-kicker { color: #a855f7; }
+
+    .theme-pure-mono .wire-line { background: #3f3f46; }
+    .theme-pure-mono .wire-line::after { color: #71717a; }
+    .theme-pure-mono .wire-connector { color: #a1a1aa; }
+
+    .theme-pure-mono .m-tile { background: #18181b; border-color: #27272a; }
+    .theme-pure-mono .m-tile.highlight { background: #18181b; border-color: #22c55e; border-top: 3px solid #22c55e; }
+    .theme-pure-mono .m-tile.highlight .m-val { color: #ffffff; }
+    .theme-pure-mono .m-tile.highlight .m-title { color: #4ade80; }
+    .theme-pure-mono .why-block { background: #18181b; border-color: #27272a; }
+    .theme-pure-mono .palette-swatches { border-color: #262626; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  
+  <div class="top-bar">
+    <h1>ORBIT Companion Dark Mode Visualizer</h1>
+    <p>Comparing your locked <strong>Swiss Editorial Light</strong> with 3 refined dark mode candidates. Notice: no toy pills, no childish emojis, crisp architectural wire connectors, and purposeful semantic color coding for infrastructure layers.</p>
+  </div>
+
+  <!-- BENCHMARK: THE USER-CONFIRMED LIGHT MODE -->
+  <div class="benchmark-card swiss-light">
+    <div class="benchmark-header">
+      <div>
+        <span class="benchmark-tag">Confirmed Anchor</span>
+        <h2 style="font-size: 18px; font-weight: 800; margin-top: 6px; letter-spacing: -0.02em;">Swiss Editorial Light (Apple / Notion Clean)</h2>
+      </div>
+      <div style="font-size: 12px; color: #64748b; font-weight: 600;">The standard your dark mode must live up to</div>
+    </div>
+
+    <div class="mock-workspace">
+      <!-- Topology & Metrics -->
+      <div class="mock-panel">
+        <div class="panel-label">System Architecture Topology</div>
+        <div class="topo-strip">
+          <div class="node-box primary">
+            <div class="node-kicker">Ingress</div>
+            <div class="node-name">Cloudflare CDN</div>
+            <div class="node-meta">EDGE · SSL/DDoS</div>
+          </div>
+          <div class="wire-connector">
+            <span>sync 4ms</span>
+            <div class="wire-line"></div>
+          </div>
+          <div class="node-box cache">
+            <div class="node-kicker">Cache</div>
+            <div class="node-name">Redis Cluster</div>
+            <div class="node-meta">MEM · 89% HIT</div>
+          </div>
+          <div class="wire-connector">
+            <span>miss 12ms</span>
+            <div class="wire-line"></div>
+          </div>
+          <div class="node-box db">
+            <div class="node-kicker">Storage</div>
+            <div class="node-name">Postgres + S3</div>
+            <div class="node-meta">ACID · PRIMARY</div>
+          </div>
+        </div>
+
+        <div class="metrics-row">
+          <div class="m-tile highlight">
+            <div class="m-title">p95 Latency</div>
+            <div class="m-val">42.8ms</div>
+            <div class="m-sub">Target: &lt; 200ms</div>
+          </div>
+          <div class="m-tile">
+            <div class="m-title">Peak Throughput</div>
+            <div class="m-val">12,400</div>
+            <div class="m-sub">RPS sustained</div>
+          </div>
+          <div class="m-tile">
+            <div class="m-title">Monthly Cost</div>
+            <div class="m-val">$380</div>
+            <div class="m-sub">at 200k DAU</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Decision Card -->
+      <div class="mock-panel">
+        <div class="panel-label">Strategic Decision</div>
+        <div class="why-block">
+          <div class="why-title">
+            <span>Why Redis + Postgres</span>
+            <span style="color: #16a34a; font-size: 11px;">Validated</span>
+          </div>
+          <div class="why-body">
+            Absorbs 90% read queries at memory tier. Postgres handles writes cleanly without sharding overhead.
+          </div>
+        </div>
+        <div class="why-block" style="margin-bottom: 0;">
+          <div class="why-title">
+            <span>Operational Boundary</span>
+            <span style="color: #d97706; font-size: 11px;">Reconsider @ 500k</span>
+          </div>
+          <div class="why-body">
+            If write IOPS exceed 4,500/sec, migrate feed timelines to an async queue worker tier.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Semantic Color Spectrum in Light Mode -->
+    <div class="palette-swatches">
+      <div class="swatch" style="background: #f8fafc; border-color: #cbd5e1; color: #0f172a;"><div class="swatch-dot" style="background: #0f172a;"></div>Ingress / Neutral</div>
+      <div class="swatch" style="background: #fefce8; border-color: #fde047; color: #854d0e;"><div class="swatch-dot" style="background: #eab308;"></div>Cache / Memory</div>
+      <div class="swatch" style="background: #f0f9ff; border-color: #bae6fd; color: #075985;"><div class="swatch-dot" style="background: #0284c7;"></div>Database / ACID</div>
+      <div class="swatch" style="background: #faf5ff; border-color: #e9d5ff; color: #6b21a8;"><div class="swatch-dot" style="background: #9333ea;"></div>Async Queue</div>
+      <div class="swatch" style="background: #f0fdf4; border-color: #86efac; color: #166534;"><div class="swatch-dot" style="background: #16a34a;"></div>Healthy / SLA Win</div>
+      <div class="swatch" style="background: #fff7ed; border-color: #fed7aa; color: #9a3412;"><div class="swatch-dot" style="background: #ea580c;"></div>Storage / Blob</div>
+      <div class="swatch" style="background: #fff1f2; border-color: #fecdd3; color: #9f1239;"><div class="swatch-dot" style="background: #e11d48;"></div>Reconsider / Limit</div>
+    </div>
+  </div>
+
+
+  <!-- CANDIDATE DARK COMPANIONS -->
+  <div class="themes-grid">
+
+    <!-- CANDIDATE 1 -->
+    <div class="theme-card theme-charcoal">
+      <div class="theme-head">
+        <div>
+          <h2 class="theme-title">Candidate 1: Warm Charcoal & Linen (Linear / Raycast / Claude Studio)</h2>
+          <div class="theme-subtitle">No harsh pitch black. Deep warm charcoal (#141517) canvas with elevated slate-ash tiles (#1a1b1e) and muted amber/blue/purple components. Extremely easy on the eyes during long review sessions.</div>
+        </div>
+        <span class="pick-badge">Recommended</span>
+      </div>
+
+      <div class="mock-workspace">
+        <div class="mock-panel">
+          <div class="panel-label">System Architecture Topology</div>
+          <div class="topo-strip">
+            <div class="node-box primary">
+              <div class="node-kicker">Ingress</div>
+              <div class="node-name">Cloudflare CDN</div>
+              <div class="node-meta">EDGE · SSL/DDoS</div>
+            </div>
+            <div class="wire-connector">
+              <span>sync 4ms</span>
+              <div class="wire-line"></div>
+            </div>
+            <div class="node-box cache">
+              <div class="node-kicker">Cache</div>
+              <div class="node-name">Redis Cluster</div>
+              <div class="node-meta">MEM · 89% HIT</div>
+            </div>
+            <div class="wire-connector">
+              <span>miss 12ms</span>
+              <div class="wire-line"></div>
+            </div>
+            <div class="node-box db">
+              <div class="node-kicker">Storage</div>
+              <div class="node-name">Postgres + S3</div>
+              <div class="node-meta">ACID · PRIMARY</div>
+            </div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="m-tile highlight">
+              <div class="m-title">p95 Latency</div>
+              <div class="m-val">42.8ms</div>
+              <div class="m-sub">Target: &lt; 200ms</div>
+            </div>
+            <div class="m-tile">
+              <div class="m-title">Peak Throughput</div>
+              <div class="m-val">12,400</div>
+              <div class="m-sub">RPS sustained</div>
+            </div>
+            <div class="m-tile">
+              <div class="m-title">Monthly Cost</div>
+              <div class="m-val">$380</div>
+              <div class="m-sub">at 200k DAU</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mock-panel">
+          <div class="panel-label">Strategic Decision</div>
+          <div class="why-block">
+            <div class="why-title">
+              <span>Why Redis + Postgres</span>
+              <span style="color: #4ade80; font-size: 11px;">Validated</span>
+            </div>
+            <div class="why-body">
+              Absorbs 90% read queries at memory tier. Postgres handles writes cleanly without sharding overhead.
+            </div>
+          </div>
+          <div class="why-block" style="margin-bottom: 0;">
+            <div class="why-title">
+              <span>Operational Boundary</span>
+              <span style="color: #fbbf24; font-size: 11px;">Reconsider @ 500k</span>
+            </div>
+            <div class="why-body">
+              If write IOPS exceed 4,500/sec, migrate feed timelines to an async queue worker tier.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="palette-swatches">
+        <div class="swatch" style="background: #23252a; border-color: #3b3f49; color: #e2e8f0;"><div class="swatch-dot" style="background: #94a3b8;"></div>Ingress / Neutral</div>
+        <div class="swatch" style="background: #292416; border-color: #634f19; color: #fef08a;"><div class="swatch-dot" style="background: #eab308;"></div>Cache / Memory</div>
+        <div class="swatch" style="background: #162436; border-color: #1d4e75; color: #bae6fd;"><div class="swatch-dot" style="background: #38bdf8;"></div>Database / ACID</div>
+        <div class="swatch" style="background: #271a36; border-color: #552782; color: #e9d5ff;"><div class="swatch-dot" style="background: #c084fc;"></div>Async Queue</div>
+        <div class="swatch" style="background: #142a1e; border-color: #1e6943; color: #86efac;"><div class="swatch-dot" style="background: #22c55e;"></div>Healthy / SLA Win</div>
+        <div class="swatch" style="background: #2d1d16; border-color: #6e3518; color: #fed7aa;"><div class="swatch-dot" style="background: #f97316;"></div>Storage / Blob</div>
+        <div class="swatch" style="background: #2c151b; border-color: #741d2e; color: #fecdd3;"><div class="swatch-dot" style="background: #f43f5e;"></div>Reconsider / Limit</div>
+      </div>
+    </div>
+
+
+    <!-- CANDIDATE 2 -->
+    <div class="theme-card theme-slate-ink">
+      <div class="theme-head">
+        <div>
+          <h2 class="theme-title">Candidate 2: Deep Slate Ink & Ice (Vercel / Apple Developer Studio)</h2>
+          <div class="theme-subtitle">Deep midnight slate (#090d16) canvas with crisp navy-tinted glass tiles (#0f172a). Cooler temperature, high contrast, feeling like a modern architectural CAD workstation.</div>
+        </div>
+        <span class="pick-badge" style="background: #38bdf8; color: #090d16;">Architect CAD</span>
+      </div>
+
+      <div class="mock-workspace">
+        <div class="mock-panel">
+          <div class="panel-label">System Architecture Topology</div>
+          <div class="topo-strip">
+            <div class="node-box primary">
+              <div class="node-kicker">Ingress</div>
+              <div class="node-name">Cloudflare CDN</div>
+              <div class="node-meta">EDGE · SSL/DDoS</div>
+            </div>
+            <div class="wire-connector">
+              <span>sync 4ms</span>
+              <div class="wire-line"></div>
+            </div>
+            <div class="node-box cache">
+              <div class="node-kicker">Cache</div>
+              <div class="node-name">Redis Cluster</div>
+              <div class="node-meta">MEM · 89% HIT</div>
+            </div>
+            <div class="wire-connector">
+              <span>miss 12ms</span>
+              <div class="wire-line"></div>
+            </div>
+            <div class="node-box db">
+              <div class="node-kicker">Storage</div>
+              <div class="node-name">Postgres + S3</div>
+              <div class="node-meta">ACID · PRIMARY</div>
+            </div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="m-tile highlight">
+              <div class="m-title">p95 Latency</div>
+              <div class="m-val">42.8ms</div>
+              <div class="m-sub">Target: &lt; 200ms</div>
+            </div>
+            <div class="m-tile">
+              <div class="m-title">Peak Throughput</div>
+              <div class="m-val">12,400</div>
+              <div class="m-sub">RPS sustained</div>
+            </div>
+            <div class="m-tile">
+              <div class="m-title">Monthly Cost</div>
+              <div class="m-val">$380</div>
+              <div class="m-sub">at 200k DAU</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mock-panel">
+          <div class="panel-label">Strategic Decision</div>
+          <div class="why-block">
+            <div class="why-title">
+              <span>Why Redis + Postgres</span>
+              <span style="color: #34d399; font-size: 11px;">Validated</span>
+            </div>
+            <div class="why-body">
+              Absorbs 90% read queries at memory tier. Postgres handles writes cleanly without sharding overhead.
+            </div>
+          </div>
+          <div class="why-block" style="margin-bottom: 0;">
+            <div class="why-title">
+              <span>Operational Boundary</span>
+              <span style="color: #facc15; font-size: 11px;">Reconsider @ 500k</span>
+            </div>
+            <div class="why-body">
+              If write IOPS exceed 4,500/sec, migrate feed timelines to an async queue worker tier.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="palette-swatches">
+        <div class="swatch" style="background: #1e293b; border-color: #334155; color: #f8fafc;"><div class="swatch-dot" style="background: #cbd5e1;"></div>Ingress / Neutral</div>
+        <div class="swatch" style="background: #261f12; border-color: #78350f; color: #fde68a;"><div class="swatch-dot" style="background: #f59e0b;"></div>Cache / Memory</div>
+        <div class="swatch" style="background: #0c233c; border-color: #0369a1; color: #7dd3fc;"><div class="swatch-dot" style="background: #38bdf8;"></div>Database / ACID</div>
+        <div class="swatch" style="background: #25123d; border-color: #6b21a8; color: #d8b4fe;"><div class="swatch-dot" style="background: #c084fc;"></div>Async Queue</div>
+        <div class="swatch" style="background: #08291a; border-color: #15803d; color: #86efac;"><div class="swatch-dot" style="background: #22c55e;"></div>Healthy / SLA Win</div>
+        <div class="swatch" style="background: #2e1710; border-color: #9a3412; color: #fed7aa;"><div class="swatch-dot" style="background: #f97316;"></div>Storage / Blob</div>
+        <div class="swatch" style="background: #31131c; border-color: #9f1239; color: #fecdd3;"><div class="swatch-dot" style="background: #f43f5e;"></div>Reconsider / Limit</div>
+      </div>
+    </div>
+
+
+    <!-- CANDIDATE 3 -->
+    <div class="theme-card theme-pure-mono">
+      <div class="theme-head">
+        <div>
+          <h2 class="theme-title">Candidate 3: Pure Minimalist Architect (Hairline Indicator Style)</h2>
+          <div class="theme-subtitle">Almost zero colored backgrounds. Pitch surfaces (#0a0a0a and #121212) with precision hairline borders (#262626) and <strong>pure colored accent indicator bars</strong> on the left edge. The cleanest, lowest visual noise possible.</div>
+        </div>
+        <span class="pick-badge" style="background: #ffffff; color: #000000;">Minimalist</span>
+      </div>
+
+      <div class="mock-workspace">
+        <div class="mock-panel">
+          <div class="panel-label">System Architecture Topology</div>
+          <div class="topo-strip">
+            <div class="node-box primary">
+              <div class="node-kicker">Ingress</div>
+              <div class="node-name">Cloudflare CDN</div>
+              <div class="node-meta">EDGE · SSL/DDoS</div>
+            </div>
+            <div class="wire-connector">
+              <span>sync 4ms</span>
+              <div class="wire-line"></div>
+            </div>
+            <div class="node-box cache">
+              <div class="node-kicker">Cache</div>
+              <div class="node-name">Redis Cluster</div>
+              <div class="node-meta">MEM · 89% HIT</div>
+            </div>
+            <div class="wire-connector">
+              <span>miss 12ms</span>
+              <div class="wire-line"></div>
+            </div>
+            <div class="node-box db">
+              <div class="node-kicker">Storage</div>
+              <div class="node-name">Postgres + S3</div>
+              <div class="node-meta">ACID · PRIMARY</div>
+            </div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="m-tile highlight">
+              <div class="m-title">p95 Latency</div>
+              <div class="m-val">42.8ms</div>
+              <div class="m-sub">Target: &lt; 200ms</div>
+            </div>
+            <div class="m-tile">
+              <div class="m-title">Peak Throughput</div>
+              <div class="m-val">12,400</div>
+              <div class="m-sub">RPS sustained</div>
+            </div>
+            <div class="m-tile">
+              <div class="m-title">Monthly Cost</div>
+              <div class="m-val">$380</div>
+              <div class="m-sub">at 200k DAU</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mock-panel">
+          <div class="panel-label">Strategic Decision</div>
+          <div class="why-block">
+            <div class="why-title">
+              <span>Why Redis + Postgres</span>
+              <span style="color: #4ade80; font-size: 11px;">Validated</span>
+            </div>
+            <div class="why-body">
+              Absorbs 90% read queries at memory tier. Postgres handles writes cleanly without sharding overhead.
+            </div>
+          </div>
+          <div class="why-block" style="margin-bottom: 0;">
+            <div class="why-title">
+              <span>Operational Boundary</span>
+              <span style="color: #fbbf24; font-size: 11px;">Reconsider @ 500k</span>
+            </div>
+            <div class="why-body">
+              If write IOPS exceed 4,500/sec, migrate feed timelines to an async queue worker tier.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="palette-swatches">
+        <div class="swatch" style="background: #18181b; border-color: #3f3f46; border-left: 3px solid #71717a; color: #fafafa;">Ingress / Neutral</div>
+        <div class="swatch" style="background: #18181b; border-color: #3f3f46; border-left: 3px solid #eab308; color: #fafafa;">Cache / Memory</div>
+        <div class="swatch" style="background: #18181b; border-color: #3f3f46; border-left: 3px solid #38bdf8; color: #fafafa;">Database / ACID</div>
+        <div class="swatch" style="background: #18181b; border-color: #3f3f46; border-left: 3px solid #a855f7; color: #fafafa;">Async Queue</div>
+        <div class="swatch" style="background: #18181b; border-color: #3f3f46; border-left: 3px solid #22c55e; color: #fafafa;">Healthy / SLA Win</div>
+        <div class="swatch" style="background: #18181b; border-color: #3f3f46; border-left: 3px solid #f97316; color: #fafafa;">Storage / Blob</div>
+        <div class="swatch" style="background: #18181b; border-color: #3f3f46; border-left: 3px solid #f43f5e; color: #fafafa;">Reconsider / Limit</div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>

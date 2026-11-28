@@ -6,7 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 
-function runPythonBackend(endpoint, bodyData) {
+function runPythonBackend(method, endpoint, bodyData) {
   return new Promise((resolve, reject) => {
     const pythonScript = `
 import sys, json
@@ -14,22 +14,19 @@ from orbit.api.app import app
 from fastapi.testclient import TestClient
 
 client = TestClient(app)
-endpoint = sys.argv[1]
+method = sys.argv[1].upper()
+endpoint = sys.argv[2]
+payload = json.loads(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] else {}
 
-if endpoint == '/api/health':
-    res = client.get('/api/health')
-    print(res.text)
-elif endpoint == '/api/demo/run':
-    payload = json.loads(sys.argv[2])
-    res = client.post('/api/demo/run', json=payload)
-    print(res.text)
+if method in ('POST', 'PUT', 'PATCH'):
+    res = client.request(method, endpoint, json=payload)
 else:
-    res = client.get(endpoint)
-    print(res.text)
+    res = client.request(method, endpoint)
+print(res.text)
 `;
 
     const proc = spawn(path.join(PROJECT_ROOT, '.venv/bin/python'), [
-      '-c', pythonScript, endpoint, JSON.stringify(bodyData || {})
+      '-c', pythonScript, method, endpoint, JSON.stringify(bodyData || {})
     ], {
       cwd: PROJECT_ROOT,
       env: { ...process.env, PYTHONPATH: PROJECT_ROOT }
@@ -67,12 +64,32 @@ export default function orbitApiPlugin() {
         let body = '';
         req.on('data', chunk => body += chunk);
         req.on('end', async () => {
+          let parsedBody = {};
+          if (body) {
+            try { parsedBody = JSON.parse(body); } catch (e) {}
+          }
+
+          // 1. First attempt: Forward to live FastAPI backend on port 8000
           try {
-            let parsedBody = {};
-            if (body) {
-              try { parsedBody = JSON.parse(body); } catch (e) {}
-            }
-            const data = await runPythonBackend(req.url, parsedBody);
+            const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+            const backendRes = await fetch(`http://127.0.0.1:8000${req.url}`, {
+              method: req.method,
+              headers: { 'Content-Type': 'application/json' },
+              body: hasBody ? (body || '{}') : undefined,
+              signal: AbortSignal.timeout(60000),
+            });
+            const text = await backendRes.text();
+            res.setHeader('Content-Type', backendRes.headers.get('content-type') || 'application/json');
+            res.statusCode = backendRes.status;
+            res.end(text);
+            return;
+          } catch (forwardErr) {
+            // Port 8000 unreachable, fall through to in-process python runner
+          }
+
+          // 2. Fallback: Run Python backend process directly
+          try {
+            const data = await runPythonBackend(req.method, req.url, parsedBody);
             res.setHeader('Content-Type', 'application/json');
             res.statusCode = 200;
             res.end(typeof data === 'string' ? data : JSON.stringify(data));

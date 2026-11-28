@@ -142,7 +142,12 @@ class ORBITOrchestrator:
         req_text = state.get("request_text", "")
         turn = state.get("clarification_turn", 0)
         already_clarified = bool(turn > 0)
-        spec, questions, assumptions, mode = self.agent.parse_request(req_text, already_clarified=already_clarified)
+        parsed_res = self.agent.parse_request(req_text, already_clarified=already_clarified)
+        if len(parsed_res) == 5:
+            spec, questions, assumptions, mode, clarification_call = parsed_res
+        else:
+            spec, questions, assumptions, mode = parsed_res
+            clarification_call = None
         
         errors = list(state.get("errors", []))
         provenance = dict(state.get("provenance", {}))
@@ -166,6 +171,7 @@ class ORBITOrchestrator:
         return {
             "workload_spec": spec,
             "clarification_questions": questions if status == "NEEDS_CLARIFICATION" else [],
+            "clarification_call": clarification_call.model_dump() if clarification_call and hasattr(clarification_call, "model_dump") else clarification_call,
             "assumptions": assumptions,
             "execution_mode": mode.value,
             "errors": errors,

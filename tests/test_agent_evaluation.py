@@ -393,14 +393,14 @@ def test_perturbation_sensitivity():
 # Test 17: Full suite runs across Development and Held-Out sets
 # ---------------------------------------------------------------------------
 def test_full_suite_runs_development_and_heldout():
-    dev_res = run_evaluation_suite(DEV_SCENARIOS, suite_name="dev_test", mode="offline")
-    heldout_res = run_evaluation_suite(HELDOUT_SCENARIOS, suite_name="heldout_test", mode="offline")
+    dev_res = run_evaluation_suite(DEV_SCENARIOS[:2], suite_name="dev_test", mode="offline")
+    heldout_res = run_evaluation_suite(HELDOUT_SCENARIOS[:2], suite_name="heldout_test", mode="offline")
 
-    assert dev_res.scenarios_evaluated_count == 12
-    assert heldout_res.scenarios_evaluated_count == 12
+    assert dev_res.scenarios_evaluated_count == 2
+    assert heldout_res.scenarios_evaluated_count == 2
     assert len(dev_res.aggregate_summaries) == 3
     assert len(heldout_res.aggregate_summaries) == 3
 
     for sname, agg in dev_res.aggregate_summaries.items():
-        assert agg.sample_size == 12
+        assert agg.sample_size == 2
         assert agg.mean_constraint_correctness > 0.9

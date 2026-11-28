@@ -1,0 +1,498 @@
+"""
+Three-Agent Consultant Pipeline for ORBIT:
+1. ContextIntentAgent (role="context"): tracks conversation state, user constraints,
+   target candidate, and whether a SimPy/benchmark run is needed.
+2. SimulationEvidenceAgent (deterministic, 0 LLM tokens): executes SimPy / ComponentRegistry
+   tools and packages grounded metrics + determinism provenance into EvidencePacket.
+3. ArchitectResponderAgent (role="responder"): synthesizes a clear, plain-English answer
+   strictly from EvidencePacket with zero tool-calling distraction.
+"""
+import json
+import logging
+import re
+from typing import Any, Dict, List, Literal, Optional, Tuple
+from pydantic import BaseModel, Field
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+
+from orbit.agent.provider import LLMProviderManager
+from orbit.agent.consultant_tools import ConsultantToolSuite
+
+logger = logging.getLogger("orbit.agent.consult_agents")
+
+
+class ConsultPlan(BaseModel):
+    intent: Literal[
+        "explain_current",
+        "compare_candidates",
+        "stress_test",
+        "benchmark_component",
+        "switch_architecture",
+        "general_doubt",
+    ] = Field(default="general_doubt", description="Primary user intent for this turn")
+    resolved_question: str = Field(description="Self-contained question with pronouns/references resolved")
+    target_architecture_id: Optional[str] = Field(
+        default=None,
+        description="Candidate ID being asked about (e.g. arch_a_simple, arch_b_cached, arch_c_async)",
+    )
+    preferred_architecture_id: Optional[str] = Field(
+        default=None,
+        description="Set ONLY if the user explicitly asks to switch or pick the fastest/cheapest/simplest option",
+    )
+    needs_simulation: bool = Field(
+        default=False,
+        description="True if a new SimPy stress test or component benchmark should run",
+    )
+    stress_multiplier: Optional[float] = Field(default=None, description="Traffic multiplier e.g. 2.0 or 3.0")
+    target_qps: Optional[float] = Field(default=None, description="Explicit target RPS/QPS if specified")
+    target_read_ratio: Optional[float] = Field(default=None, description="Explicit read ratio 0.0-1.0 if specified")
+    target_sla_ms: Optional[float] = Field(default=None, description="Explicit p95 SLA in ms if specified")
+    component_name: Optional[str] = Field(default=None, description="Component to benchmark/check e.g. mongodb, kafka, redis")
+    component_version: Optional[str] = Field(default="latest", description="Component version if stated")
+    user_constraints: List[str] = Field(
+        default_factory=list,
+        description="Key domain/geo/budget constraints from the user (e.g. '10 big cities in same country')",
+    )
+
+
+class EvidencePacket(BaseModel):
+    active_architecture: Dict[str, Any]
+    target_architecture: Optional[Dict[str, Any]] = None
+    all_candidates: List[Dict[str, Any]] = Field(default_factory=list)
+    tool_traces: List[Dict[str, Any]] = Field(default_factory=list)
+    updated_simulation: Optional[Dict[str, Any]] = None
+    recommended_architecture_id: Optional[str] = None
+    execution_determinism: str = "STATIC_DECISION_CONTEXT"
+    limitations: List[str] = Field(default_factory=list)
+
+
+CONTEXT_SYSTEM_PROMPT = """You are ORBIT's Context & Intent Agent.
+Your ONLY job is to classify the user's message in the context of the active architecture decision and output valid JSON matching ConsultPlan.
+Rules:
+1. Resolve pronouns ("it", "that", "why not C", "what if traffic doubles") into a clear `resolved_question`.
+2. If the user asks about a specific candidate (e.g. "Why not architecture C", "Compare with A"), set `target_architecture_id` to its exact `id` from the candidates list and `intent="compare_candidates"`.
+3. If the user asks to switch or asks for the fastest/cheapest/simplest option ("I want the fastest among them", "switch to C"), set `intent="switch_architecture"` and `preferred_architecture_id` to the matching candidate `id`.
+4. If the user asks about traffic spikes, doubling/tripling RPS, or new load ("What if traffic spikes 3x?", "2000 RPS"), set `intent="stress_test"`, `needs_simulation=True`, and `stress_multiplier` / `target_qps`.
+5. If the user asks about a specific technology/database/queue ("what about MongoDB", "can we use Kafka"), set `intent="benchmark_component"`, `needs_simulation=True`, and `component_name`.
+6. Capture any new real-world constraints the user adds (e.g. "around 10 big cities in the same country", "budget doesn't matter") in `user_constraints`.
+Return ONLY valid JSON matching ConsultPlan."""
+
+
+RESPONDER_SYSTEM_PROMPT = """You are ORBIT's Lead Systems Architect, acting as a warm, clear, technically accurate mentor.
+
+COMMUNICATION RULES:
+- Lead with a direct, plain-English answer to the user's exact question in the first 1-2 sentences.
+- Use simple real-world analogies (coffee shop, bakery counter, express lane) when explaining technical trade-offs, and translate numbers into human terms (e.g., 3.3 ms = "nearly 100x faster than the blink of an eye").
+- Keep responses concise and well-structured: 2-4 crisp bullet points or a compact Markdown table (~200-380 words unless the user asks for a deep dive) so the answer finishes cleanly without rambling.
+- GROUNDING RULE: Cite ONLY numbers, latencies, costs, and topologies present in the EvidencePacket below. Never invent Redis/caching if the architecture is direct API -> PostgreSQL.
+- If `tool_traces` shows a live SimPy stress test or benchmark just ran, highlight the exact before/after metrics.
+- If `execution_determinism` is `LOCAL_HOST_DEPENDENT`, briefly note that Docker benchmark timings can vary slightly with local CPU load, whereas SimPy numbers use deterministic virtual time.
+- If `limitations` is non-empty, disclose them honestly without guessing missing numbers."""
+
+
+class ContextIntentAgent:
+    """Agent 1: Resolves conversation state, constraints, and simulation/switch intent."""
+
+    @staticmethod
+    def _compact_candidates(candidates: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        compact = []
+        for c in candidates or []:
+            m = c.get("metrics") or {}
+            cid = c.get("id")
+            cname = str(c.get("name") or "")
+            if not cid:
+                nl = cname.lower()
+                if "architecture a" in nl or "simple" in nl:
+                    cid = "arch_a_simple"
+                elif "architecture b" in nl or "cached" in nl:
+                    cid = "arch_b_cached"
+                elif "architecture c" in nl or "async" in nl:
+                    cid = "arch_c_async"
+            p95_val = (
+                m.get("p95_latency_ms")
+                if m.get("p95_latency_ms") is not None
+                else (c.get("p95_latency_ms") if c.get("p95_latency_ms") is not None else c.get("p95"))
+            )
+            cost_val = (
+                m.get("cost_usd_month")
+                if m.get("cost_usd_month") is not None
+                else (
+                    c.get("estimated_monthly_cost_usd")
+                    if c.get("estimated_monthly_cost_usd") is not None
+                    else (c.get("cost_usd_month") if c.get("cost_usd_month") is not None else c.get("cost"))
+                )
+            )
+            tp_val = (
+                m.get("throughput_achieved_rps")
+                if m.get("throughput_achieved_rps") is not None
+                else (c.get("throughput_achieved_rps") if c.get("throughput_achieved_rps") is not None else c.get("throughput"))
+            )
+            compact.append(
+                {
+                    "id": cid,
+                    "name": cname,
+                    "topology": c.get("topology"),
+                    "p95_ms": p95_val,
+                    "throughput_rps": tp_val,
+                    "cost_usd": cost_val,
+                    "rejection_reason": c.get("rejection_reason") or c.get("reason"),
+                }
+            )
+        return compact
+
+    @staticmethod
+    def fallback_plan(question: str, decision_context: Dict[str, Any]) -> ConsultPlan:
+        q = (question or "").strip()
+        ql = q.lower()
+        candidates = ContextIntentAgent._compact_candidates(decision_context.get("candidates") or [])
+
+        # Detect target candidate reference ("architecture c", "arch a", "option b")
+        target_id = None
+        for c in candidates:
+            cid = str(c.get("id") or "")
+            cname = str(c.get("name") or "").lower()
+            letter = ""
+            if "_a_" in cid or "architecture a" in cname:
+                letter = "a"
+            elif "_b_" in cid or "architecture b" in cname:
+                letter = "b"
+            elif "_c_" in cid or "architecture c" in cname:
+                letter = "c"
+            if letter and re.search(rf"\b(?:arch(?:itecture)?|option)\s+{letter}\b", ql):
+                target_id = cid
+                break
+
+        # Detect switch / preference intent
+        preferred_id = None
+        if any(k in ql for k in ("fastest", "lowest latency", "most speed", "quickest")):
+            valid = [c for c in candidates if c.get("p95_ms") is not None]
+            if valid:
+                preferred_id = min(valid, key=lambda x: float(x["p95_ms"]))["id"]
+        elif any(k in ql for k in ("cheapest", "lowest cost", "most affordable")):
+            valid = [c for c in candidates if c.get("cost_usd") is not None]
+            if valid:
+                preferred_id = min(valid, key=lambda x: float(x["cost_usd"]))["id"]
+        elif target_id and any(k in ql for k in ("switch", "use ", "pick ", "choose ", "go with")):
+            preferred_id = target_id
+
+        # Detect stress multiplier / target QPS
+        mult = None
+        target_qps = None
+        m_mult = re.search(r"(\d+(?:\.\d+)?)\s*x\b", ql)
+        if m_mult:
+            mult = float(m_mult.group(1))
+        elif "double" in ql or "doubles" in ql:
+            mult = 2.0
+        elif "triple" in ql or "triples" in ql:
+            mult = 3.0
+
+        m_qps = re.search(r"(\d+(?:\.\d+)?)\s*(?:rps|qps|req/s)", ql)
+        if m_qps:
+            target_qps = float(m_qps.group(1))
+
+        # Detect component benchmark
+        comp_name = None
+        for comp in ("mongodb", "mongo", "kafka", "dynamodb", "redis", "postgres", "postgresql", "cdn", "rabbitmq"):
+            if re.search(rf"\b{comp}\b", ql):
+                comp_name = "mongodb" if comp == "mongo" else ("postgresql" if comp == "postgres" else comp)
+                break
+
+        needs_sim = bool(mult or target_qps or ("spike" in ql and "traffic" in ql) or ("stress" in ql))
+        intent: str = "general_doubt"
+        if preferred_id:
+            intent = "switch_architecture"
+        elif needs_sim:
+            intent = "stress_test"
+        elif comp_name and any(k in ql for k in ("benchmark", "instead", "replace", "what about", "use ", "test", "switch", "try", "can we")):
+            intent = "benchmark_component"
+            needs_sim = True
+        elif target_id or any(k in ql for k in ("why not", "compare", "vs", "versus", "alternative")):
+            intent = "compare_candidates"
+
+        constraints = []
+        if re.search(r"\b\d+\s+(?:big\s+)?cities\b", ql) or "same country" in ql:
+            constraints.append(q)
+
+        return ConsultPlan(
+            intent=intent,  # type: ignore[arg-type]
+            resolved_question=q,
+            target_architecture_id=target_id,
+            preferred_architecture_id=preferred_id,
+            needs_simulation=needs_sim,
+            stress_multiplier=mult,
+            target_qps=target_qps,
+            component_name=comp_name,
+            user_constraints=constraints,
+        )
+
+    def plan(
+        self,
+        question: str,
+        history: List[Dict[str, str]],
+        decision_context: Dict[str, Any],
+        provider_mgr: LLMProviderManager,
+    ) -> Tuple[ConsultPlan, Dict[str, Any]]:
+        if not provider_mgr.is_llm_available():
+            return self.fallback_plan(question, decision_context), {"mode": "deterministic"}
+
+        candidates = self._compact_candidates(decision_context.get("candidates") or [])
+        workload = decision_context.get("workload") or {}
+        compact_ctx = {
+            "winning_name": decision_context.get("winning_name"),
+            "topology": decision_context.get("topology"),
+            "qps": workload.get("qps") or workload.get("request_rate_rps") or 500,
+            "p95_sla_ms": workload.get("p95_sla_ms") or workload.get("p95_latency_target_ms") or 100,
+            "candidates": candidates,
+            "recent_history": [
+                {"role": t.get("role") or t.get("sender"), "content": str(t.get("content", ""))[:220]}
+                for t in (history or [])[-4:]
+            ],
+        }
+        messages = [
+            SystemMessage(content=CONTEXT_SYSTEM_PROMPT),
+            HumanMessage(
+                content=f"Active Context:\n{json.dumps(compact_ctx, default=str)}\n\nLatest User Message:\n{question}"
+            ),
+        ]
+        if not isinstance(provider_mgr, LLMProviderManager):
+            model = provider_mgr.get_chat_model(task="extraction") if hasattr(provider_mgr, "get_chat_model") else None
+            if model is None:
+                return self.fallback_plan(question, decision_context), {"mode": "deterministic"}
+            try:
+                structured = model.with_structured_output(ConsultPlan, method="json_mode")
+                parsed = structured.invoke(messages)
+                if isinstance(parsed, ConsultPlan):
+                    return parsed, {"mode": "mock_llm"}
+            except Exception:
+                pass
+            return self.fallback_plan(question, decision_context), {"mode": "deterministic_fallback"}
+
+        parsed, meta = provider_mgr.invoke_structured_with_fallback(
+            ConsultPlan,
+            messages,
+            role="context",
+            method="json_mode",
+            max_tokens=512,
+        )
+        if isinstance(parsed, ConsultPlan):
+            return parsed, meta
+        return self.fallback_plan(question, decision_context), {**meta, "mode": "deterministic_fallback"}
+
+
+class SimulationEvidenceAgent:
+    """Agent 2: Deterministic Python/SimPy execution (0 LLM tokens)."""
+
+    def execute(
+        self,
+        plan: ConsultPlan,
+        decision_context: Dict[str, Any],
+        tool_suite: ConsultantToolSuite,
+    ) -> EvidencePacket:
+        workload = decision_context.get("workload") or {}
+        metrics = decision_context.get("metrics") or {}
+        candidates = ContextIntentAgent._compact_candidates(decision_context.get("candidates") or [])
+
+        base_qps = float(workload.get("qps") or workload.get("request_rate_rps") or 500.0)
+        base_rr = float(workload.get("read_ratio") if workload.get("read_ratio") is not None else 0.85)
+        base_sla = float(workload.get("p95_sla_ms") or workload.get("p95_latency_target_ms") or 100.0)
+        base_budget = float(workload.get("budget_usd") or workload.get("max_monthly_budget_usd") or 250.0)
+
+        active_arch = {
+            "name": decision_context.get("winning_name") or "Recommended Architecture",
+            "topology": decision_context.get("topology") or "Sync API -> PostgreSQL",
+            "p95_latency_ms": metrics.get("p95_latency_ms"),
+            "cost_usd_month": metrics.get("cost_usd_month") or metrics.get("estimated_monthly_cost_usd"),
+            "qps": base_qps,
+            "read_ratio": base_rr,
+            "p95_sla_ms": base_sla,
+            "budget_usd": base_budget,
+        }
+
+        target_arch = None
+        if plan.target_architecture_id:
+            for c in candidates:
+                if c.get("id") == plan.target_architecture_id:
+                    target_arch = c
+                    break
+
+        tool_traces: List[Dict[str, Any]] = []
+        updated_simulation: Optional[Dict[str, Any]] = None
+        determinism = "STATIC_DECISION_CONTEXT"
+        limitations: List[str] = []
+
+        if plan.needs_simulation and (plan.intent == "stress_test" or plan.stress_multiplier or plan.target_qps):
+            new_qps = float(plan.target_qps or (base_qps * float(plan.stress_multiplier or 2.0)))
+            new_rr = float(plan.target_read_ratio if plan.target_read_ratio is not None else base_rr)
+            new_sla = float(plan.target_sla_ms if plan.target_sla_ms is not None else base_sla)
+            sim_res = tool_suite.run_stress_simulation(
+                qps=new_qps,
+                read_ratio=new_rr,
+                p95_sla_ms=new_sla,
+                budget_usd=base_budget,
+            )
+            tool_traces.append(
+                {
+                    "tool": "run_stress_simulation",
+                    "args": {"qps": new_qps, "read_ratio": new_rr, "p95_sla_ms": new_sla, "budget_usd": base_budget},
+                    "status": sim_res.get("status", "ok"),
+                    "result": sim_res,
+                }
+            )
+            if sim_res.get("status") == "ok" or sim_res.get("candidates"):
+                updated_simulation = sim_res
+                determinism = "DETERMINISTIC_VIRTUAL_TIME"
+        elif plan.needs_simulation and plan.component_name:
+            bench_res = tool_suite.check_and_benchmark_component(
+                component_name=plan.component_name,
+                version=plan.component_version or "latest",
+                qps=base_qps,
+                read_ratio=base_rr,
+                p95_sla_ms=base_sla,
+            )
+            tool_traces.append(
+                {
+                    "tool": "check_and_benchmark_component",
+                    "args": {"component_name": plan.component_name, "qps": base_qps},
+                    "status": bench_res.get("status", "ok"),
+                    "result": bench_res,
+                }
+            )
+            if bench_res.get("source") == "docker_live_benchmark":
+                determinism = "LOCAL_HOST_DEPENDENT"
+            elif bench_res.get("status") == "unavailable":
+                limitations.append(str(bench_res.get("message") or f"{plan.component_name} live benchmark unavailable"))
+            else:
+                determinism = "DETERMINISTIC_VIRTUAL_TIME"
+
+        return EvidencePacket(
+            active_architecture=active_arch,
+            target_architecture=target_arch,
+            all_candidates=candidates,
+            tool_traces=tool_traces,
+            updated_simulation=updated_simulation,
+            recommended_architecture_id=plan.preferred_architecture_id,
+            execution_determinism=determinism,
+            limitations=limitations,
+        )
+
+
+class ArchitectResponderAgent:
+    """Agent 3: Pure grounded synthesis from EvidencePacket with zero tool distraction."""
+
+    def respond(
+        self,
+        plan: ConsultPlan,
+        evidence: EvidencePacket,
+        history: List[Dict[str, str]],
+        provider_mgr: LLMProviderManager,
+        max_tokens: Optional[int] = None,
+    ) -> Tuple[str, Dict[str, Any]]:
+        compact_evidence = {
+            "active_architecture": evidence.active_architecture,
+            "target_architecture": evidence.target_architecture,
+            "all_candidates": evidence.all_candidates,
+            "recommended_architecture_id": evidence.recommended_architecture_id,
+            "execution_determinism": evidence.execution_determinism,
+            "limitations": evidence.limitations,
+            "user_constraints": plan.user_constraints,
+            "tool_results": [
+                {
+                    "tool": t.get("tool"),
+                    "status": t.get("status"),
+                    "summary": {
+                        k: v
+                        for k, v in (t.get("result") or {}).items()
+                        if k in ("winner_id", "winner_name", "p95_latency_ms", "cost_usd_month", "message", "source", "candidates")
+                    },
+                }
+                for t in evidence.tool_traces
+            ],
+        }
+
+        messages: List[Any] = [
+            SystemMessage(content=RESPONDER_SYSTEM_PROMPT),
+        ]
+        # Keep only last 4 turns to stay well within Groq's 12k TPM ceiling
+        for turn in (history or [])[-4:]:
+            role = turn.get("role") or turn.get("sender")
+            content = str(turn.get("content") or "")[:600]
+            if not content:
+                continue
+            if role in ("user", "human"):
+                messages.append(HumanMessage(content=content))
+            elif role in ("assistant", "ai", "orbit"):
+                messages.append(AIMessage(content=content))
+
+        messages.append(
+            HumanMessage(
+                content=(
+                    f"Question (Intent={plan.intent}): {plan.resolved_question}\n\n"
+                    f"Grounded EvidencePacket:\n{json.dumps(compact_evidence, default=str)}"
+                )
+            )
+        )
+
+        if not isinstance(provider_mgr, LLMProviderManager):
+            model = provider_mgr.get_chat_model(task="reasoning") if hasattr(provider_mgr, "get_chat_model") else None
+            if model is not None:
+                try:
+                    resp = model.invoke(messages)
+                    raw_content = getattr(resp, "content", resp)
+                    if not isinstance(raw_content, str) and hasattr(model, "bind_tools"):
+                        bound = model.bind_tools([])
+                        resp = bound.invoke(messages)
+                        tool_calls = getattr(resp, "tool_calls", None) or []
+                        if isinstance(tool_calls, list) and tool_calls:
+                            for tc in tool_calls:
+                                evidence.tool_traces.append(
+                                    {
+                                        "tool": tc.get("name", "unknown_tool"),
+                                        "args": tc.get("args", {}),
+                                        "status": "unavailable",
+                                    }
+                                )
+                        raw_content = getattr(resp, "content", resp)
+                        if isinstance(raw_content, str) and not raw_content.strip():
+                            resp = bound.invoke(messages)
+                            raw_content = getattr(resp, "content", resp)
+                    if isinstance(raw_content, str) and raw_content.strip():
+                        return raw_content.strip(), {"mode": "mock_llm"}
+                except Exception:
+                    pass
+            return self._evidence_fallback(plan, evidence), {"mode": "evidence_fallback"}
+
+        reply_text, meta = provider_mgr.invoke_with_fallback(
+            messages,
+            role="responder",
+            max_tokens=max_tokens,
+            auto_continue=True,
+        )
+        if reply_text:
+            return reply_text, meta
+
+        # Live evidence-grounded fallback if every LLM provider is simultaneously exhausted
+        return self._evidence_fallback(plan, evidence), {**meta, "mode": "evidence_fallback"}
+
+    @staticmethod
+    def _evidence_fallback(plan: ConsultPlan, evidence: EvidencePacket) -> str:
+        active = evidence.active_architecture
+        lines = [
+            f"All live AI reasoning models are temporarily rate-limited right now, so here is the direct quantitative summary for **{active.get('name')}** (`{active.get('topology')}`):",
+            f"- **Current Baseline**: `{active.get('qps')} RPS`, `p95 ~{active.get('p95_latency_ms')} ms` (SLA `< {active.get('p95_sla_ms')} ms`), estimated cost `${active.get('cost_usd_month')}/mo`.",
+        ]
+        if evidence.target_architecture:
+            t = evidence.target_architecture
+            lines.append(
+                f"- **Requested Alternative ({t.get('name')})**: `p95 ~{t.get('p95_ms')} ms`, `${t.get('cost_usd')}/mo` (`{t.get('topology')}`)."
+            )
+        if evidence.updated_simulation:
+            sim = evidence.updated_simulation
+            sim_qps = sim.get("effective_qps") or sim.get("qps") or active.get("qps")
+            sim_winner = sim.get("winner") or {}
+            sim_p95 = sim_winner.get("p95_latency_ms") or sim.get("p95_latency_ms")
+            lines.append(
+                f"- **Live SimPy Stress Test Result** (`{evidence.execution_determinism}` at `{sim_qps} RPS`): Winner `{sim.get('winner_name') or sim.get('winner_id')}` at `p95 ~{sim_p95} ms`."
+            )
+        if evidence.limitations:
+            lines.append(f"- **Environment Limitation**: {'; '.join(evidence.limitations)}")
+        lines.append("\nPlease retry in a few seconds for full natural-language synthesis.")
+        return "\n".join(lines)

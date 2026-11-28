@@ -1,7 +1,7 @@
 import React from 'react';
 import StatusBadge from '../shared/StatusBadge';
 import EvidenceBadge from '../shared/EvidenceBadge';
-import { Award, Zap, Layers, Cpu, Database, Check } from 'lucide-react';
+import { Award } from 'lucide-react';
 
 export default function ArchitectureComparisonTable({
   candidates = [],
@@ -10,42 +10,42 @@ export default function ArchitectureComparisonTable({
   budgetUsd = 250,
 }) {
   return (
-    <div className="bg-[#121215] rounded-2xl border border-white/[0.08] overflow-hidden shadow-xl">
-      <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-zinc-700">
-        <table className="w-full text-left border-collapse min-w-[680px]">
+    <div className="bg-[var(--surface-container-lowest)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden shadow-xs font-sans">
+      <div className="overflow-x-auto scrollbar-thin">
+        <table className="w-full text-left border-collapse min-w-[640px]">
           <thead>
-            <tr className="border-b border-white/[0.08] bg-[#09090b]">
-              <th className="py-4 px-6 text-xs font-semibold uppercase tracking-wider text-zinc-400 w-1/4">
-                Architecture Candidate
+            <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)]">
+              <th className="py-3 px-4 text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-secondary)] w-1/4">
+                Metric
               </th>
               {candidates.map((cand) => {
                 const isWinner = cand.id === winnerId;
                 return (
                   <th
                     key={cand.id}
-                    className={`py-4 px-6 text-xs ${
+                    className={`py-3 px-4 text-xs ${
                       isWinner
-                        ? 'bg-emerald-950/20 border-x border-emerald-500/20'
-                        : 'text-white'
+                        ? 'bg-[var(--status-active)]/5 border-x border-[var(--status-active)]/20'
+                        : 'text-[var(--text-primary)]'
                     }`}
                   >
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {isWinner ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold">
-                            <Award className="w-3 h-3 text-emerald-400" />
-                            <span>Recommended Winner</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20">
+                            <Award className="w-3 h-3" />
+                            <span>Recommended</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] text-zinc-400 border border-white/[0.08] text-[10px] font-mono">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono text-[var(--text-secondary)] border border-[var(--border-subtle)] bg-[var(--surface-container-high)]">
                             Alternative
                           </span>
                         )}
                       </div>
-                      <div className="font-bold text-sm text-white tracking-tight">
+                      <div className="font-bold text-sm text-[var(--text-primary)] tracking-tight">
                         {cand.name}
                       </div>
-                      <div className="text-xs text-zinc-400 font-mono">
+                      <div className="text-[11px] text-[var(--text-tertiary)] font-mono truncate max-w-[220px]">
                         {cand.topology || cand.topology_summary}
                       </div>
                     </div>
@@ -55,12 +55,12 @@ export default function ArchitectureComparisonTable({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-white/[0.05] text-xs">
-            {/* Row 1: Response Time (p95) */}
-            <tr className="hover:bg-white/[0.02] transition-colors">
-              <td className="py-3.5 px-6 font-medium text-zinc-300">
-                <div className="font-semibold text-white">Response Latency (p95)</div>
-                <div className="text-[10px] text-zinc-400 font-mono mt-0.5">SLA Target: &lt; {slaMs} ms</div>
+          <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+            {/* Row 1: p95 latency */}
+            <tr className="hover:bg-[var(--surface-container-high)]/20 transition-colors">
+              <td className="py-3 px-4 font-medium">
+                <div className="font-semibold text-[var(--text-primary)]">p95 Latency</div>
+                <div className="text-[10px] text-[var(--text-tertiary)] font-mono mt-0.5">SLA: &lt; {slaMs} ms</div>
               </td>
               {candidates.map((cand) => {
                 const isWinner = cand.id === winnerId;
@@ -69,26 +69,23 @@ export default function ArchitectureComparisonTable({
                 return (
                   <td
                     key={cand.id}
-                    className={`py-3.5 px-6 ${
-                      isWinner ? 'bg-emerald-950/10 border-x border-emerald-500/20' : ''
+                    className={`py-3 px-4 ${
+                      isWinner ? 'bg-[var(--status-active)]/5 border-x border-[var(--status-active)]/20' : ''
                     }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <span className={`text-sm font-mono ${isSlaMet ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}`}>
-                        {p95 != null ? `${p95} ms` : '—'}
-                      </span>
-                      <EvidenceBadge provenance={cand.latency_provenance || 'SIMULATED_SIMPY'} />
-                    </div>
+                    <span className={`text-sm font-mono font-semibold tabular-nums whitespace-nowrap ${isSlaMet ? 'text-[var(--status-active)]' : 'text-[var(--status-danger)]'}`}>
+                      {p95 != null ? `${p95} ms` : '—'}
+                    </span>
                   </td>
                 );
               })}
             </tr>
 
-            {/* Row 2: Throughput Achieved */}
-            <tr className="hover:bg-white/[0.02] transition-colors">
-              <td className="py-3.5 px-6 font-medium text-zinc-300">
-                <div className="font-semibold text-white">Simulated Throughput</div>
-                <div className="text-[10px] text-zinc-400 font-mono mt-0.5">Tested under offered load</div>
+            {/* Row 2: Throughput */}
+            <tr className="hover:bg-[var(--surface-container-high)]/20 transition-colors">
+              <td className="py-3 px-4 font-medium">
+                <div className="font-semibold text-[var(--text-primary)]">Throughput</div>
+                <div className="text-[10px] text-[var(--text-tertiary)] font-mono mt-0.5">Simulated under offered load</div>
               </td>
               {candidates.map((cand) => {
                 const isWinner = cand.id === winnerId;
@@ -96,40 +93,37 @@ export default function ArchitectureComparisonTable({
                 return (
                   <td
                     key={cand.id}
-                    className={`py-3.5 px-6 ${
-                      isWinner ? 'bg-emerald-950/10 border-x border-emerald-500/20' : ''
+                    className={`py-3 px-4 ${
+                      isWinner ? 'bg-[var(--status-active)]/5 border-x border-[var(--status-active)]/20' : ''
                     }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-mono font-semibold text-white">
-                        {throughput != null ? `${Math.round(throughput)} req/s` : '—'}
-                      </span>
-                      <EvidenceBadge provenance={cand.throughput_provenance || 'SIMULATED'} />
-                    </div>
+                    <span className="text-sm font-mono text-[var(--text-primary)] font-semibold tabular-nums whitespace-nowrap">
+                      {throughput != null ? `${Math.round(throughput)} RPS` : '—'}
+                    </span>
                   </td>
                 );
               })}
             </tr>
 
-            {/* Row 3: Estimated Monthly Cost */}
-            <tr className="hover:bg-white/[0.02] transition-colors">
-              <td className="py-3.5 px-6 font-medium text-zinc-300">
-                <div className="font-semibold text-white">Estimated Monthly Cost</div>
-                <div className="text-[10px] text-zinc-400 font-mono mt-0.5">Budget cap: {budgetUsd ? `$${budgetUsd}/mo` : 'None'}</div>
+            {/* Row 3: Estimated monthly cost */}
+            <tr className="hover:bg-[var(--surface-container-high)]/20 transition-colors">
+              <td className="py-3 px-4 font-medium">
+                <div className="font-semibold text-[var(--text-primary)]">Monthly Hosting Cost</div>
+                <div className="text-[10px] text-[var(--text-tertiary)] font-mono mt-0.5">Cloud list budget: &lt; ${budgetUsd}/mo</div>
               </td>
               {candidates.map((cand) => {
                 const isWinner = cand.id === winnerId;
                 const cost = cand.cost ?? cand.estimated_monthly_cost_usd;
-                const isOverBudget = cost != null && budgetUsd && cost > budgetUsd;
+                const isOverBudget = cost != null && budgetUsd != null && cost > budgetUsd;
                 return (
                   <td
                     key={cand.id}
-                    className={`py-3.5 px-6 ${
-                      isWinner ? 'bg-emerald-950/10 border-x border-emerald-500/20' : ''
+                    className={`py-3 px-4 ${
+                      isWinner ? 'bg-[var(--status-active)]/5 border-x border-[var(--status-active)]/20' : ''
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className={`text-sm font-mono font-semibold ${isOverBudget ? 'text-rose-400' : 'text-zinc-200'}`}>
+                      <span className={`text-sm font-mono font-semibold ${isOverBudget ? 'text-[var(--status-danger)]' : 'text-[var(--text-primary)]'}`}>
                         {cost != null ? `$${cost}/mo` : 'Not modelled'}
                       </span>
                       <EvidenceBadge provenance={cand.cost_provenance || (cost != null ? 'ASSUMED' : 'NOT_MODELLED')} />
@@ -139,11 +133,11 @@ export default function ArchitectureComparisonTable({
               })}
             </tr>
 
-            {/* Row 4: Database CPU Load */}
-            <tr className="hover:bg-white/[0.02] transition-colors">
-              <td className="py-3.5 px-6 font-medium text-zinc-300">
-                <div className="font-semibold text-white">Database CPU Load</div>
-                <div className="text-[10px] text-zinc-400 font-mono mt-0.5">Hardware resource headroom</div>
+            {/* Row 4: Database CPU */}
+            <tr className="hover:bg-[var(--surface-container-high)]/20 transition-colors">
+              <td className="py-3 px-4 font-medium">
+                <div className="font-semibold text-[var(--text-primary)]">Database CPU</div>
+                <div className="text-[10px] text-[var(--text-tertiary)] font-mono mt-0.5">Estimated resource utilization</div>
               </td>
               {candidates.map((cand) => {
                 const isWinner = cand.id === winnerId;
@@ -151,12 +145,12 @@ export default function ArchitectureComparisonTable({
                 return (
                   <td
                     key={cand.id}
-                    className={`py-3.5 px-6 ${
-                      isWinner ? 'bg-emerald-950/10 border-x border-emerald-500/20' : ''
+                    className={`py-3 px-4 ${
+                      isWinner ? 'bg-[var(--status-active)]/5 border-x border-[var(--status-active)]/20' : ''
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-zinc-300">
+                      <span className="font-mono text-[var(--text-secondary)]">
                         {cpu != null ? `${cpu}%` : 'Not modelled'}
                       </span>
                       <EvidenceBadge provenance={cand.cpu_provenance || (cpu != null ? 'ESTIMATED' : 'NOT_MODELLED')} />
@@ -166,25 +160,29 @@ export default function ArchitectureComparisonTable({
               })}
             </tr>
 
-            {/* Row 5: Constraint Outcome */}
-            <tr className="hover:bg-white/[0.02] transition-colors">
-              <td className="py-3.5 px-6 font-medium text-zinc-300">
-                <div className="font-semibold text-white">Constraint Outcome</div>
-                <div className="text-[10px] text-zinc-400 font-mono mt-0.5">SLA &amp; budget compliance</div>
+            {/* Row 5: Constraint outcome */}
+            <tr className="hover:bg-[var(--surface-container-high)]/20 transition-colors">
+              <td className="py-3 px-4 font-medium">
+                <div className="font-semibold text-[var(--text-primary)]">Constraint Outcome</div>
+                <div className="text-[10px] text-[var(--text-tertiary)] font-mono mt-0.5">SLA &amp; budget compliance</div>
               </td>
               {candidates.map((cand) => {
                 const isWinner = cand.id === winnerId;
                 const p95 = cand.p95 ?? cand.p95_latency_ms;
+                const cost = cand.cost ?? cand.estimated_monthly_cost_usd;
                 const isSlaMet = p95 != null && p95 <= slaMs;
+                const isBudgetMet = cost == null || budgetUsd == null || cost <= budgetUsd;
+                const isFeasible = cand.feasible ?? (isSlaMet && isBudgetMet);
+
                 return (
                   <td
                     key={cand.id}
-                    className={`py-3.5 px-6 ${
-                      isWinner ? 'bg-emerald-950/10 border-x border-emerald-500/20' : ''
+                    className={`py-3 px-4 ${
+                      isWinner ? 'bg-[var(--status-active)]/5 border-x border-[var(--status-active)]/20' : ''
                     }`}
                   >
                     <StatusBadge
-                      status={isSlaMet ? 'FEASIBLE' : 'INFEASIBLE'}
+                      status={isFeasible ? 'FEASIBLE' : 'INFEASIBLE'}
                       type="constraint"
                     />
                   </td>
@@ -192,28 +190,27 @@ export default function ArchitectureComparisonTable({
               })}
             </tr>
 
-            {/* Row 6: Primary Trade-Off */}
-            <tr className="hover:bg-white/[0.02] transition-colors">
-              <td className="py-3.5 px-6 font-medium text-zinc-300">
-                <div className="font-semibold text-white">Primary Trade-Off</div>
-                <div className="text-[10px] text-zinc-400 font-mono mt-0.5">Operational considerations</div>
+            {/* Row 6: Primary trade-off */}
+            <tr className="hover:bg-[var(--surface-container-high)]/20 transition-colors">
+              <td className="py-3 px-4 font-medium">
+                <div className="font-semibold text-[var(--text-primary)]">Primary Trade-Off</div>
+                <div className="text-[10px] text-[var(--text-tertiary)] font-mono mt-0.5">Architectural compromise</div>
               </td>
               {candidates.map((cand) => {
                 const isWinner = cand.id === winnerId;
-                const isSimple = cand.id?.includes('simple');
                 const isCached = cand.id?.includes('cached');
                 const isAsync = cand.id?.includes('async');
                 const tradeOffText = isCached
-                  ? 'Cache synchronization & memory management'
+                  ? 'Cache invalidation sync & extra memory cost'
                   : isAsync
-                  ? 'Higher asynchronous latency for immediate read queries'
-                  : 'Database thread exhaustion under concurrency spikes';
+                  ? 'Eventual consistency; higher read-after-write latency'
+                  : 'Database thread & connection saturation at peak load';
 
                 return (
                   <td
                     key={cand.id}
-                    className={`py-3.5 px-6 text-zinc-400 leading-relaxed ${
-                      isWinner ? 'bg-emerald-950/10 border-x border-emerald-500/20 text-zinc-300' : ''
+                    className={`py-3 px-4 text-[var(--text-secondary)] font-sans leading-relaxed ${
+                      isWinner ? 'bg-[var(--status-active)]/5 border-x border-[var(--status-active)]/20 font-medium' : ''
                     }`}
                   >
                     {tradeOffText}

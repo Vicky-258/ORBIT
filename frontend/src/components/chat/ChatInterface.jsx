@@ -6,29 +6,182 @@ import ChatMessage from './ChatMessage';
 import WelcomeScreen from './WelcomeScreen';
 import {
   Layers,
-  Sparkles,
   ExternalLink,
   PanelLeft,
-  RotateCcw,
-  Zap,
+  Sun,
+  Moon,
+  Copy,
+  Check,
 } from 'lucide-react';
-import { runDemoWorkflow } from '../../api/client';
+import {
+  runDemoWorkflow,
+  initFollowup,
+  submitFollowupAnswer,
+  explainArchitectureDecision,
+  consultArchitecture,
+  listSessions,
+  saveSession,
+  deleteSession,
+} from '../../api/client';
 import { normalizeResponse } from '../../api/normalizer';
-import { analyzeRequirementsCompleteness } from '../../utils/requirementGathering';
 import { enrichPromptWithTechnicalEstimates } from '../../utils/workloadInference';
 
-const STORAGE_KEY = 'orbit_conversations_v1';
+const STORAGE_KEY = 'orbit_conversations_v4';
 
-export default function ChatInterface() {
+function getOrDeriveDecisionContext(conv, response, selectedArch = null, activeWorkload = null) {
+  // Only treat this conversation as post-decision if it actually has a recommendation or active context
+  const hasConvDecision =
+    Boolean(conv?.activeDecisionContext) ||
+    Boolean(conv?.normalizedResponse) ||
+    Boolean(conv?.messages?.some((m) => m.type === 'recommendation'));
+  if (!hasConvDecision) {
+    return null;
+  }
+
+  // Always prefer live authoritative response + selectedArchitecture over stale conv.activeDecisionContext
+  const rec = response?.recommendation || {};
+  const candWinner =
+    selectedArch ||
+    rec.winner ||
+    (response?.candidates || []).find((c) => c.id === rec.winner_id) ||
+    response?.candidates?.[0];
+
+  if (candWinner || response?.candidates?.length) {
+    const winningName =
+      candWinner?.name ||
+      rec.winning_architecture_name ||
+      rec.winner_name ||
+      'Selected Architecture';
+    const topology = candWinner?.topology || candWinner?.topology_summary || '';
+    const p95 = candWinner?.p95 ?? candWinner?.p95_latency_ms ?? null;
+    const rawWorkload = activeWorkload || response?.workload || response?.decision_result?.workload || {};
+    const throughput =
+      candWinner?.throughput ??
+      candWinner?.throughput_achieved_rps ??
+      rawWorkload.qps ??
+      rawWorkload.request_rate_rps ??
+      null;
+    const cost = candWinner?.cost ?? candWinner?.estimated_monthly_cost_usd ?? null;
+
+    const candidates = (response?.candidates || []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      topology: c.topology || c.topology_summary,
+      p95: c.p95 ?? c.p95_latency_ms,
+      p95_latency_ms: c.p95_latency_ms ?? c.p95,
+      throughput: c.throughput ?? c.throughput_achieved_rps,
+      cost: c.cost ?? c.estimated_monthly_cost_usd,
+      estimated_monthly_cost_usd: c.estimated_monthly_cost_usd ?? c.cost,
+      rejection_reason: c.rejection_reason || c.reason,
+    }));
+
+    return {
+      winning_name: winningName,
+      topology,
+      workload: {
+        ...rawWorkload,
+        qps: rawWorkload.qps ?? throughput,
+        read_ratio: rawWorkload.read_ratio ?? 0.85,
+        write_ratio: rawWorkload.write_ratio ?? 0.15,
+      },
+      metrics: {
+        p95_latency_ms: p95,
+        throughput_achieved_rps: throughput,
+        cost_usd_month: cost,
+      },
+      candidates: candidates.length > 0 ? candidates : [{ name: winningName, p95, cost }],
+    };
+  }
+
+  if (conv?.activeDecisionContext) {
+    return conv.activeDecisionContext;
+  }
+
+  // Look for recommendation message in conversation messages
+  const recMsg = conv?.messages?.slice().reverse().find((m) => m.type === 'recommendation');
+  const recData = recMsg?.recommendationData;
+
+  if (recData || rec.winning_architecture_name || response?.decision_result) {
+    const winningName =
+      recData?.winningName ||
+      rec.winning_architecture_name ||
+      rec.winner_name ||
+      'Recommended Architecture';
+    const topology = response?.decision_result?.implementation?.recommended_topology || '';
+    const p95 = recData?.metrics?.p95_latency_ms ?? rec.p95_latency_ms ?? null;
+    const throughput =
+      recData?.metrics?.throughput_achieved_rps ??
+      response?.workload?.qps ??
+      response?.decision_result?.workload?.request_rate_rps ??
+      null;
+    const cost = recData?.metrics?.estimated_monthly_cost_usd ?? rec.cost_usd_month ?? null;
+
+    const candidates = (response?.candidates || []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      topology: c.topology || c.topology_summary,
+      p95: c.p95 ?? c.p95_latency_ms,
+      p95_latency_ms: c.p95_latency_ms ?? c.p95,
+      throughput: c.throughput ?? c.throughput_achieved_rps,
+      cost: c.cost ?? c.estimated_monthly_cost_usd,
+      estimated_monthly_cost_usd: c.estimated_monthly_cost_usd ?? c.cost,
+      rejection_reason: c.rejection_reason || c.reason,
+    }));
+
+    const rawWorkload = response?.workload || response?.decision_result?.workload || {};
+
+    return {
+      winning_name: winningName,
+      topology,
+      workload: {
+        ...rawWorkload,
+        qps: throughput,
+        read_ratio: rawWorkload.read_ratio ?? 0.85,
+        write_ratio: rawWorkload.write_ratio ?? 0.15,
+      },
+      metrics: {
+        p95_latency_ms: p95,
+        throughput_achieved_rps: throughput,
+        cost_usd_month: cost,
+      },
+      candidates: candidates.length > 0 ? candidates : [
+        { name: winningName, p95, cost },
+      ],
+    };
+  }
+
+  return null;
+}
+
+export default function ChatInterface({ embeddedInWorkbench = false }) {
   const {
     goToResults,
-    setResponse,
+    syncResponseAndWorkload,
     response,
+    selectedArchitecture,
+    activeWorkload,
     backendConnected,
     options,
+    setIsStressModalOpen,
+    pinnedContext,
+    setPinnedContext,
+    usageBandStatus,
+    refreshUsageBand,
+    applyUpdatedSimulation,
+    setHasGeneratedResult,
   } = useApp();
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (embeddedInWorkbench) return true;
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return true;
+    return false;
+  });
+
+  useEffect(() => {
+    if (embeddedInWorkbench) {
+      setSidebarCollapsed(true);
+    }
+  }, [embeddedInWorkbench]);
   const [conversations, setConversations] = useState(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
@@ -38,12 +191,46 @@ export default function ChatInterface() {
     }
   });
 
-  const [activeConversationId, setActiveConversationId] = useState(null);
+  const [activeConversationId, setActiveConversationId] = useState(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed[0].id;
+        }
+      }
+    } catch {}
+    return null;
+  });
+
+  // Sync initial response if active conversation has a saved normalizedResponse
+  useEffect(() => {
+    if (activeConversationId) {
+      const activeConv = conversations.find((c) => c.id === activeConversationId);
+      if (activeConv?.normalizedResponse) {
+        syncResponseAndWorkload(activeConv.normalizedResponse, activeConv.title || '');
+      }
+    }
+  }, []);
+
+  // Clean up any orphaned or incomplete status indicators on mount/conversation switch
+  useEffect(() => {
+    setConversations((prev) =>
+      prev.map((c) => ({
+        ...c,
+        messages: (c.messages || []).filter(
+          (m) => (m.type !== 'status' || m.statusComplete) && !m.isTyping
+        ),
+      }))
+    );
+  }, [activeConversationId]);
+
   const [inputValue, setInputValue] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const messagesEndRef = useRef(null);
 
-  // Sync conversations to localStorage
+  // Sync conversations to localStorage + backend SQLite session store
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
@@ -52,14 +239,201 @@ export default function ChatInterface() {
     }
   }, [conversations]);
 
-  // Ensure an active conversation exists
+  // Hydrate sessions from backend SQLite store on mount
   useEffect(() => {
-    if (conversations.length > 0 && !activeConversationId) {
-      setActiveConversationId(conversations[0].id);
-    }
+    let active = true;
+    listSessions()
+      .then((res) => {
+        if (!active || !Array.isArray(res?.sessions) || res.sessions.length === 0) return;
+        setConversations((prev) => {
+          const existingIds = new Set(prev.map((c) => c.id));
+          const missing = res.sessions.filter((s) => s?.id && !existingIds.has(s.id));
+          return missing.length > 0 ? [...prev, ...missing] : prev;
+        });
+      })
+      .catch(() => {
+        // Offline / backend not ready yet; localStorage remains primary
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Background-sync active conversation to backend SQLite store
+  useEffect(() => {
+    const activeConv = conversations.find((c) => c.id === activeConversationId);
+    if (!activeConv || !activeConv.id) return;
+    const timer = setTimeout(() => {
+      saveSession(activeConv.id, activeConv.title || 'Architecture Session', activeConv).catch(() => {});
+    }, 800);
+    return () => clearTimeout(timer);
   }, [conversations, activeConversationId]);
 
-  // Scroll to bottom on new message
+  // Handler for switching active conversations with authoritative blueprint & workload sync
+  const handleSelectConversation = (id) => {
+    setActiveConversationId(id);
+    const target = conversations.find((c) => c.id === id);
+    if (target?.normalizedResponse) {
+      syncResponseAndWorkload(target.normalizedResponse, target.title || '');
+    } else {
+      syncResponseAndWorkload(null);
+    }
+  };
+
+  // Keep right-hand Blueprint Sheet & workload synced with active conversation on initial mount
+  useEffect(() => {
+    const current = conversations.find((c) => c.id === activeConversationId);
+    if (current?.normalizedResponse) {
+      syncResponseAndWorkload(current.normalizedResponse, current.title || '');
+    }
+  }, []);
+
+  // Handler for typewriter stream completion
+  const handleStreamComplete = (msgId) => {
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConversationId
+          ? {
+              ...c,
+              messages: c.messages.map((m) =>
+                m.id === msgId ? { ...m, isStreaming: false } : m
+              ),
+            }
+          : c
+      )
+    );
+  };
+
+  // State version tracker per conversation for idempotent submissions
+  const [conversationVersions, setConversationVersions] = useState({});
+
+  // Handler for dynamic followup option selection
+  const handleSelectFollowupOption = async (messageId, questionId, optionId) => {
+    if (isProcessing) return;
+
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConversationId
+          ? {
+              ...c,
+              messages: c.messages.map((m) =>
+                m.id === messageId ? { ...m, selectedOptionId: optionId, isSubmitting: true } : m
+              ),
+            }
+          : c
+      )
+    );
+
+    try {
+      const currentVer = conversationVersions[activeConversationId] || 1;
+      const res = await submitFollowupAnswer({
+        conversationId: activeConversationId,
+        questionId,
+        optionId,
+        stateVersion: currentVer,
+      });
+
+      setConversationVersions((prev) => ({
+        ...prev,
+        [activeConversationId]: res.state_version,
+      }));
+
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeConversationId
+            ? {
+                ...c,
+                messages: c.messages.map((m) =>
+                  m.id === messageId ? { ...m, isSubmitting: false } : m
+                ),
+              }
+            : c
+        )
+      );
+
+      if (!res.is_ready_for_simulation && res.next_clarification) {
+        const nextMsg = {
+          id: `clarify_${Date.now()}`,
+          sender: 'assistant',
+          type: 'question',
+          content: "Got it! To calibrate the concurrency and resource footprint precisely:",
+          clarificationPayload: res.next_clarification,
+          suggestedActions: res.suggested_actions || [],
+          timestamp: new Date().toISOString(),
+        };
+
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === activeConversationId
+              ? { ...c, messages: [...c.messages, nextMsg] }
+              : c
+          )
+        );
+      } else {
+        const optObj = res.next_clarification?.options?.find((o) => o.id === optionId);
+        const synthesisNote = `Option selected: ${optObj?.label || optionId}. Calibrating simulation parameters and synthesizing topology.`;
+        executeArchitectureSimulation(synthesisNote, activeConversationId);
+      }
+    } catch (err) {
+      console.error('Followup option error:', err);
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeConversationId
+            ? {
+                ...c,
+                messages: c.messages.map((m) =>
+                  m.id === messageId ? { ...m, isSubmitting: false } : m
+                ),
+              }
+            : c
+        )
+      );
+    }
+  };
+
+  // Handler for free-text submission in followup
+  const handleSubmitFollowupFreeText = async (messageId, questionId, text) => {
+    if (isProcessing || !text) return;
+
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConversationId
+          ? {
+              ...c,
+              messages: c.messages.map((m) =>
+                m.id === messageId ? { ...m, isSubmitting: true } : m
+              ),
+            }
+          : c
+      )
+    );
+
+    try {
+      const currentVer = conversationVersions[activeConversationId] || 1;
+      const res = await submitFollowupAnswer({
+        conversationId: activeConversationId,
+        questionId: questionId || 'custom_specs',
+        freeText: text,
+        stateVersion: currentVer,
+      });
+
+      setConversationVersions((prev) => ({
+        ...prev,
+        [activeConversationId]: res.state_version,
+      }));
+
+      executeArchitectureSimulation(text, activeConversationId);
+    } catch (err) {
+      console.error('Followup free-text error:', err);
+      executeArchitectureSimulation(text, activeConversationId);
+    }
+  };
+
+  const handleTriggerSuggestedAction = (action) => {
+    goToResults();
+  };
+
+  // Auto-scroll on new message
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [conversations, isProcessing]);
@@ -67,7 +441,6 @@ export default function ChatInterface() {
   const activeConversation = conversations.find((c) => c.id === activeConversationId);
   const messages = activeConversation ? activeConversation.messages : [];
 
-  // Check if an architecture has been generated in this session or conversation
   const hasGeneratedArchitecture = Boolean(
     (response && (response.recommendation || response.candidates?.length > 0)) ||
     messages.some((m) => m.type === 'recommendation')
@@ -77,92 +450,257 @@ export default function ChatInterface() {
     const newId = `conv_${Date.now()}`;
     const newConv = {
       id: newId,
-      title: 'New Architecture',
+      title: 'New Architecture Synthesis',
       createdAt: new Date().toISOString(),
       messages: [],
+      activeDecisionContext: null,
+      normalizedResponse: null,
     };
     setConversations((prev) => [newConv, ...prev]);
     setActiveConversationId(newId);
+    setPinnedContext(null);
+    syncResponseAndWorkload(null);
   };
 
   const handleDeleteConversation = (id, e) => {
     e.stopPropagation();
     setConversations((prev) => prev.filter((c) => c.id !== id));
+    deleteSession(id).catch(() => {});
     if (activeConversationId === id) {
       const remaining = conversations.filter((c) => c.id !== id);
       setActiveConversationId(remaining.length > 0 ? remaining[0].id : null);
     }
   };
 
-  const handleSendMessage = async (customText = null) => {
+  const [sessionCopied, setSessionCopied] = useState(false);
+
+  const handleCopyTranscript = async () => {
+    if (!messages || messages.length === 0) return;
+
+    const transcriptLines = [
+      `# ORBIT Systems Architecture Synthesis Transcript`,
+      `Session: ${activeConversation?.title || 'Architecture Synthesis'}`,
+      `Date: ${new Date().toLocaleString()}`,
+      `--------------------------------------------------`,
+      '',
+    ];
+
+    messages.forEach((msg) => {
+      if (msg.sender === 'user') {
+        transcriptLines.push(`### Architect (You)`);
+        transcriptLines.push(msg.content);
+        transcriptLines.push('');
+      } else if (msg.type === 'recommendation' && msg.recommendationData) {
+        transcriptLines.push(`### Synthesized Optimal Architecture: ${msg.recommendationData.winningName}`);
+        transcriptLines.push(`- p95 Latency: ${msg.recommendationData.metrics?.p95_latency_ms} ms`);
+        transcriptLines.push(`- Simulated Throughput: ${msg.recommendationData.metrics?.throughput_achieved_rps} RPS`);
+        transcriptLines.push(`- Estimated Monthly Cost: $${msg.recommendationData.metrics?.estimated_monthly_cost_usd}`);
+        transcriptLines.push('');
+        transcriptLines.push(msg.recommendationData.summary);
+        transcriptLines.push('');
+      } else if (msg.type === 'consultation' || msg.type === 'text') {
+        transcriptLines.push(`### ORBIT Systems Architect`);
+        transcriptLines.push(msg.content);
+        transcriptLines.push('');
+      }
+    });
+
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(transcriptLines.join('\n'));
+      }
+      setSessionCopied(true);
+      setTimeout(() => setSessionCopied(false), 2000);
+    } catch (err) {
+      console.warn('Failed to copy session transcript:', err);
+    }
+  };
+
+  const handleSendMessage = async (customText = null, overrideMessages = null) => {
     const text = (customText !== null ? customText : inputValue).trim();
     if (!text || isProcessing) return;
 
     let convId = activeConversationId;
     let currentConv = conversations.find((c) => c.id === convId);
 
-    // If no active conversation, create one
+    const baseMessages = overrideMessages !== null ? overrideMessages : (currentConv?.messages || []);
+
     if (!convId || !currentConv) {
       convId = `conv_${Date.now()}`;
       currentConv = {
         id: convId,
-        title: text.slice(0, 36) + (text.length > 36 ? '...' : ''),
+        title: text.slice(0, 34) + (text.length > 34 ? '...' : ''),
         createdAt: new Date().toISOString(),
         messages: [],
+        activeDecisionContext: null,
       };
       setConversations((prev) => [currentConv, ...prev]);
       setActiveConversationId(convId);
-    } else if (currentConv.messages.length === 0) {
-      currentConv.title = text.slice(0, 36) + (text.length > 36 ? '...' : '');
+    } else if (baseMessages.length === 0) {
+      currentConv.title = text.slice(0, 34) + (text.length > 34 ? '...' : '');
     }
+
+    const activePin = pinnedContext;
 
     const userMessage = {
       id: `msg_${Date.now()}`,
       sender: 'user',
       type: 'text',
       content: text,
+      ...(activePin ? { pinnedContext: activePin } : {}),
       timestamp: new Date().toISOString(),
     };
 
-    // Update conversation with user message
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.id === convId ? { ...c, messages: [...c.messages, userMessage] } : c
-      )
+    if (activePin) {
+      setPinnedContext(null);
+    }
+
+    // =========================================================================
+    // CASE A: ACTIVE POST-DECISION ARCHITECTURAL CONSULTATION (USER ASKS DOUBTS)
+    // =========================================================================
+    const lowerText = text.toLowerCase();
+    const isExplicitRestart =
+      lowerText.startsWith('new architecture') ||
+      lowerText.startsWith('start over') ||
+      lowerText.startsWith('simulate a new') ||
+      lowerText.startsWith('reset');
+
+    const decisionContext = getOrDeriveDecisionContext(
+      { ...currentConv, messages: baseMessages },
+      response,
+      selectedArchitecture,
+      activeWorkload
     );
-    setInputValue('');
 
-    const existingHistory = currentConv.messages;
-    const completeness = analyzeRequirementsCompleteness(text, existingHistory);
+    if (decisionContext && !isExplicitRestart) {
+      const consultMsgId = `consult_${Date.now()}`;
+      const typingMessage = {
+        id: consultMsgId,
+        sender: 'assistant',
+        type: 'consultation',
+        roleLabel: 'ORBIT Systems Architect',
+        isTyping: true,
+        content: 'Reviewing queue models and architectural trade-offs...',
+        timestamp: new Date().toISOString(),
+      };
 
-    // STEP 1: CONTEXT-GATHERING INTERVIEW PHASE
-    // If requirements are not yet complete, ask focused architectural follow-up questions
-    if (!completeness.isComplete && completeness.nextClarification) {
+      // Filter out any stale/incomplete status messages that might have gotten stuck
+      const existingMsgs = baseMessages.filter(
+        (m) => m.type !== 'status' || m.statusComplete
+      );
+
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === convId
+            ? {
+                ...c,
+                activeDecisionContext: decisionContext,
+                messages: [...existingMsgs, userMessage, typingMessage],
+              }
+            : c
+        )
+      );
+      setInputValue('');
       setIsProcessing(true);
-      setTimeout(() => {
-        const questionMsg = {
-          id: `clarify_${Date.now()}`,
-          sender: 'assistant',
-          type: 'question',
-          content: "I've started mapping out your system. Before composing the architecture topology and running the discrete-event simulation, let's nail down a few key requirements:",
-          questionText: completeness.nextClarification.question,
-          options: completeness.nextClarification.options || [],
-          timestamp: new Date().toISOString(),
-        };
+
+      try {
+        const historyPayload = existingMsgs
+          .map((m) => ({
+            role: m.sender === 'user' ? 'user' : 'assistant',
+            content: m.content || '',
+          }))
+          .filter((h) => h.content);
+
+        const consultMessage = activePin
+          ? `[Pinned Architecture Context: ${activePin.title} (${activePin.subtitle || activePin.topology || 'Blueprint'})]\n\n${text}`
+          : text;
+
+        const consultDecisionContext = activePin
+          ? { ...decisionContext, pinned_focus: activePin }
+          : decisionContext;
+
+        const consultRes = await consultArchitecture({
+          conversationId: convId,
+          message: consultMessage,
+          conversationHistory: historyPayload,
+          decisionContext: consultDecisionContext,
+          usageBand: usageBandStatus?.band || null,
+        });
+
+        if (consultRes.updated_simulation) {
+          applyUpdatedSimulation(consultRes.updated_simulation);
+        }
+        if (consultRes.recommended_architecture_id) {
+          selectArchitecture(consultRes.recommended_architecture_id);
+        }
+        refreshUsageBand();
 
         setConversations((prev) =>
           prev.map((c) =>
-            c.id === convId ? { ...c, messages: [...c.messages, questionMsg] } : c
+            c.id === convId
+              ? {
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id === consultMsgId
+                      ? {
+                          ...m,
+                          isTyping: false,
+                          isStreaming: true,
+                          content: consultRes.reply,
+                          suggestedQueries: consultRes.suggested_queries || [],
+                          toolTraces: consultRes.tool_traces || [],
+                          updatedSimulation: consultRes.updated_simulation || null,
+                        }
+                      : m
+                  ),
+                }
+              : c
           )
         );
+      } catch (err) {
+        console.error('Architecture consultation error:', err);
+        const isCachedDecision = decisionContext?.topology?.toLowerCase().includes('redis') || decisionContext?.winning_name?.toLowerCase().includes('cached');
+        const fallbackQueries = isCachedDecision
+          ? [
+              'How does Redis keep our response times fast?',
+              'What happens if our traffic doubles?',
+              'How should I handle cache invalidation cleanly?',
+            ]
+          : [
+              'Why is direct PostgreSQL sufficient without a cache?',
+              'What happens if our traffic doubles?',
+              'How can we minimize monthly cloud hosting costs?',
+            ];
+
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === convId
+              ? {
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id === consultMsgId
+                      ? {
+                          ...m,
+                          isTyping: false,
+                          content:
+                            `Unable to reach the live AI architect right now to answer your question about **${decisionContext?.winning_name || 'this architecture'}**. Please retry in a moment.`,
+                          suggestedQueries: fallbackQueries,
+                        }
+                      : m
+                  ),
+                }
+              : c
+          )
+        );
+      } finally {
         setIsProcessing(false);
-      }, 500);
+      }
       return;
     }
 
-    // STEP 2: ARCHITECTURE COMPOSITION & SIMULATION PHASE
-    setIsProcessing(true);
-
+    // =========================================================================
+    // CASE B: INITIAL ARCHITECTURE SYNTHESIS & SIMULATION PIPELINE
+    // =========================================================================
     const statusMsgId = `status_${Date.now()}`;
     const statusMessage = {
       id: statusMsgId,
@@ -173,14 +711,144 @@ export default function ChatInterface() {
       timestamp: new Date().toISOString(),
     };
 
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.id === convId ? { ...c, messages: [...c.messages, statusMessage] } : c
-      )
+    const existingMsgs = baseMessages.filter(
+      (m) => m.type !== 'status' || m.statusComplete
     );
 
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === convId ? { ...c, messages: [...existingMsgs, userMessage, statusMessage] } : c
+      )
+    );
+    setInputValue('');
+    setIsProcessing(true);
+
+    // STEP 1: DYNAMIC FOLLOWUP CONTEXT DISCOVERY
     try {
-      // Progressively animate status steps while backend executes
+      const followupRes = await initFollowup(convId, text);
+      if (followupRes && !followupRes.is_ready_for_simulation && followupRes.next_clarification) {
+        setConversationVersions((prev) => ({
+          ...prev,
+          [convId]: followupRes.state_version,
+        }));
+
+        const questionMsg = {
+          id: `clarify_${Date.now()}`,
+          sender: 'assistant',
+          type: 'question',
+          content: "I've started mapping your architecture. To calibrate the right infrastructure topology, please clarify this key design requirement:",
+          clarificationPayload: followupRes.next_clarification,
+          suggestedActions: followupRes.suggested_actions || [],
+          timestamp: new Date().toISOString(),
+        };
+
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === convId
+              ? {
+                  ...c,
+                  messages: c.messages.map((m) => (m.id === statusMsgId ? questionMsg : m)),
+                }
+              : c
+          )
+        );
+        setIsProcessing(false);
+        return;
+      }
+    } catch (e) {
+      console.warn('Backend followup discovery notice, proceeding to simulation:', e);
+    }
+
+    // STEP 2: ARCHITECTURE COMPOSITION & SIMULATION PHASE
+    executeArchitectureSimulation(text, convId, statusMsgId, baseMessages);
+  };
+
+  const handleEditPrompt = (messageId, newContent) => {
+    if (!newContent || isProcessing) return;
+    const currentConv = conversations.find((c) => c.id === activeConversationId);
+    if (!currentConv) return;
+    const msgIndex = currentConv.messages.findIndex((m) => m.id === messageId);
+    if (msgIndex === -1) return;
+
+    // Truncate messages after this point
+    const priorMessages = currentConv.messages.slice(0, msgIndex);
+    const hadRecommendationBefore = priorMessages.some((m) => m.type === 'recommendation');
+    if (!hadRecommendationBefore) {
+      syncResponseAndWorkload(null);
+    }
+    handleSendMessage(newContent, priorMessages);
+  };
+
+  const handleRerunPrompt = (messageId, content) => {
+    handleEditPrompt(messageId, content);
+  };
+
+  const handleRegenerateResponse = (assistantMsgId) => {
+    if (isProcessing) return;
+    const currentConv = conversations.find((c) => c.id === activeConversationId);
+    if (!currentConv) return;
+    const astIndex = currentConv.messages.findIndex((m) => m.id === assistantMsgId);
+    if (astIndex === -1) return;
+
+    // Find preceding user message
+    const precedingUserMsg = currentConv.messages
+      .slice(0, astIndex)
+      .reverse()
+      .find((m) => m.sender === 'user');
+    if (!precedingUserMsg) return;
+
+    const userIndex = currentConv.messages.findIndex((m) => m.id === precedingUserMsg.id);
+    const priorMessages = currentConv.messages.slice(0, userIndex);
+    const hadRecommendationBefore = priorMessages.some((m) => m.type === 'recommendation');
+    if (!hadRecommendationBefore) {
+      syncResponseAndWorkload(null);
+    }
+    handleSendMessage(precedingUserMsg.content, priorMessages);
+  };
+
+  const handleRecallLastPrompt = () => {
+    const currentConv = conversations.find((c) => c.id === activeConversationId);
+    if (!currentConv) return;
+    const lastUserMsg = currentConv.messages
+      .slice()
+      .reverse()
+      .find((m) => m.sender === 'user');
+    if (lastUserMsg) {
+      setInputValue(lastUserMsg.content);
+    }
+  };
+
+  const executeArchitectureSimulation = async (
+    synthesisContextText,
+    targetConvId = null,
+    existingStatusId = null,
+    overrideHistory = null
+  ) => {
+    const convId = targetConvId || activeConversationId;
+    const currentConv = conversations.find((c) => c.id === convId);
+    const existingHistory = overrideHistory !== null ? overrideHistory : (currentConv ? currentConv.messages : []);
+
+    setIsProcessing(true);
+
+    const statusMsgId = existingStatusId || `status_${Date.now()}`;
+    if (!existingStatusId) {
+      const statusMessage = {
+        id: statusMsgId,
+        sender: 'assistant',
+        type: 'status',
+        statusStepIndex: 1,
+        statusComplete: false,
+        timestamp: new Date().toISOString(),
+      };
+
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === convId ? { ...c, messages: [...c.messages, statusMessage] } : c
+        )
+      );
+    }
+
+    try {
       const stepTimer1 = setTimeout(() => {
         setConversations((prev) =>
           prev.map((c) =>
@@ -188,13 +856,13 @@ export default function ChatInterface() {
               ? {
                   ...c,
                   messages: c.messages.map((m) =>
-                    m.id === statusMsgId ? { ...m, statusStepIndex: 2 } : m
+                    m.id === statusMsgId ? { ...m, statusStepIndex: 3 } : m
                   ),
                 }
               : c
           )
         );
-      }, 700);
+      }, 600);
 
       const stepTimer2 = setTimeout(() => {
         setConversations((prev) =>
@@ -203,77 +871,166 @@ export default function ChatInterface() {
               ? {
                   ...c,
                   messages: c.messages.map((m) =>
-                    m.id === statusMsgId ? { ...m, statusStepIndex: 4 } : m
+                    m.id === statusMsgId ? { ...m, statusStepIndex: 5 } : m
                   ),
                 }
               : c
           )
         );
-      }, 1500);
+      }, 1400);
 
-      // Build composite prompt including previous requirements gathered and calibration
-      const rawContext = [...existingHistory.map(m => m.content), text].filter(Boolean).join('\n');
+      const promptParts = [
+        ...existingHistory.map((m) => m.content).filter(Boolean),
+        synthesisContextText,
+      ];
+      const rawContext = promptParts.join('\n');
       const calibratedPrompt = enrichPromptWithTechnicalEstimates(rawContext);
-      
+
       const workflowOptions = {
         ...options,
-        clarification_turn: 1, // Advance past clarification gate so pipeline simulates candidates
+        clarification_turn: 1,
       };
 
       const rawResponse = await runDemoWorkflow(calibratedPrompt, workflowOptions);
       const normalized = normalizeResponse(rawResponse);
-      setResponse(normalized);
+      syncResponseAndWorkload(normalized, synthesisContextText);
 
       clearTimeout(stepTimer1);
       clearTimeout(stepTimer2);
 
-      // Mark status complete
+      const rec = normalized.recommendation || {};
+      const candWinner =
+        rec.winner ||
+        (normalized.candidates || []).find((c) => c.id === rec.winner_id) ||
+        normalized.candidates?.[0];
+      const winningName =
+        candWinner?.name || rec.winner_name || rec.winning_architecture_name || 'Selected Architecture';
+      const summary =
+        rec.executive_summary ||
+        rec.summary ||
+        'Architecture evaluated through discrete-event simulation.';
+      const topology = candWinner?.topology || candWinner?.topology_summary || '';
+
       setConversations((prev) =>
         prev.map((c) =>
           c.id === convId
             ? {
                 ...c,
                 messages: c.messages.map((m) =>
-                  m.id === statusMsgId ? { ...m, statusStepIndex: 6, statusComplete: true } : m
+                  m.id === statusMsgId
+                    ? {
+                        ...m,
+                        statusStepIndex: 5,
+                        statusComplete: true,
+                        qps: normalized.workload?.qps || 500,
+                        topologiesCount: (normalized.candidates || []).length || 3,
+                        winnerName: winningName,
+                      }
+                    : m
                 ),
               }
             : c
         )
       );
 
-      const rec = normalized.recommendation || {};
-      const winningName = rec.winner?.name || rec.winning_architecture_name || 'Recommended Architecture';
-      const summary = rec.executive_summary || rec.summary || 'Architecture successfully synthesized and evaluated through discrete-event simulation.';
+      const winnerP95 = candWinner?.p95_latency_ms ?? candWinner?.p95 ?? null;
+      const winnerThroughput = candWinner?.throughput_achieved_rps ?? candWinner?.throughput ?? normalized.workload?.qps ?? null;
+      const winnerCost = candWinner?.estimated_monthly_cost_usd ?? candWinner?.cost ?? null;
 
+      const decisionContext = {
+        winning_name: winningName,
+        topology,
+        workload: {
+          ...(normalized.workload || {}),
+          qps: normalized.workload?.qps,
+          read_ratio: normalized.workload?.read_ratio ?? 0.85,
+          write_ratio: normalized.workload?.write_ratio ?? 0.15,
+        },
+        metrics: {
+          p95_latency_ms: winnerP95,
+          throughput_achieved_rps: winnerThroughput,
+          cost_usd_month: winnerCost,
+        },
+        candidates: (normalized.candidates || []).map((cand) => ({
+          id: cand.id,
+          name: cand.name,
+          topology: cand.topology || cand.topology_summary,
+          p95: cand.p95 ?? cand.p95_latency_ms,
+          p95_latency_ms: cand.p95_latency_ms ?? cand.p95,
+          throughput: cand.throughput ?? cand.throughput_achieved_rps,
+          cost: cand.cost ?? cand.estimated_monthly_cost_usd,
+          estimated_monthly_cost_usd: cand.estimated_monthly_cost_usd ?? cand.cost,
+          rejection_reason: cand.rejection_reason || cand.reason,
+        })),
+      };
+
+      // 1. Synthesized Architecture Decision Card
       const botResponse = {
         id: `rec_${Date.now()}`,
         sender: 'assistant',
         type: 'recommendation',
-        content: `I've analyzed your application requirements, decomposed the operational workloads, and evaluated candidate topologies in the SimPy discrete-event simulation engine.\n\nHere is the optimal architecture design:`,
+        content: `I've evaluated candidate topologies in the SimPy discrete-event simulation engine for your workload:`,
         recommendationData: {
           winningName,
           summary,
           metrics: {
-            p95_latency_ms: rec.winner?.p95_latency_ms || 7.2,
-            throughput_achieved_rps: rec.winner?.achieved_rps || normalized.workload?.qps || 500,
-            estimated_monthly_cost_usd: rec.winner?.cost_usd_month || 176.0,
+            p95_latency_ms: winnerP95,
+            throughput_achieved_rps: winnerThroughput,
+            estimated_monthly_cost_usd: winnerCost,
           },
         },
         action: {
-          label: 'Open Full Architecture Blueprint',
+          label: 'View Blueprint Sheet',
           view: 'results',
         },
         timestamp: new Date().toISOString(),
       };
 
+      // 2. Fetch User-Friendly Conversational Explanation & Initial Doubts
+      let explanationMsg = null;
+      try {
+        const explainRes = await explainArchitectureDecision({
+          recommendation: {
+            winner_name: winningName,
+            topology,
+            p95_latency_ms: winnerP95,
+            cost_usd_month: winnerCost,
+          },
+          workload: normalized.workload || {},
+          candidates: decisionContext.candidates,
+        });
+
+        explanationMsg = {
+          id: `explain_${Date.now() + 1}`,
+          sender: 'assistant',
+          type: 'consultation',
+          roleLabel: 'ORBIT Systems Architect',
+          content: explainRes.explanation,
+          suggestedQueries: explainRes.suggested_queries || [],
+          isStreaming: true,
+          timestamp: new Date().toISOString(),
+        };
+      } catch (err) {
+        console.warn('Explain decision notice:', err);
+      }
+
       setConversations((prev) =>
         prev.map((c) =>
-          c.id === convId ? { ...c, messages: [...c.messages, botResponse] } : c
+          c.id === convId
+            ? {
+                ...c,
+                activeDecisionContext: decisionContext,
+                normalizedResponse: normalized,
+                messages: explanationMsg
+                  ? [...c.messages, botResponse, explanationMsg]
+                  : [...c.messages, botResponse],
+              }
+            : c
         )
       );
+      goToResults();
     } catch (err) {
       console.error('Architecture analysis error logged to system:', err);
-      // Remove or mark failing status indicator
       setConversations((prev) =>
         prev.map((c) =>
           c.id === convId
@@ -285,15 +1042,16 @@ export default function ChatInterface() {
         )
       );
 
-      // Present a graceful, respectful error state with retry action
       const errorMsg = {
         id: `err_${Date.now()}`,
         sender: 'assistant',
         type: 'error',
-        content: "I was unable to complete the simulation and architecture analysis due to a server connection issue. Your requirements and inputs have been saved.",
-        retryPrompt: text,
+        content:
+          'I was unable to complete the simulation and architecture analysis due to a server connection issue. Your requirements and inputs have been saved.',
+        retryPrompt: synthesisContextText,
         timestamp: new Date().toISOString(),
       };
+
       setConversations((prev) =>
         prev.map((c) =>
           c.id === convId ? { ...c, messages: [...c.messages, errorMsg] } : c
@@ -305,90 +1063,107 @@ export default function ChatInterface() {
   };
 
   return (
-    <div className="h-full w-full flex bg-[#09090b] text-zinc-100 overflow-hidden font-sans">
-      {/* 1. Sidebar */}
+    <div className="flex h-full w-full bg-[var(--surface-base)] text-[var(--text-primary)] overflow-hidden font-sans">
+      {/* Collapsible Sidebar with Real Saved Conversations & Health */}
       <ChatSidebar
+        collapsed={sidebarCollapsed}
+        isCollapsed={sidebarCollapsed}
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
         conversations={conversations}
+        activeId={activeConversationId}
         activeConversationId={activeConversationId}
-        onSelectConversation={(id) => setActiveConversationId(id)}
+        onSelectConversation={handleSelectConversation}
         onNewConversation={handleNewConversation}
         onDeleteConversation={handleDeleteConversation}
-        isCollapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
         backendConnected={backendConnected}
       />
 
-      {/* 2. Main Chat Area */}
-      <main className="flex-1 flex flex-col h-full min-w-0 bg-[#09090b]">
-        {/* Minimal Top Bar */}
-        <header className="h-14 border-b border-white/[0.08] px-4 sm:px-6 flex items-center justify-between shrink-0 bg-[#0c0c0e]/80 backdrop-blur-md z-10">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            {sidebarCollapsed && (
-              <button
-                type="button"
-                onClick={() => setSidebarCollapsed(false)}
-                title="Expand sidebar"
-                className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.06] transition-colors cursor-pointer mr-1"
-              >
-                <PanelLeft className="w-4 h-4" />
-              </button>
-            )}
-            <div className="flex items-center gap-2 truncate">
-              <span className="text-xs font-semibold text-zinc-200 truncate">
-                {activeConversation?.title || 'ORBIT Architecture Intelligence'}
+      {/* Main Conversational Canvas Area */}
+      <main className="flex-1 flex flex-col h-full min-w-0 bg-[var(--surface-base)] relative overflow-hidden">
+        {/* Compact Sub-Header for Sidebar Expand & Transcript Copy */}
+        {(sidebarCollapsed || messages.length > 0) && (
+          <div className="h-10 border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)]/50 px-3 sm:px-4 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              {sidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => setSidebarCollapsed(false)}
+                  title="Show saved apps"
+                  className="p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer"
+                >
+                  <PanelLeft className="w-4 h-4" />
+                </button>
+              )}
+              <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
+                {activeConversation?.title || 'AI Backend Architect'}
               </span>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={hasGeneratedArchitecture ? goToResults : undefined}
-              disabled={!hasGeneratedArchitecture}
-              title={
-                hasGeneratedArchitecture
-                  ? 'Open Architecture Blueprint & Results Workspace'
-                  : 'Generate an architecture first to view technical workspace'
-              }
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all shadow-xs ${
-                hasGeneratedArchitecture
-                  ? 'border-white/[0.18] bg-white/[0.08] hover:bg-white/[0.14] text-white cursor-pointer shadow-indigo-500/10'
-                  : 'border-white/[0.06] bg-white/[0.02] text-zinc-500 cursor-not-allowed opacity-50'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Workspace</span>
-              <ExternalLink className="w-3 h-3 text-zinc-500" />
-            </button>
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleCopyTranscript}
+                title="Copy conversation transcript as Markdown"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--surface-container-mid)] hover:bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                {sessionCopied ? (
+                  <>
+                    <Check className="w-3 h-3 text-[var(--status-active)]" />
+                    <span className="text-[var(--status-active)] font-medium">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" />
+                    <span className="hidden sm:inline">Copy Chat</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
-        </header>
+        )}
 
         {/* Scrollable Message List or Welcome Screen */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 scrollbar-thin scrollbar-thumb-zinc-800 flex flex-col">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 scrollbar-thin scrollbar-thumb-[var(--border-muted)] flex flex-col">
           {messages.length === 0 ? (
-            <WelcomeScreen onSelectPrompt={(p) => handleSendMessage(p)} />
+            <WelcomeScreen
+              onSelectPrompt={(p) => handleSendMessage(p)}
+              onCustomizePrompt={(p) => setInputValue(p)}
+            />
           ) : (
-            <div className="max-w-3xl w-full mx-auto flex-1 flex flex-col justify-start">
+            <div className="max-w-4xl xl:max-w-5xl w-full mx-auto flex-1 flex flex-col justify-start space-y-6 sm:space-y-7 pb-14 sm:pb-16">
               {messages.map((msg) => (
                 <ChatMessage
                   key={msg.id}
                   message={msg}
                   onSelectOption={(opt) => handleSendMessage(opt)}
+                  onSelectFollowupOption={handleSelectFollowupOption}
+                  onSubmitFollowupFreeText={handleSubmitFollowupFreeText}
+                  onTriggerSuggestedAction={handleTriggerSuggestedAction}
                   onOpenAnalysis={() => goToResults()}
                   onRetry={(retryPrompt) => handleSendMessage(retryPrompt)}
+                  onStreamComplete={handleStreamComplete}
+                  onOpenStressTest={() => setIsStressModalOpen(true)}
+                  onEditPrompt={handleEditPrompt}
+                  onRerunPrompt={handleRerunPrompt}
+                  onRegenerate={handleRegenerateResponse}
                 />
               ))}
-              <div ref={messagesEndRef} />
+              <div ref={messagesEndRef} className="h-2" />
             </div>
           )}
         </div>
 
-        {/* Chat Input Bar */}
+        {/* Docked Composer Bar */}
         <ChatInput
           value={inputValue}
           onChange={setInputValue}
           onSubmit={() => handleSendMessage()}
           disabled={isProcessing}
+          onSelectQuickPrompt={(p) => handleSendMessage(p)}
+          onRecallLastPrompt={handleRecallLastPrompt}
+          pinnedContext={pinnedContext}
+          onClearPinnedContext={() => setPinnedContext(null)}
         />
       </main>
     </div>

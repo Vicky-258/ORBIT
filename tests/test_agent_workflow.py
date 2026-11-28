@@ -29,6 +29,11 @@ def test_fallback_mode_without_credentials(monkeypatch):
     """Test 10: Ensures provider cleanly defaults to labeled fallback when credentials are absent."""
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("CF_API_KEY", raising=False)
+    monkeypatch.delenv("CF_API_TOKEN", raising=False)
+    monkeypatch.delenv("CF_ACCOUNT_ID", raising=False)
     monkeypatch.setenv("AADS_AGENT_MODE", "auto")
     
     mgr = LLMProviderManager()
@@ -190,10 +195,11 @@ def test_mocked_llm_structured_output_and_malformed_handling():
 
     prov_mgr = MagicMock()
     prov_mgr.get_chat_model.return_value = mock_model
+    prov_mgr.get_cycle_model.return_value = None
     prov_mgr.is_llm_available.return_value = True
 
     agent = ArchitectureAgent(provider_mgr=prov_mgr)
-    spec, q, a, mode = agent.parse_request("Mock prompt")
+    spec, q, a, mode, _ = agent.parse_request("Mock prompt")
     assert mode == ExecutionMode.LLM
     assert spec is not None
     assert spec.request_rate_rps == 600.0
@@ -202,7 +208,7 @@ def test_mocked_llm_structured_output_and_malformed_handling():
 
     # Test error recovery: if LLM raises exception (rate limit or timeout), gracefully reverts to fallback
     mock_structured.invoke.side_effect = RuntimeError("OpenAI rate limit exceeded (429)")
-    spec_fallback, q_f, a_f, mode_f = agent.parse_request("500 RPS feed with p95 50ms and budget $250")
+    spec_fallback, q_f, a_f, mode_f, _ = agent.parse_request("500 RPS feed with p95 50ms and budget $250")
     assert mode_f == ExecutionMode.FALLBACK
     assert spec_fallback is not None
     assert spec_fallback.request_rate_rps == 500.0

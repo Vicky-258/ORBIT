@@ -146,3 +146,6 @@ ${confirmations.map((item) => `  - [ ] ${item}`).join('\n')}
 
 Please generate clean, idiomatic backend code adhering strictly to these boundaries. Do not invent unneeded infrastructure tiers.`;
 }
+
+export const generateImplementationPrompt = generateAIPrompt;
+

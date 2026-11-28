@@ -11,28 +11,28 @@ export default function AdvancedSettings() {
   };
 
   return (
-    <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50/50">
+    <div className="border border-[var(--border-subtle)] rounded-2xl overflow-hidden bg-[var(--surface-container-mid)] font-sans">
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-4 py-2.5 flex items-center justify-between text-xs text-slate-600 hover:text-slate-900 transition-colors"
+        className="w-full px-4 py-2.5 flex items-center justify-between text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-2">
-          <Sliders className="w-3.5 h-3.5 text-slate-500" />
+          <Sliders className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
           <span className="font-medium">Advanced Simulation Settings</span>
         </div>
         {isOpen ? (
-          <ChevronUp className="w-4 h-4 text-slate-400" />
+          <ChevronUp className="w-4 h-4 text-[var(--text-tertiary)]" />
         ) : (
-          <ChevronDown className="w-4 h-4 text-slate-400" />
+          <ChevronDown className="w-4 h-4 text-[var(--text-tertiary)]" />
         )}
       </button>
 
       {isOpen && (
-        <div className="p-4 pt-1 border-t border-slate-200 bg-white space-y-3.5 text-xs">
+        <div className="p-4 pt-1 border-t border-[var(--border-subtle)] bg-[var(--surface-container-low)] space-y-3.5 text-xs">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] text-slate-600 block mb-1">
+              <label className="text-[11px] text-[var(--text-secondary)] block mb-1">
                 SimPy Duration (seconds)
               </label>
               <input
@@ -41,26 +41,26 @@ export default function AdvancedSettings() {
                 max="30"
                 value={options.simulation_duration_seconds}
                 onChange={(e) => updateOption('simulation_duration_seconds', parseFloat(e.target.value) || 5.0)}
-                className="font-mono text-xs"
+                className="font-mono text-xs w-full bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] rounded-xl p-2 text-[var(--text-primary)]"
               />
             </div>
 
             <div>
-              <label className="text-[11px] text-slate-600 block mb-1">
+              <label className="text-[11px] text-[var(--text-secondary)] block mb-1">
                 Random Seed
               </label>
               <input
                 type="number"
                 value={options.random_seed}
                 onChange={(e) => updateOption('random_seed', parseInt(e.target.value, 10) || 42)}
-                className="font-mono text-xs"
+                className="font-mono text-xs w-full bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] rounded-xl p-2 text-[var(--text-primary)]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] text-slate-600 block mb-1">
+              <label className="text-[11px] text-[var(--text-secondary)] block mb-1">
                 Investigation Rounds Cap
               </label>
               <input
@@ -69,12 +69,12 @@ export default function AdvancedSettings() {
                 max="5"
                 value={options.max_investigation_rounds}
                 onChange={(e) => updateOption('max_investigation_rounds', parseInt(e.target.value, 10) || 3)}
-                className="font-mono text-xs"
+                className="font-mono text-xs w-full bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] rounded-xl p-2 text-[var(--text-primary)]"
               />
             </div>
 
             <div>
-              <label className="text-[11px] text-slate-600 block mb-1">
+              <label className="text-[11px] text-[var(--text-secondary)] block mb-1">
                 Agent Time Budget (sec)
               </label>
               <input
@@ -83,18 +83,18 @@ export default function AdvancedSettings() {
                 max="120"
                 value={options.investigation_budget_seconds}
                 onChange={(e) => updateOption('investigation_budget_seconds', parseFloat(e.target.value) || 60.0)}
-                className="font-mono text-xs"
+                className="font-mono text-xs w-full bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] rounded-xl p-2 text-[var(--text-primary)]"
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-3 pt-1 text-slate-600">
+          <div className="flex items-center gap-3 pt-1 text-[var(--text-secondary)]">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={options.include_async}
                 onChange={(e) => updateOption('include_async', e.target.checked)}
-                className="rounded border-slate-300 text-slate-900 focus:ring-0"
+                className="rounded border-[var(--border-subtle)] accent-[var(--accent-primary)]"
               />
               <span>Include Async Queues</span>
             </label>

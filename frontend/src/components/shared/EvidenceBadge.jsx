@@ -1,9 +1,9 @@
 import React from 'react';
+import Tooltip from './Tooltip';
 
 /**
  * Honest Evidence Provenance Badge
  * Distinguishes: Measured, Simulation-derived, Model-derived, Estimated, Assumed, Not modelled
- * Polished for modern developer SaaS (sentence case, soft pill, glowing dot)
  */
 export default function EvidenceBadge({ provenance, className = '' }) {
   if (!provenance) return null;
@@ -11,42 +11,48 @@ export default function EvidenceBadge({ provenance, className = '' }) {
   const normalized = String(provenance).toUpperCase();
 
   let label = 'Simulated';
-  let badgeStyle = 'bg-blue-50 text-blue-800 border-blue-200';
-  let dotColor = 'bg-blue-600';
+  let tip = 'Computed by running your workload through the SimPy discrete-event queue simulator.';
+  let badgeStyle = 'bg-[var(--accent-highlight)] text-[var(--text-primary)] border-[var(--border-subtle)]';
+  let dotColor = 'bg-[var(--accent-primary)]';
 
   if (normalized.includes('MEASURED') || normalized === 'EMPIRICAL_MEASURED') {
     label = 'Measured';
-    badgeStyle = 'bg-emerald-50 text-emerald-800 border-emerald-200';
-    dotColor = 'bg-emerald-600';
+    tip = 'Directly measured from a real benchmark run on live hardware/containers.';
+    badgeStyle = 'bg-[var(--status-active)]/10 text-[var(--status-active)] border-[var(--status-active)]/25';
+    dotColor = 'bg-[var(--status-active)]';
   } else if (normalized.includes('SIMPY') || normalized.includes('SIMULAT')) {
     label = 'Simulation-derived';
-    badgeStyle = 'bg-blue-50 text-blue-800 border-blue-200';
-    dotColor = 'bg-blue-600';
+    tip = 'Simulated in SimPy using calibrated component latency and queue models — not yet benchmarked on your live servers.';
+    badgeStyle = 'bg-[var(--surface-container-high)] text-[var(--text-secondary)] border-[var(--border-subtle)]';
+    dotColor = 'bg-[var(--status-compute)]';
   } else if (normalized.includes('MODEL') || normalized === 'ESTIMATED') {
     label = 'Model-derived';
-    badgeStyle = 'bg-slate-100 text-slate-700 border-slate-200';
-    dotColor = 'bg-slate-500';
+    tip = 'Estimated from statistical performance curves fitted to benchmark data.';
+    badgeStyle = 'bg-[var(--surface-container-high)] text-[var(--text-secondary)] border-[var(--border-subtle)]';
+    dotColor = 'bg-[var(--text-tertiary)]';
   } else if (normalized.includes('ASSUM')) {
     label = 'Assumption-based';
-    badgeStyle = 'bg-amber-50 text-amber-800 border-amber-200';
-    dotColor = 'bg-amber-600';
+    tip = 'Estimated from standard cloud list pricing and assumed resource sizing.';
+    badgeStyle = 'bg-[var(--status-warning)]/10 text-[var(--status-warning)] border-[var(--status-warning)]/25';
+    dotColor = 'bg-[var(--status-warning)]';
   } else if (normalized.includes('NOT_MODELLED') || normalized.includes('UNAVAILABLE')) {
     label = 'Not modelled';
-    badgeStyle = 'bg-slate-100 text-slate-500 border-slate-200';
-    dotColor = 'bg-slate-400';
+    tip = 'No calibrated model was available for this metric.';
+    badgeStyle = 'bg-[var(--surface-container-high)] text-[var(--text-tertiary)] border-[var(--border-subtle)]';
+    dotColor = 'bg-[var(--text-tertiary)]';
   } else {
     label = provenance;
-    badgeStyle = 'bg-slate-100 text-slate-700 border-slate-200';
-    dotColor = 'bg-slate-400';
   }
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 py-0.5 px-2 rounded-full border text-[10px] font-medium tracking-normal shadow-2xs ${badgeStyle} ${className}`}
-      title={`Epistemic Origin: ${label}`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
-      <span>{label}</span>
-    </span>
+    <Tooltip content={tip} align="end">
+      <span
+        tabIndex={0}
+        className={`inline-flex items-center gap-1.5 py-0.5 px-2 rounded border text-[10px] font-medium font-mono cursor-help ${badgeStyle} ${className}`}
+      >
+        <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+        <span>{label}</span>
+      </span>
+    </Tooltip>
   );
 }

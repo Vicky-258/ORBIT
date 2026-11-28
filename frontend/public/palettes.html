@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ORBIT Architecture Studio — Real Software Component Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* PALETTE 3 DESIGN TOKENS */
+      --canvas: #090a0d;
+      --surface-1: #111317;
+      --surface-2: #16181f;
+      --surface-3: #1c1f28;
+      
+      --border-subtle: #1e222b;
+      --border-strong: #2a2f3d;
+
+      --text-high: #f8fafc;
+      --text-medium: #cbd5e1;
+      --text-muted: #64748b;
+
+      /* ACCENTS (PALETTE 3: BUTTERMILK, ALABASTER, CELADON, LILAC, TERRACOTTA) */
+      --accent-cache: #fef08a;          /* Buttermilk Cream */
+      --accent-storage: #ffffff;        /* Pure Crisp Alabaster */
+      --accent-win: #34d399;            /* Celadon / Emerald Mint */
+      --accent-queue: #c084fc;          /* Lilac */
+      --accent-alert: #f87171;          /* Terracotta Rose */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--canvas);
+      color: var(--text-high);
+      padding: 40px 24px 100px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* TOP APPLICATION HEADER (Linear / GitHub Header) */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .header-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .header-breadcrumb strong {
+      color: var(--text-high);
+      font-weight: 600;
+    }
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-win);
+      background: rgba(52, 211, 153, 0.1);
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-win);
+    }
+
+    /* SECTION 1: ARCHITECTURAL HERO BANNER (NO FLUFF) */
+    .hero-banner {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 24px 28px;
+      margin-bottom: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .hero-title-group h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-high);
+    }
+    .hero-title-group p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      max-width: 680px;
+      line-height: 1.5;
+    }
+    .hero-action-group {
+      display: flex;
+      gap: 10px;
+    }
+    .btn-secondary {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-high);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--text-high);
+      border: 1px solid var(--text-high);
+      color: var(--canvas);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* WORKSPACE TWO-COLUMN GRID */
+    .workspace-layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+    }
+    @media(max-width: 1024px) {
+      .workspace-layout { grid-template-columns: 1fr; }
+    }
+
+    /* SECTION 2: TOPOLOGY PIPELINE SPEC (TECHNICAL DIAGRAM, NOT CARDS) */
+    .spec-block {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .spec-header {
+      padding: 12px 20px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .spec-body {
+      padding: 24px 20px;
+    }
+
+    /* REAL TECHNICAL PIPELINE NODES (LOOKS LIKE DATADOG / PROMETHEUS / AWS CONSOLE) */
+    .pipeline-nodes {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+    .pipeline-node {
+      flex: 1;
+      min-width: 190px;
+      padding: 16px 18px;
+      background: var(--surface-2);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .pipeline-node:last-child {
+      border-right: none;
+    }
+    .node-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .node-type-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .node-latency-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+    .node-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-high);
+    }
+    .node-specs-table {
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .node-spec-row {
+      display: flex;
+      justify-content: space-between;
+    }
+    .node-spec-row span:last-child {
+      color: var(--text-medium);
+    }
+
+    /* ACCENT HOOKS (CLEAN TOP BORDERS, NO CRAZY BACKGROUNDS) */
+    .pipeline-node.cache {
+      border-top: 2px solid var(--accent-cache);
+    }
+    .pipeline-node.cache .node-type-label {
+      color: var(--accent-cache);
+    }
+
+    .pipeline-node.db {
+      border-top: 2px solid var(--accent-storage);
+    }
+    .pipeline-node.db .node-type-label {
+      color: var(--accent-storage);
+    }
+
+    .pipeline-node.ingress {
+      border-top: 2px solid var(--text-muted);
+    }
+    .pipeline-node.ingress .node-type-label {
+      color: var(--text-muted);
+    }
+
+    /* SECTION 3: KEY PERFORMANCE SLAS (STRUCTURED DATA TILES) */
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .metric-cell {
+      padding: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+    }
+    .metric-cell.highlight {
+      border-left: 3px solid var(--accent-win);
+    }
+    .metric-cell-label {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .metric-cell-val {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      margin-top: 4px;
+      letter-spacing: -0.02em;
+    }
+    .metric-cell.highlight .metric-cell-val {
+      color: var(--accent-win);
+    }
+    .metric-cell-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* RIGHT COLUMN: TECHNICAL TRADEOFF AUDIT (TABLE / ACCORDION) */
+    .audit-section {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .audit-row {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .audit-row:last-child {
+      border-bottom: none;
+    }
+    .audit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .audit-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-high);
+    }
+    .audit-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .audit-tag.verified {
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--accent-win);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+    .audit-tag.alert {
+      background: rgba(248, 113, 113, 0.12);
+      color: var(--accent-alert);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+    }
+    .audit-desc {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-medium);
+    }
+
+    /* COMPARISON DATA TABLE */
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+    .comp-table th {
+      text-align: left;
+      padding: 8px 12px;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface-2);
+    }
+    .comp-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-medium);
+    }
+    .comp-table tr:last-child td {
+      border-bottom: none;
+    }
+    .comp-table td strong {
+      color: var(--text-high);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- 1. AUTHENTIC APPLICATION HEADER -->
+  <header class="app-header">
+    <div class="header-breadcrumb">
+      <span>Architectures</span>
+      <span>/</span>
+      <strong>Photo-Sharing Workload (200k DAU)</strong>
+    </div>
+    <div class="header-meta">
+      <div class="status-indicator">
+        <span class="status-dot"></span>
+        <span>SimPy Simulation Validated</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. HIGH-DENSITY HERO / EXECUTIVE BRIEF (NO AI FLUFF) -->
+  <section class="hero-banner">
+    <div class="hero-title-group">
+      <h1>Recommended Architecture: Redis Memory Cache + Primary Postgres</h1>
+      <p>Optimized for read-heavy feed distribution (9:1 read/write ratio). SimPy simulation confirms 42.8ms p95 latency under peak 12,400 RPS with zero replication lag.</p>
+    </div>
+    <div class="hero-action-group">
+      <button class="btn-secondary">Export Terraform</button>
+      <button class="btn-primary">Deploy Blueprint</button>
+    </div>
+  </section>
+
+  <!-- 3. MAIN WORKSPACE: TWO-COLUMN PRODUCTION CONSOLE -->
+  <div class="workspace-layout">
+
+    <!-- LEFT COLUMN: TOPOLOGY SPEC & LIVE METRICS -->
+    <div>
+      <div class="spec-block">
+        <div class="spec-header">
+          <span>Topology Data Path</span>
+          <span>P95 SLA Target: &lt; 200ms</span>
+        </div>
+        <div class="spec-body">
+          
+          <!-- PRODUCTION PIPELINE (DATADOG / AWS STYLE) -->
+          <div class="pipeline-nodes">
+            
+            <!-- NODE 1: INGRESS -->
+            <div class="pipeline-node ingress">
+              <div>
+                <div class="node-header">
+                  <span class="node-type-label">Ingress Layer</span>
+                  <span class="node-latency-pill">4ms</span>
+                </div>
+                <div class="node-name">Cloudflare CDN</div>
+              </div>
+              <div class="node-specs-table">
+                <div class="node-spec_row"><span>Protocol</span><span>HTTP/3 (QUIC)</span></div>
+                <div class="node-spec-row"><span>DDoS Policy</span><span>Anycast L7</span></div>
+                <div class="node-spec-row"><span>SSL Term</span><span>Edge Handshake</span></div>
+              </div>
+            </div>
+
+            <!-- NODE 2: CACHE (ACCENT: BUTTERMILK) -->
+            <div class="pipeline-node cache">
+              <div>
+                <div class="node-header">
+                  <span class="node-type-label">Memory Tier</span>
+                  <span class="node-latency-pill">1.2ms</span>
+                </div>
+                <div class="node-name">Redis Cluster</div>
+              </div>
+              <div class="node-specs-table">
+                <div class="node-spec-row"><span>Hit Ratio</span><span>89.4% Validated</span></div>
+                <div class="node-spec-row"><span>Eviction</span><span>Volatile-LRU</span></div>
+                <div class="node-spec-row"><span>Topology</span><span>3 Shards + Replica</span></div>
+              </div>
+            </div>
+
+            <!-- NODE 3: STORAGE (ACCENT: ALABASTER) -->
+            <div class="pipeline-node db">
+              <div>
+                <div class="node-header">
+                  <span class="node-type-label">Storage Tier</span>
+                  <span class="node-latency-pill">12.8ms</span>
+                </div>
+                <div class="node-name">Postgres + S3</div>
+              </div>
+              <div class="node-specs-table">
+                <div class="node-spec-row"><span>Write RPS</span><span>1,200 sustained</span></div>
+                <div class="node-spec-row"><span>Isolation</span><span>Read Committed</span></div>
+                <div class="node-spec-row"><span>Blob Storage</span><span>S3 Bucket Media</span></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- STRUCTURED SLAS STRIP -->
+          <div class="metric-strip">
+            <div class="metric-cell highlight">
+              <div class="metric-cell-label">p95 Latency SLA</div>
+              <div class="metric-cell-val">42.8ms</div>
+              <div class="metric-cell-sub">Target &lt; 200ms (78.6% margin)</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-cell-label">Sustained Throughput</div>
+              <div class="metric-cell-val">12,400</div>
+              <div class="metric-cell-sub">RPS load ceiling validated</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-cell-label">Infrastructure Cost</div>
+              <div class="metric-cell-val">$380<span style="font-size: 13px; color: var(--text-muted);">/mo</span></div>
+              <div class="metric-cell-sub">at 200k DAU baseline</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- COMPARISON EVIDENCE TABLE (REAL DATA STRUCTURE, NOT FAKE CARDS) -->
+      <div class="spec-block">
+        <div class="spec-header">
+          <span>Alternative Archetype Benchmark</span>
+          <span>Simulation Runs: 405 Tests</span>
+        </div>
+        <div style="padding: 12px 20px 20px;">
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th>Candidate Architecture</th>
+                <th>Peak p95 Latency</th>
+                <th>Write Throughput</th>
+                <th>Operational Complexity</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Redis + Primary Postgres (Winner)</strong></td>
+                <td style="color: var(--accent-win);">42.8ms</td>
+                <td>1,240 write/s</td>
+                <td>Low (Standard ACID)</td>
+                <td><span style="color: var(--accent-win);">Selected</span></td>
+              </tr>
+              <tr>
+                <td>Direct Postgres (No Cache)</td>
+                <td style="color: var(--accent-alert);">214.6ms</td>
+                <td>680 write/s</td>
+                <td>Minimal</td>
+                <td><span style="color: var(--text-muted);">Breaches SLA</span></td>
+              </tr>
+              <tr>
+                <td>Kafka Event Sourcing + Cassandra</td>
+                <td>38.2ms</td>
+                <td>14,000 write/s</td>
+                <td>Very High (Eventual Consistency)</td>
+                <td><span style="color: var(--text-muted);">Premature Complexity</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: OPERATIONAL REASONING & BOUNDARIES -->
+    <div>
+      <div class="audit-section">
+        
+        <div class="spec-header" style="background: var(--surface-2); border-bottom: 1px solid var(--border-subtle); padding: 12px 20px;">
+          <span>Workload Suitability Audit</span>
+        </div>
+
+        <div class="audit-row">
+          <div class="audit-header">
+            <span class="audit-title">Why Redis + Postgres Fits</span>
+            <span class="audit-tag verified">Verified</span>
+          </div>
+          <div class="audit-desc">
+            The 9:1 read skew means 89.4% of queries never hit disk. Single-node Postgres with standard indexing easily supports the remaining 1,200 write RPS without requiring distributed sharding or complex Paxos consensus.
+          </div>
+        </div>
+
+        <div class="audit-row">
+          <div class="audit-header">
+            <span class="audit-title">Operational Boundary Trigger</span>
+            <span class="audit-tag alert">Reconsider @ 500k DAU</span>
+          </div>
+          <div class="audit-desc">
+            If user feed follower fan-outs cause write IOPS to exceed 4,500/sec, timeline materialization should decouple into an asynchronous Kafka worker pipeline.
+          </div>
+        </div>
+
+        <div class="audit-row">
+          <div class="audit-header">
+            <span class="audit-title">Cost Trade-off Analysis</span>
+            <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">$380 vs $1,420/mo</span>
+          </div>
+          <div class="audit-desc">
+            Choosing Postgres + Redis over a distributed NoSQL cluster reduces monthly operational spend by 73% while keeping latency well under the 200ms contract.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>
