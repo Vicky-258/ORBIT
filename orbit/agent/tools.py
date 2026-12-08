@@ -251,15 +251,22 @@ def simulate_architecture(
 def evaluate_candidates(
     workload_data: Dict[str, Any],
     simulation_results_data: List[Dict[str, Any]],
+    candidates_data: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Applies SLA feasibility filtering, Pareto dominance, and preference scoring."""
     try:
         workload = WorkloadSpec(**workload_data)
         sim_results = [SimulationResult.model_validate(d) for d in simulation_results_data]
+        architectures = (
+            [ArchitectureGraph.model_validate(c) for c in candidates_data]
+            if candidates_data
+            else None
+        )
 
         rec = ArchitectureRecommender.evaluate_and_recommend(
             workload=workload,
             sim_results=sim_results,
+            architectures=architectures,
         )
         return {
             "success": True,

@@ -41,6 +41,11 @@ export default function ArchitectureComparisonTable({
                             Alternative
                           </span>
                         )}
+                        {!cand.is_pareto_dominated && cand.feasible !== false && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-mono uppercase tracking-wider bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border border-[var(--accent-primary)]/20">
+                            Pareto Optimal
+                          </span>
+                        )}
                       </div>
                       <div className="font-bold text-sm text-[var(--text-primary)] tracking-tight">
                         {cand.name}
@@ -73,9 +78,16 @@ export default function ArchitectureComparisonTable({
                       isWinner ? 'bg-[var(--status-active)]/5 border-x border-[var(--status-active)]/20' : ''
                     }`}
                   >
-                    <span className={`text-sm font-mono font-semibold tabular-nums whitespace-nowrap ${isSlaMet ? 'text-[var(--status-active)]' : 'text-[var(--status-danger)]'}`}>
-                      {p95 != null ? `${p95} ms` : '—'}
-                    </span>
+                    <div className="space-y-0.5">
+                      <span className={`text-sm font-mono font-semibold tabular-nums whitespace-nowrap ${isSlaMet ? 'text-[var(--status-active)]' : 'text-[var(--status-danger)]'}`}>
+                        {p95 != null ? `${p95} ms` : '—'}
+                      </span>
+                      {cand.completion_p95_latency_ms != null && (
+                        <div className="text-[10px] font-mono text-[var(--text-tertiary)]">
+                          Ack {cand.ack_p95_latency_ms ?? p95}ms · Worker {cand.completion_p95_latency_ms}ms
+                        </div>
+                      )}
+                    </div>
                   </td>
                 );
               })}
@@ -190,7 +202,39 @@ export default function ArchitectureComparisonTable({
               })}
             </tr>
 
-            {/* Row 6: Primary trade-off */}
+            {/* Row 6: Target-Anchored V2 Utilities */}
+            <tr className="hover:bg-[var(--surface-container-high)]/20 transition-colors">
+              <td className="py-3 px-4 font-medium">
+                <div className="font-semibold text-[var(--text-primary)]">Evaluation V2 Utilities</div>
+                <div className="text-[10px] text-[var(--text-tertiary)] font-mono mt-0.5">Target-anchored [0–1] margins</div>
+              </td>
+              {candidates.map((cand) => {
+                const isWinner = cand.id === winnerId;
+                return (
+                  <td
+                    key={cand.id}
+                    className={`py-3 px-4 font-mono text-[11px] ${
+                      isWinner ? 'bg-[var(--status-active)]/5 border-x border-[var(--status-active)]/20' : ''
+                    }`}
+                  >
+                    {cand.overall_score != null ? (
+                      <div className="space-y-1">
+                        <div className="font-bold text-[var(--text-primary)]">
+                          Rank {cand.overall_score.toFixed(3)}
+                        </div>
+                        <div className="text-[10px] text-[var(--text-tertiary)] leading-snug">
+                          Cost {cand.cost_score?.toFixed(2) ?? '—'} · Lat {cand.latency_score?.toFixed(2) ?? '—'} · Headroom {cand.headroom_score?.toFixed(2) ?? '—'} · Simp {cand.complexity_score?.toFixed(2) ?? '—'}
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="text-[var(--text-tertiary)]">—</span>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+
+            {/* Row 7: Primary trade-off */}
             <tr className="hover:bg-[var(--surface-container-high)]/20 transition-colors">
               <td className="py-3 px-4 font-medium">
                 <div className="font-semibold text-[var(--text-primary)]">Primary Trade-Off</div>

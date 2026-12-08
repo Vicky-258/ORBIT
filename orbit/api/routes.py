@@ -596,6 +596,7 @@ def stress_test_simulation(req: StressTestRequest) -> Dict[str, Any]:
     stressed_rec = ArchitectureRecommender.evaluate_and_recommend(
         workload=stressed_workload,
         sim_results=stressed_results,
+        architectures=simulatable,
     )
 
     # 2. Multi-step curve if requested (e.g. 0.5x to 3.0x in 6 steps)

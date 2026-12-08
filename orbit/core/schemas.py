@@ -49,6 +49,15 @@ class WorkloadSpec(BaseModel):
     
     # Confidence and preferences
     required_confidence_pct: float = Field(default=90.0, ge=50.0, le=99.9, description="Confidence requirement")
+    optimization_profile: str = Field(
+        default="BALANCED",
+        description="Optimization profile: COST_OPTIMIZED | PERFORMANCE_OPTIMIZED | RELIABILITY_OPTIMIZED | BALANCED | CUSTOM",
+    )
+    async_completion_sla_ms: Optional[float] = Field(
+        default=None,
+        gt=0.0,
+        description="Optional separate SLA ceiling for asynchronous background completion in ms",
+    )
     hard_constraints: List[str] = Field(
         default_factory=lambda: ["p95_latency", "min_throughput", "max_budget"],
         description="List of mandatory constraints"
@@ -188,6 +197,8 @@ class SimulationResult(BaseModel):
     simulation_duration_seconds: float
     random_seed: int
     latency_uncertainty_p95_ms: Tuple[float, float] = Field(default=(0.0, 0.0), description="Heuristic uncertainty bounds around p95 latency. Engineering proxy, not a validated statistical confidence interval.")
+    ack_p95_latency_ms: Optional[float] = Field(default=None, description="Asynchronous API acknowledgment p95 latency in ms")
+    completion_p95_latency_ms: Optional[float] = Field(default=None, description="End-to-end asynchronous worker completion p95 latency in ms")
     warnings: List[str] = Field(default_factory=list)
     workload_metrics: Dict[str, Any] = Field(default_factory=dict, description="Per-workload simulation statistics and SLA compliance")
 
@@ -219,6 +230,19 @@ class CandidateEvaluation(BaseModel):
     overall_score: float
     is_pareto_dominated: bool = False
     dominated_by: Optional[str] = None
+    # Evaluation Engine V2 additive fields
+    headroom_score: float = 1.0
+    reliability_score: Optional[float] = None
+    structural_complexity_score: Optional[float] = None
+    operational_complexity_score: Optional[float] = None
+    failure_complexity_score: Optional[float] = None
+    dimension_utilities: Dict[str, Optional[float]] = Field(default_factory=dict)
+    excluded_dimensions: List[str] = Field(default_factory=list)
+    active_weights: Dict[str, float] = Field(default_factory=dict)
+    max_component_utilization_pct: float = 0.0
+    bottleneck_component: Optional[str] = None
+    latency_semantics: Dict[str, Any] = Field(default_factory=dict)
+    v2_explanation: Dict[str, Any] = Field(default_factory=dict)
 
 
 class RecommendationResult(BaseModel):
@@ -304,6 +328,15 @@ class ArchitectureComparisonRecord(BaseModel):
     model_provenance: str
     uncertainty_bounds_p95_ms: Tuple[float, float]
     limitations: List[str] = Field(default_factory=list)
+    overall_score: Optional[float] = None
+    cost_score: Optional[float] = None
+    latency_score: Optional[float] = None
+    headroom_score: Optional[float] = None
+    complexity_score: Optional[float] = None
+    is_pareto_dominated: bool = False
+    ack_p95_latency_ms: Optional[float] = None
+    completion_p95_latency_ms: Optional[float] = None
+    v2_explanation: Optional[Dict[str, Any]] = None
 
 
 class RejectedAlternative(BaseModel):

@@ -132,8 +132,16 @@ class ContextIntentAgent:
                     "name": cname,
                     "topology": c.get("topology"),
                     "p95_ms": p95_val,
+                    "ack_p95_ms": c.get("ack_p95_latency_ms"),
+                    "completion_p95_ms": c.get("completion_p95_latency_ms"),
                     "throughput_rps": tp_val,
                     "cost_usd": cost_val,
+                    "overall_score": c.get("overall_score"),
+                    "cost_score": c.get("cost_score"),
+                    "latency_score": c.get("latency_score"),
+                    "headroom_score": c.get("headroom_score"),
+                    "complexity_score": c.get("complexity_score"),
+                    "is_pareto_dominated": c.get("is_pareto_dominated"),
                     "rejection_reason": c.get("rejection_reason") or c.get("reason"),
                 }
             )

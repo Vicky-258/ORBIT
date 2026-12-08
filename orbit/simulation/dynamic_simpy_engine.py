@@ -73,6 +73,7 @@ class DynamicSimPyEngine:
             (e.source_id, e.target_id): e for e in topology.connections
         }
 
+        async_completion_latencies_ms: List[float] = []
         for edge in topology.connections:
             if edge.protocol == "async_event":
                 q_key = f"{edge.source_id}->{edge.target_id}"
@@ -97,6 +98,7 @@ class DynamicSimPyEngine:
                                 service_demands=service_demands,
                                 collector=collector,
                                 rng=rng,
+                                async_completion_latencies_ms=async_completion_latencies_ms,
                             )
                         )
 
@@ -144,6 +146,14 @@ class DynamicSimPyEngine:
         # Bottleneck detection
         bottleneck = self._identify_bottleneck(summary.get("component_utilizations", {}), topology)
 
+        ack_p95: Optional[float] = None
+        comp_p95: Optional[float] = None
+        if async_completion_latencies_ms:
+            ack_p95 = summary["p95_latency_ms"]
+            sorted_comp = sorted(async_completion_latencies_ms)
+            idx95 = min(len(sorted_comp) - 1, int(0.95 * (len(sorted_comp) - 1)))
+            comp_p95 = round(sorted_comp[idx95], 2)
+
         return SimulationResult(
             architecture_id=topology.topology_id,
             architecture_name=topology.name,
@@ -166,6 +176,8 @@ class DynamicSimPyEngine:
             simulation_duration_seconds=duration_seconds,
             random_seed=random_seed,
             latency_uncertainty_p95_ms=summary["latency_uncertainty_p95_ms"],
+            ack_p95_latency_ms=ack_p95,
+            completion_p95_latency_ms=comp_p95,
             warnings=summary["warnings"],
             workload_metrics=summary.get("workload_metrics", {}),
         )
@@ -487,7 +499,7 @@ class DynamicSimPyEngine:
                         eq_lat_s = service_demands.get(prev_node_id, {}).get("enqueue_ms", 0.45) / 1000.0
                         yield env.timeout(eq_lat_s)
                         collector.record_busy_time(prev_node_id, eq_lat_s)
-                        yield q_store.put({"req_id": req_id, "timestamp": env.now, "remaining_path": path[path_idx:]})
+                        yield q_store.put({"req_id": req_id, "timestamp": env.now, "arrival_s": arrival_s, "remaining_path": path[path_idx:]})
 
                     # Write client receives immediate response
                     break
@@ -582,6 +594,7 @@ class DynamicSimPyEngine:
         service_demands: Dict[str, Dict[str, float]],
         collector: SimulationMetricsCollector,
         rng: random.Random,
+        async_completion_latencies_ms: Optional[List[float]] = None,
     ):
         """Background async consumer draining message queue to persistent storage."""
         while True:
@@ -605,6 +618,8 @@ class DynamicSimPyEngine:
                     else:
                         yield env.timeout(w_s)
                     collector.record_busy_time(n_id, w_s)
+            if async_completion_latencies_ms is not None and "arrival_s" in item:
+                async_completion_latencies_ms.append((env.now - item["arrival_s"]) * 1000.0)
 
     def _calculate_topology_cost(self, topology: TopologyGraph) -> float:
         """Computes aggregate monthly infrastructure cost from node sizing."""

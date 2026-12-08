@@ -5,6 +5,7 @@ explicit assumptions, and documented uncertainties.
 """
 from typing import List, Dict, Any, Optional
 from orbit.core.schemas import (
+    ArchitectureGraph,
     WorkloadSpec,
     SimulationResult,
     RecommendationResult,
@@ -23,9 +24,16 @@ class ArchitectureRecommender:
         cls,
         workload: WorkloadSpec,
         sim_results: List[SimulationResult],
+        architectures: Optional[Dict[str, ArchitectureGraph] | List[ArchitectureGraph]] = None,
     ) -> RecommendationResult:
         if not sim_results:
             raise ValueError("No simulation results provided for recommendation.")
+
+        arch_map: Optional[Dict[str, ArchitectureGraph]] = None
+        if isinstance(architectures, dict):
+            arch_map = architectures
+        elif isinstance(architectures, list):
+            arch_map = {a.id: a for a in architectures}
 
         # 1. Stage 1: Feasibility Filtering for all candidates
         feasibility_map = {}
@@ -35,11 +43,12 @@ class ArchitectureRecommender:
             f_status, checks = FeasibilityFilter.evaluate_candidate(workload, res)
             feasibility_map[res.architecture_id] = (f_status, checks)
 
-        # 2. Stage 2: Trade-off Comparison and Scoring
+        # 2. Stage 2: Trade-off Comparison and Scoring (Evaluation Engine V2)
         evaluations = TradeoffAnalyzer.analyze_candidates(
             workload=workload,
             sim_results=sim_results,
             feasibility_map=feasibility_map,
+            architectures=arch_map,
         )
 
         # 3. Select Winner

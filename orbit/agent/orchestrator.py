@@ -364,6 +364,7 @@ class ORBITOrchestrator:
         eval_res = evaluate_candidates.invoke({
             "workload_data": workload.model_dump(),
             "simulation_results_data": [s.model_dump() for s in sim_results],
+            "candidates_data": [c.model_dump() for c in (state.get("candidates") or [])],
         })
 
         if eval_res.get("success", False):

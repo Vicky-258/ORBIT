@@ -99,6 +99,7 @@ class SimPyEngine:
 
         queue_store = None
         worker_resource = None
+        async_completion_latencies_ms: List[float] = []
         if architecture.queue_present:
             queue_store = simpy.Store(env, capacity=1000)
             w_conf = architecture.components.get("worker")
@@ -118,6 +119,7 @@ class SimPyEngine:
                         pg_base_write_ms=pg_base_write_ms,
                         collector=collector,
                         rng=rng,
+                        async_completion_latencies_ms=async_completion_latencies_ms,
                     )
                 )
 
@@ -159,6 +161,14 @@ class SimPyEngine:
         summary = collector.compute_summary()
         summary["warnings"] = list(set(warnings))
 
+        ack_p95: Optional[float] = None
+        comp_p95: Optional[float] = None
+        if async_completion_latencies_ms:
+            ack_p95 = summary["p95_latency_ms"]
+            sorted_comp = sorted(async_completion_latencies_ms)
+            idx95 = min(len(sorted_comp) - 1, int(0.95 * (len(sorted_comp) - 1)))
+            comp_p95 = round(sorted_comp[idx95], 2)
+
         return SimulationResult(
             architecture_id=architecture.id,
             architecture_name=architecture.name,
@@ -181,6 +191,8 @@ class SimPyEngine:
             simulation_duration_seconds=duration_seconds,
             random_seed=random_seed,
             latency_uncertainty_p95_ms=summary["latency_uncertainty_p95_ms"],
+            ack_p95_latency_ms=ack_p95,
+            completion_p95_latency_ms=comp_p95,
             warnings=summary["warnings"],
         )
 
@@ -299,7 +311,7 @@ class SimPyEngine:
                     enqueue_s = rng.uniform(0.0004, 0.0008)
                     yield env.timeout(enqueue_s)
                     collector.record_busy_time("api", enqueue_s)
-                    yield queue_store.put({"req_id": req_id, "enqueued_at": env.now})
+                    yield queue_store.put({"req_id": req_id, "enqueued_at": env.now, "arrival_s": arrival_s})
 
         completion_s = env.now
         latency_ms = (completion_s - arrival_s) * 1000.0
@@ -332,6 +344,7 @@ class SimPyEngine:
         pg_base_write_ms: float,
         collector: SimulationMetricsCollector,
         rng: random.Random,
+        async_completion_latencies_ms: Optional[List[float]] = None,
     ):
         """Background worker process continuously draining asynchronous write jobs."""
         while True:
@@ -346,6 +359,8 @@ class SimPyEngine:
                     yield env.timeout(service_s)
                     collector.record_busy_time("worker", service_s)
                     collector.record_busy_time("db", service_s)
+            if async_completion_latencies_ms is not None and "arrival_s" in item:
+                async_completion_latencies_ms.append((env.now - item["arrival_s"]) * 1000.0)
 
     def simulate_topology(
         self,

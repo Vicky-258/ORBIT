@@ -178,6 +178,7 @@ def build_demo_workflow_response(state: Dict[str, Any]) -> DemoWorkflowResponse:
             ev_status = "INTERPOLATED"
 
         feas_status, feas_checks = FeasibilityFilter.evaluate_candidate(workload, sim) if workload else (FeasibilityStatus.FEASIBLE, [])
+        cand_eval = next((e for e in (rec.evaluations if rec else []) if e.architecture_id == cand.id), None)
 
         # Format topology description
         if cand.queue_present:
@@ -214,6 +215,15 @@ def build_demo_workflow_response(state: Dict[str, Any]) -> DemoWorkflowResponse:
                 model_provenance="Calibrated empirical PostgreSQL baseline + SimPy discrete-event simulation",
                 uncertainty_bounds_p95_ms=sim.latency_uncertainty_p95_ms,
                 limitations=sim.warnings,
+                overall_score=cand_eval.overall_score if cand_eval else None,
+                cost_score=cand_eval.cost_score if cand_eval else None,
+                latency_score=cand_eval.latency_score if cand_eval else None,
+                headroom_score=cand_eval.headroom_score if cand_eval else None,
+                complexity_score=cand_eval.complexity_score if cand_eval else None,
+                is_pareto_dominated=cand_eval.is_pareto_dominated if cand_eval else False,
+                ack_p95_latency_ms=sim.ack_p95_latency_ms,
+                completion_p95_latency_ms=sim.completion_p95_latency_ms,
+                v2_explanation=cand_eval.v2_explanation if cand_eval else None,
             )
         )
 
@@ -226,6 +236,7 @@ def build_demo_workflow_response(state: Dict[str, Any]) -> DemoWorkflowResponse:
 
     rejected_alternatives: List[RejectedAlternative] = []
     if rec and candidates:
+        winner_eval = next((e for e in rec.evaluations if e.architecture_id == winner_id), None)
         for cand in candidates:
             if cand.id == winner_id:
                 continue
@@ -240,7 +251,17 @@ def build_demo_workflow_response(state: Dict[str, Any]) -> DemoWorkflowResponse:
                 if cand_eval and cand_eval.is_pareto_dominated:
                     reasons.append(f"Pareto-dominated by {cand_eval.dominated_by or winner_name}")
             if not reasons:
-                reasons.append(f"Lower multi-objective score compared to {winner_name}.")
+                if cand_eval:
+                    score_str = f"heuristic rank {cand_eval.overall_score:.3f}"
+                    if winner_eval:
+                        score_str += f" vs {winner_eval.overall_score:.3f}"
+                    reasons.append(
+                        f"Feasible alternative ({score_str}; cost utility {cand_eval.cost_score:.2f}, "
+                        f"latency utility {cand_eval.latency_score:.2f}, headroom {cand_eval.headroom_score:.2f}) "
+                        f"ranked below {winner_name} under active optimization priorities."
+                    )
+                else:
+                    reasons.append(f"Feasible alternative ranked below {winner_name} under active optimization priorities.")
 
             trade_off_vs_winner = (
                 f"{cand.name} exhibits higher latency or infrastructure overhead under the evaluated {workload.request_rate_rps if workload else 500} RPS load profile."

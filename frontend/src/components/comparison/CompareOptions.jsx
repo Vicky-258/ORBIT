@@ -58,6 +58,36 @@ export default function CompareOptions() {
 
   // Technical Evidence sub-sections / deep-dive state
   const [evidenceTab, setEvidenceTab] = useState('table'); // 'table' | 'deepdive' | 'behavior' | 'sla' | 'assumptions'
+  const [optProfile, setOptProfile] = useState('BALANCED');
+
+  const PROFILE_WEIGHTS = {
+    BALANCED: { cost: 0.25, latency: 0.30, headroom: 0.25, simplicity: 0.20, label: 'Balanced' },
+    PERFORMANCE_OPTIMIZED: { cost: 0.08, latency: 0.62, headroom: 0.22, simplicity: 0.08, label: 'Performance' },
+    COST_OPTIMIZED: { cost: 0.50, latency: 0.20, headroom: 0.15, simplicity: 0.15, label: 'Cost' },
+    RELIABILITY_OPTIMIZED: { cost: 0.12, latency: 0.23, headroom: 0.50, simplicity: 0.15, label: 'Reliability' },
+  };
+
+  const handleProfileChange = (nextProfile) => {
+    setOptProfile(nextProfile);
+    const w = PROFILE_WEIGHTS[nextProfile];
+    if (!w || candidates.length === 0) return;
+    const feasible = candidates.filter((c) => c.feasible !== false);
+    const pool = feasible.length > 0 ? feasible : candidates;
+    const scored = pool
+      .filter((c) => c.cost_score != null && c.latency_score != null)
+      .map((c) => ({
+        id: c.id,
+        score:
+          w.cost * (c.cost_score ?? 0) +
+          w.latency * (c.latency_score ?? 0) +
+          w.headroom * (c.headroom_score ?? 0.5) +
+          w.simplicity * (c.complexity_score ?? 0.5),
+      }))
+      .sort((a, b) => b.score - a.score);
+    if (scored.length > 0 && selectArchitecture) {
+      selectArchitecture(scored[0].id);
+    }
+  };
 
   // Short label for candidate tab switcher
   const getCandidateTabLabel = (cand) => {
@@ -756,7 +786,31 @@ export default function CompareOptions() {
 
         {/* Tab 1: Full Metrics Comparison Table */}
         {evidenceTab === 'table' && (
-          <div className="p-6">
+          <div className="p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-tertiary)]">
+                Optimization Priority Profile
+              </span>
+              <div className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-base)] p-0.5">
+                {Object.entries(PROFILE_WEIGHTS).map(([key, cfg]) => {
+                  const active = optProfile === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => handleProfileChange(key)}
+                      className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--surface-container-high)] text-[var(--text-primary)] shadow-xs'
+                          : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {cfg.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <ArchitectureComparisonTable
               candidates={candidates}
               winnerId={winnerId}

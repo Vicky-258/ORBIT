@@ -220,7 +220,7 @@ class ConsultantToolSuite:
             engine.simulate_architecture(c, workload, duration_seconds=3.0, random_seed=42)
             for c in candidates
         ]
-        rec = ArchitectureRecommender.evaluate_and_recommend(workload, sim_results)
+        rec = ArchitectureRecommender.evaluate_and_recommend(workload, sim_results, architectures=candidates)
 
         summaries = []
         for cand, sim in zip(candidates, sim_results):
@@ -229,6 +229,8 @@ class ConsultantToolSuite:
                     "id": cand.id,
                     "name": cand.name,
                     "p95_latency_ms": round(sim.p95_latency_ms, 2),
+                    "ack_p95_latency_ms": sim.ack_p95_latency_ms,
+                    "completion_p95_latency_ms": sim.completion_p95_latency_ms,
                     "achieved_rps": round(sim.throughput_achieved_rps, 1),
                     "monthly_cost_usd": round(cand.total_monthly_cost_usd, 2),
                     "is_sla_met": sim.p95_latency_ms <= workload.p95_latency_target_ms,
