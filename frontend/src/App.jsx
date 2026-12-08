@@ -1,8 +1,10 @@
-import React, { useEffect, Suspense, lazy } from 'react';
+import React, { useEffect, useState, Suspense, lazy } from 'react';
 import { useApp } from './context/AppContext';
+import { getAuthConfig, authMe, authLogout, setAuthToken } from './api/client';
 
 import AppHeader from './components/layout/AppHeader';
 import ChatInterface from './components/chat/ChatInterface';
+import AuthScreen from './components/auth/AuthScreen';
 import LoadingState from './components/shared/LoadingState';
 import ErrorState from './components/shared/ErrorState';
 import EmptyState from './components/shared/EmptyState';
@@ -35,6 +37,42 @@ export default function App() {
     hasGeneratedResult,
     audienceMode,
   } = useApp();
+
+  const [authChecked, setAuthChecked] = useState(false);
+  const [requireAuth, setRequireAuth] = useState(false);
+  const [authUser, setAuthUser] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getAuthConfig(), authMe()])
+      .then(([cfg, user]) => {
+        if (!active) return;
+        setRequireAuth(Boolean(cfg?.require_auth));
+        if (!user) setAuthToken('');
+        setAuthUser(user || null);
+      })
+      .catch(() => {
+        if (active) setRequireAuth(false);
+      })
+      .finally(() => {
+        if (active) setAuthChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    await authLogout();
+    try {
+      localStorage.removeItem('orbit_conversations_v1');
+      localStorage.removeItem('orbit_active_conv_v1');
+    } catch {
+      // ignore
+    }
+    setAuthUser(null);
+    window.location.reload();
+  };
 
   // Keyboard shortcut: Esc closes Tuning Studio back to workspace
   useEffect(() => {
@@ -70,11 +108,30 @@ export default function App() {
     },
   ];
 
+  // Optional auth gate for public POC deployments (ORBIT_REQUIRE_AUTH=true)
+  if (!authChecked) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-[var(--surface-base)]">
+        <LoadingState message="Loading ORBIT workspace..." />
+      </div>
+    );
+  }
+  if (requireAuth && !authUser) {
+    return (
+      <AuthScreen
+        onAuthenticated={(user) => {
+          setAuthUser(user);
+          window.location.reload();
+        }}
+      />
+    );
+  }
+
   // Optional Manual Tuning Studio
   if (viewMode === 'prompt') {
     return (
       <div className="h-screen w-screen flex flex-col bg-[var(--surface-base)] text-[var(--text-primary)] overflow-hidden font-sans">
-        <AppHeader />
+        <AppHeader authUser={authUser} onLogout={handleLogout} />
         <div className="flex-1 min-h-0 overflow-hidden">
           <Suspense fallback={<LoadingState message="Loading Tuning Studio..." />}>
             <PromptStudio />
@@ -97,7 +154,7 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[var(--surface-base)] text-[var(--text-primary)] overflow-hidden font-sans">
-      <AppHeader />
+      <AppHeader authUser={authUser} onLogout={handleLogout} />
 
       {/* Unified Split-Pane SaaS Workbench */}
       <div className="flex-1 flex min-h-0 overflow-hidden">

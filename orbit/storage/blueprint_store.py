@@ -2,9 +2,13 @@
 SQLite-backed persistence for ORBIT shared blueprints and conversation sessions.
 Zero-setup local persistence using Python's built-in sqlite3 module.
 """
+import hashlib
+import hmac
 import json
 import os
+import secrets
 import sqlite3
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -48,7 +52,33 @@ class BlueprintStore:
                     conversation_id TEXT PRIMARY KEY,
                     title TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
+                    updated_at TEXT NOT NULL,
+                    user_id TEXT NOT NULL DEFAULT ''
+                );
+                """
+            )
+            sess_cols = {r["name"] for r in conn.execute("PRAGMA table_info(chat_sessions)").fetchall()}
+            if "user_id" not in sess_cols:
+                conn.execute("ALTER TABLE chat_sessions ADD COLUMN user_id TEXT NOT NULL DEFAULT ''")
+
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id TEXT PRIMARY KEY,
+                    email TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS auth_tokens (
+                    token TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    email TEXT NOT NULL,
+                    expires_at REAL NOT NULL,
+                    created_at TEXT NOT NULL
                 );
                 """
             )
@@ -162,23 +192,119 @@ class BlueprintStore:
         ]
 
     # ------------------------------------------------------------------
+    # Users & Auth Tokens
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _hash_password(password: str, salt: Optional[str] = None) -> str:
+        s = salt or secrets.token_hex(16)
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 120_000)
+        return f"{s}${dk.hex()}"
+
+    @classmethod
+    def _verify_password(cls, password: str, stored_hash: str) -> bool:
+        try:
+            salt, expected_hex = stored_hash.split("$", 1)
+        except ValueError:
+            return False
+        candidate = cls._hash_password(password, salt=salt)
+        return hmac.compare_digest(candidate, stored_hash)
+
+    def create_user(self, email: str, password: str) -> Dict[str, Any]:
+        norm_email = email.strip().lower()
+        if not norm_email or "@" not in norm_email:
+            raise ValueError("Valid email address is required.")
+        if not password or len(password) < 6:
+            raise ValueError("Password must be at least 6 characters.")
+        user_id = f"usr_{uuid.uuid4().hex[:12]}"
+        pw_hash = self._hash_password(password)
+        created_at = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            existing = conn.execute("SELECT id FROM users WHERE email = ?", (norm_email,)).fetchone()
+            if existing:
+                raise ValueError("An account with this email already exists.")
+            conn.execute(
+                "INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
+                (user_id, norm_email, pw_hash, created_at),
+            )
+            conn.commit()
+        return {"id": user_id, "email": norm_email, "created_at": created_at}
+
+    def authenticate_user(self, email: str, password: str) -> Optional[Dict[str, Any]]:
+        norm_email = (email or "").strip().lower()
+        if not norm_email or not password:
+            return None
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT id, email, password_hash FROM users WHERE email = ?",
+                (norm_email,),
+            ).fetchone()
+        if not row or not self._verify_password(password, row["password_hash"]):
+            return None
+        return {"id": row["id"], "email": row["email"]}
+
+    def create_auth_token(self, user_id: str, email: str, ttl_seconds: int = 604800) -> Dict[str, Any]:
+        token = secrets.token_urlsafe(32)
+        now = time.time()
+        expires_at = now + ttl_seconds
+        created_at = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO auth_tokens (token, user_id, email, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
+                (token, user_id, email, expires_at, created_at),
+            )
+            conn.commit()
+        return {"token": token, "user": {"id": user_id, "email": email}, "expires_at": expires_at}
+
+    def get_user_by_token(self, token: str) -> Optional[Dict[str, str]]:
+        if not token:
+            return None
+        now = time.time()
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT user_id, email, expires_at FROM auth_tokens WHERE token = ?",
+                (token,),
+            ).fetchone()
+            if not row:
+                return None
+            if float(row["expires_at"]) < now:
+                conn.execute("DELETE FROM auth_tokens WHERE token = ?", (token,))
+                conn.commit()
+                return None
+        return {"id": row["user_id"], "email": row["email"]}
+
+    def revoke_auth_token(self, token: str) -> bool:
+        if not token:
+            return False
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM auth_tokens WHERE token = ?", (token,))
+            conn.commit()
+            return cur.rowcount > 0
+
+    # ------------------------------------------------------------------
     # Conversation Sessions
     # ------------------------------------------------------------------
-    def upsert_session(self, conversation_id: str, title: str, payload: Dict[str, Any]) -> Dict[str, Any]:
-        """Insert or update a conversation session."""
+    def upsert_session(
+        self,
+        conversation_id: str,
+        title: str,
+        payload: Dict[str, Any],
+        user_id: str = "",
+    ) -> Dict[str, Any]:
+        """Insert or update a conversation session scoped to user_id."""
         updated_at = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO chat_sessions
-                    (conversation_id, title, payload_json, updated_at)
-                VALUES (?, ?, ?, ?)
+                    (conversation_id, title, payload_json, updated_at, user_id)
+                VALUES (?, ?, ?, ?, ?)
                 """,
                 (
                     conversation_id,
                     title or "Architecture Session",
                     json.dumps(payload or {}),
                     updated_at,
+                    user_id or "",
                 ),
             )
             conn.commit()
@@ -188,13 +314,19 @@ class BlueprintStore:
             "updated_at": updated_at,
         }
 
-    def list_sessions(self, limit: int = 50) -> List[Dict[str, Any]]:
+    def list_sessions(self, limit: int = 50, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
         """List saved conversation sessions ordered by most recently updated."""
         with self._connect() as conn:
-            rows = conn.execute(
-                "SELECT conversation_id, title, payload_json, updated_at FROM chat_sessions ORDER BY updated_at DESC LIMIT ?",
-                (limit,),
-            ).fetchall()
+            if user_id:
+                rows = conn.execute(
+                    "SELECT conversation_id, title, payload_json, updated_at FROM chat_sessions WHERE user_id = ? ORDER BY updated_at DESC LIMIT ?",
+                    (user_id, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT conversation_id, title, payload_json, updated_at FROM chat_sessions ORDER BY updated_at DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
         results: List[Dict[str, Any]] = []
         for r in rows:
             payload = json.loads(r["payload_json"])
@@ -204,13 +336,19 @@ class BlueprintStore:
             results.append(payload)
         return results
 
-    def delete_session(self, conversation_id: str) -> bool:
-        """Delete a conversation session by ID."""
+    def delete_session(self, conversation_id: str, user_id: Optional[str] = None) -> bool:
+        """Delete a conversation session by ID (scoped to user_id when provided)."""
         with self._connect() as conn:
-            cur = conn.execute(
-                "DELETE FROM chat_sessions WHERE conversation_id = ?",
-                (conversation_id,),
-            )
+            if user_id:
+                cur = conn.execute(
+                    "DELETE FROM chat_sessions WHERE conversation_id = ? AND user_id = ?",
+                    (conversation_id, user_id),
+                )
+            else:
+                cur = conn.execute(
+                    "DELETE FROM chat_sessions WHERE conversation_id = ?",
+                    (conversation_id,),
+                )
             conn.commit()
             return cur.rowcount > 0
 

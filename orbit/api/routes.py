@@ -3,8 +3,17 @@ FastAPI Routes for ORBIT.
 Provides clean REST API endpoints for every stage of the architecture design & simulation pipeline.
 """
 from typing import Dict, List, Any, Optional
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
+
+from orbit.api.auth import (
+    UserRateLimiter,
+    extract_bearer_token,
+    get_optional_user,
+    is_auth_required,
+    is_demo_mode,
+    require_user_if_enabled,
+)
 
 from orbit.core.schemas import (
     WorkloadSpec,
@@ -33,6 +42,18 @@ from orbit.followup import (
 )
 from orbit.storage.blueprint_store import BlueprintStore
 from orbit.core.cloud_tiers import list_cloud_tiers, calibrate_architecture_for_tier
+
+user_limiter = UserRateLimiter(default_rpm=15)
+
+
+def _guard_llm_route(request: Request) -> Optional[Dict[str, str]]:
+    user = require_user_if_enabled(request, blueprint_store)
+    if user:
+        user_limiter.check(f"user:{user['id']}")
+    elif is_demo_mode():
+        host = request.client.host if request.client else "anonymous"
+        user_limiter.check(f"anon:{host}")
+    return user
 from orbit.agent.usage_band import UsageBandManager, UsageBand
 from orbit.agent.provider import LLMProviderManager
 
@@ -297,19 +318,20 @@ class AgentPromptRequest(BaseModel):
 
 
 @router.post("/agent/run")
-def run_agent_workflow(req: AgentPromptRequest) -> Dict[str, Any]:
+def run_agent_workflow(req: AgentPromptRequest, request: Request) -> Dict[str, Any]:
     """
     Natural-language architecture design & simulation agent endpoint.
     Orchestrates LangChain parsing, SimPy simulation, bounded investigation,
     and returns both backward-compatible fields and standardized Sections A-E.
     """
+    _guard_llm_route(request)
     from orbit.agent.orchestrator import ORBITOrchestrator
     orchestrator = ORBITOrchestrator(registry=registry)
     state = orchestrator.run(
         request_text=req.prompt,
         auto_benchmark_missing=req.auto_benchmark_missing,
-        force_synthetic=req.force_synthetic,
-        simulation_duration_seconds=req.simulation_duration_seconds,
+        force_synthetic=True if is_demo_mode() else req.force_synthetic,
+        simulation_duration_seconds=min(req.simulation_duration_seconds, 5.0) if is_demo_mode() else req.simulation_duration_seconds,
         random_seed=req.random_seed,
         include_async=req.include_async,
         include_unsupported=req.include_unsupported,
@@ -360,18 +382,19 @@ def run_agent_workflow(req: AgentPromptRequest) -> Dict[str, Any]:
 
 
 @router.post("/demo/run", response_model=DemoWorkflowResponse)
-def run_demo_workflow(req: AgentPromptRequest) -> DemoWorkflowResponse:
+def run_demo_workflow(req: AgentPromptRequest, request: Request) -> DemoWorkflowResponse:
     """
     Direct Phase 5.0 Demo endpoint returning strictly validated DemoWorkflowResponse
     containing Sections A through E.
     """
+    _guard_llm_route(request)
     from orbit.agent.orchestrator import ORBITOrchestrator
     orchestrator = ORBITOrchestrator(registry=registry)
     state = orchestrator.run(
         request_text=req.prompt,
         auto_benchmark_missing=req.auto_benchmark_missing,
-        force_synthetic=req.force_synthetic,
-        simulation_duration_seconds=req.simulation_duration_seconds,
+        force_synthetic=True if is_demo_mode() else req.force_synthetic,
+        simulation_duration_seconds=min(req.simulation_duration_seconds, 5.0) if is_demo_mode() else req.simulation_duration_seconds,
         random_seed=req.random_seed,
         include_async=req.include_async,
         include_unsupported=req.include_unsupported,
@@ -401,12 +424,13 @@ class AgentConsultRequest(BaseModel):
 
 
 @router.post("/agent/explain")
-def explain_architecture_decision(req: AgentExplainRequest) -> Dict[str, Any]:
+def explain_architecture_decision(req: AgentExplainRequest, request: Request) -> Dict[str, Any]:
     """
     User-friendly, conversational architectural explanation of the final decision.
     Breaks down why the topology was chosen, why alternatives were discarded,
     and invites the user to ask doubts.
     """
+    _guard_llm_route(request)
     from orbit.agent.consultant import ArchitectureConsultant
     consultant = ArchitectureConsultant(
         provider_mgr=provider_mgr,
@@ -421,11 +445,12 @@ def explain_architecture_decision(req: AgentExplainRequest) -> Dict[str, Any]:
 
 
 @router.post("/agent/consult")
-def consult_architecture(req: AgentConsultRequest) -> Dict[str, Any]:
+def consult_architecture(req: AgentConsultRequest, request: Request) -> Dict[str, Any]:
     """
     Interactive post-decision architecture consultation endpoint.
     Answers developer doubts, questions, and edge cases in the context of the active decision.
     """
+    _guard_llm_route(request)
     from orbit.agent.consultant import ArchitectureConsultant
     consultant = ArchitectureConsultant(
         provider_mgr=provider_mgr,
@@ -765,26 +790,76 @@ def get_shared_blueprint(blueprint_id: str) -> Dict[str, Any]:
     return bp
 
 
+class AuthCredentialsRequest(BaseModel):
+    email: str
+    password: str
+
+
+@router.get("/auth/config")
+def get_auth_config() -> Dict[str, Any]:
+    return {"require_auth": is_auth_required(), "demo_mode": is_demo_mode()}
+
+
+@router.post("/auth/register")
+def register_user(req: AuthCredentialsRequest) -> Dict[str, Any]:
+    try:
+        user = blueprint_store.create_user(req.email, req.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return blueprint_store.create_auth_token(user["id"], user["email"])
+
+
+@router.post("/auth/login")
+def login_user(req: AuthCredentialsRequest) -> Dict[str, Any]:
+    user = blueprint_store.authenticate_user(req.email, req.password)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    return blueprint_store.create_auth_token(user["id"], user["email"])
+
+
+@router.get("/auth/me")
+def get_current_user(request: Request) -> Dict[str, Any]:
+    user = get_optional_user(request, blueprint_store)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    return {"user": user}
+
+
+@router.post("/auth/logout")
+def logout_user(request: Request) -> Dict[str, Any]:
+    token = extract_bearer_token(request)
+    revoked = blueprint_store.revoke_auth_token(token or "")
+    return {"logged_out": revoked}
+
+
 @router.get("/sessions")
-def list_chat_sessions(limit: int = Query(default=50, ge=1, le=200)) -> Dict[str, Any]:
-    """List persisted conversation sessions."""
-    return {"sessions": blueprint_store.list_sessions(limit=limit)}
+def list_chat_sessions(request: Request, limit: int = Query(default=50, ge=1, le=200)) -> Dict[str, Any]:
+    """List persisted conversation sessions scoped to the signed-in user."""
+    user = get_optional_user(request, blueprint_store)
+    if is_auth_required() and user is None:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    if is_demo_mode() and user is None:
+        return {"sessions": []}
+    return {"sessions": blueprint_store.list_sessions(limit=limit, user_id=user["id"] if user else None)}
 
 
 @router.put("/sessions/{conversation_id}")
-def upsert_chat_session(conversation_id: str, req: SaveSessionRequest) -> Dict[str, Any]:
-    """Persist or update a conversation session."""
+def upsert_chat_session(conversation_id: str, req: SaveSessionRequest, request: Request) -> Dict[str, Any]:
+    """Persist or update a conversation session scoped to the signed-in user."""
+    user = require_user_if_enabled(request, blueprint_store)
     return blueprint_store.upsert_session(
         conversation_id=conversation_id,
         title=req.title,
         payload=req.payload,
+        user_id=user["id"] if user else "",
     )
 
 
 @router.delete("/sessions/{conversation_id}")
-def delete_chat_session(conversation_id: str) -> Dict[str, Any]:
-    """Delete a persisted conversation session."""
-    deleted = blueprint_store.delete_session(conversation_id)
+def delete_chat_session(conversation_id: str, request: Request) -> Dict[str, Any]:
+    """Delete a persisted conversation session scoped to the signed-in user."""
+    user = require_user_if_enabled(request, blueprint_store)
+    deleted = blueprint_store.delete_session(conversation_id, user_id=user["id"] if user else None)
     return {"deleted": deleted, "conversation_id": conversation_id}
 
 

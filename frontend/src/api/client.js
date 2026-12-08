@@ -2,7 +2,84 @@
  * ORBIT REST API Client
  */
 
-const API_BASE = '/api';
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const AUTH_TOKEN_KEY = 'orbit_auth_token';
+
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) {
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function apiFetch(path, options = {}) {
+  const token = getAuthToken();
+  const headers = {
+    ...(options.headers || {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+  return fetch(`${API_BASE}${path}`, { ...options, headers });
+}
+
+export async function getAuthConfig() {
+  const res = await apiFetch('/auth/config');
+  if (!res.ok) return { require_auth: false, demo_mode: false };
+  return await res.json();
+}
+
+export async function authRegister(email, password) {
+  const res = await apiFetch('/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || `Registration failed (${res.status})`);
+  if (data.token) setAuthToken(data.token);
+  return data;
+}
+
+export async function authLogin(email, password) {
+  const res = await apiFetch('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || `Login failed (${res.status})`);
+  if (data.token) setAuthToken(data.token);
+  return data;
+}
+
+export async function authMe() {
+  const token = getAuthToken();
+  if (!token) return null;
+  const res = await apiFetch('/auth/me');
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.user || null;
+}
+
+export async function authLogout() {
+  try {
+    await apiFetch('/auth/logout', { method: 'POST' });
+  } finally {
+    setAuthToken('');
+  }
+}
 
 export async function runDemoWorkflow(prompt, options = {}) {
   const payload = {
@@ -17,7 +94,7 @@ export async function runDemoWorkflow(prompt, options = {}) {
     investigation_budget_seconds: options.investigation_budget_seconds ?? 60.0,
   };
 
-  const response = await fetch(`${API_BASE}/demo/run`, {
+  const response = await apiFetch('/demo/run', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -95,7 +172,7 @@ export async function getFollowupState(conversationId) {
 }
 
 export async function explainArchitectureDecision({ recommendation, workload, candidates = [] }) {
-  const response = await fetch(`${API_BASE}/agent/explain`, {
+  const response = await apiFetch('/agent/explain', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -126,7 +203,7 @@ export async function consultArchitecture({
   if (usageBand) {
     payload.usage_band = usageBand;
   }
-  const response = await fetch(`${API_BASE}/agent/consult`, {
+  const response = await apiFetch('/agent/consult', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -195,7 +272,7 @@ export async function getSharedBlueprint(blueprintId) {
 }
 
 export async function listSessions() {
-  const res = await fetch(`${API_BASE}/sessions`);
+  const res = await apiFetch('/sessions');
   if (!res.ok) {
     throw new Error(`Failed to list sessions: ${res.status}`);
   }
@@ -203,7 +280,7 @@ export async function listSessions() {
 }
 
 export async function saveSession(conversationId, title, payload) {
-  const res = await fetch(`${API_BASE}/sessions/${encodeURIComponent(conversationId)}`, {
+  const res = await apiFetch(`/sessions/${encodeURIComponent(conversationId)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title, payload }),
@@ -215,7 +292,7 @@ export async function saveSession(conversationId, title, payload) {
 }
 
 export async function deleteSession(conversationId) {
-  const res = await fetch(`${API_BASE}/sessions/${encodeURIComponent(conversationId)}`, {
+  const res = await apiFetch(`/sessions/${encodeURIComponent(conversationId)}`, {
     method: 'DELETE',
   });
   if (!res.ok) {

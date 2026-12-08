@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Gauge,
   Sliders,
+  LogOut,
 } from 'lucide-react';
 import OrbitLogo from '../shared/OrbitLogo';
 import Tooltip from '../shared/Tooltip';
@@ -38,7 +39,7 @@ const BAND_OPTIONS = [
   },
 ];
 
-export default function AppHeader() {
+export default function AppHeader({ authUser = null, onLogout = null }) {
   const {
     response,
     selectedArchitecture,
@@ -330,6 +331,17 @@ export default function AppHeader() {
               <span className="hidden sm:inline">Export Spec</span>
             </button>
           </>
+        )}
+        {authUser && onLogout && (
+          <button
+            type="button"
+            onClick={onLogout}
+            title={`Signed in as ${authUser.email} — Click to sign out`}
+            className="h-7 px-2 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] hidden sm:flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <span className="max-w-[120px] truncate">{authUser.email}</span>
+            <LogOut className="w-3 h-3" />
+          </button>
         )}
       </div>
     </header>
