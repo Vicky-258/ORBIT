@@ -230,7 +230,7 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
     }
   }, []);
 
-  // Clean up any orphaned or incomplete status indicators on mount/conversation switch
+  // Clean up any orphaned or incomplete status indicators on initial mount only
   useEffect(() => {
     setConversations((prev) =>
       prev.map((c) => ({
@@ -240,7 +240,7 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
         ),
       }))
     );
-  }, [activeConversationId]);
+  }, []);
 
   const [inputValue, setInputValue] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);

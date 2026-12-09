@@ -109,7 +109,7 @@ export async function runDemoWorkflow(prompt, options = {}) {
 }
 
 export async function listRegistryModels() {
-  const response = await fetch(`${API_BASE}/registry/models`);
+  const response = await apiFetch('/registry/models');
   if (!response.ok) {
     throw new Error(`Failed to fetch models: ${response.status}`);
   }
@@ -117,7 +117,7 @@ export async function listRegistryModels() {
 }
 
 export async function listCandidates() {
-  const response = await fetch(`${API_BASE}/candidates?include_async=true&include_unsupported=false`);
+  const response = await apiFetch('/candidates?include_async=true&include_unsupported=false');
   if (!response.ok) {
     throw new Error(`Failed to fetch candidates: ${response.status}`);
   }
@@ -126,7 +126,7 @@ export async function listCandidates() {
 
 export async function checkBackendHealth() {
   try {
-    const response = await fetch(`${API_BASE}/health`);
+    const response = await apiFetch('/health');
     return response.ok;
   } catch (err) {
     return false;
@@ -134,7 +134,7 @@ export async function checkBackendHealth() {
 }
 
 export async function initFollowup(conversationId, prompt) {
-  const response = await fetch(`${API_BASE}/followup/init`, {
+  const response = await apiFetch('/followup/init', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ conversation_id: conversationId, prompt }),
@@ -146,7 +146,7 @@ export async function initFollowup(conversationId, prompt) {
 }
 
 export async function submitFollowupAnswer({ conversationId, questionId, optionId, freeText, stateVersion }) {
-  const response = await fetch(`${API_BASE}/followup/answer`, {
+  const response = await apiFetch('/followup/answer', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -164,7 +164,7 @@ export async function submitFollowupAnswer({ conversationId, questionId, optionI
 }
 
 export async function getFollowupState(conversationId) {
-  const response = await fetch(`${API_BASE}/followup/state/${conversationId}`);
+  const response = await apiFetch(`/followup/state/${conversationId}`);
   if (!response.ok) {
     throw new Error(`Followup state error: ${response.status}`);
   }
@@ -215,7 +215,7 @@ export async function consultArchitecture({
 }
 
 export async function getUsageBandStatus() {
-  const response = await fetch(`${API_BASE}/llm/usage-band`);
+  const response = await apiFetch('/llm/usage-band');
   if (!response.ok) {
     throw new Error(`Failed to fetch usage band status: ${response.status}`);
   }
@@ -223,7 +223,7 @@ export async function getUsageBandStatus() {
 }
 
 export async function setUsageBand(band) {
-  const response = await fetch(`${API_BASE}/llm/usage-band`, {
+  const response = await apiFetch('/llm/usage-band', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ band }),
@@ -235,7 +235,7 @@ export async function setUsageBand(band) {
 }
 
 export async function runStressTest(params = {}) {
-  const response = await fetch(`${API_BASE}/simulation/stress-test`, {
+  const response = await apiFetch('/simulation/stress-test', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
@@ -247,7 +247,7 @@ export async function runStressTest(params = {}) {
 }
 
 export async function saveSharedBlueprint({ title, prompt = '', workload = {}, response: blueprintResponse }) {
-  const res = await fetch(`${API_BASE}/blueprints`, {
+  const res = await apiFetch('/blueprints', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -264,7 +264,7 @@ export async function saveSharedBlueprint({ title, prompt = '', workload = {}, r
 }
 
 export async function getSharedBlueprint(blueprintId) {
-  const res = await fetch(`${API_BASE}/blueprints/${encodeURIComponent(blueprintId)}`);
+  const res = await apiFetch(`/blueprints/${encodeURIComponent(blueprintId)}`);
   if (!res.ok) {
     throw new Error(`Shared blueprint not found: ${res.status}`);
   }
@@ -302,7 +302,7 @@ export async function deleteSession(conversationId) {
 }
 
 export async function listCloudTiers() {
-  const res = await fetch(`${API_BASE}/cloud/tiers`);
+  const res = await apiFetch('/cloud/tiers');
   if (!res.ok) {
     throw new Error(`Failed to fetch cloud tiers: ${res.status}`);
   }
@@ -310,7 +310,7 @@ export async function listCloudTiers() {
 }
 
 export async function calibrateCloudTier(params = {}) {
-  const res = await fetch(`${API_BASE}/cloud/calibrate`, {
+  const res = await apiFetch('/cloud/calibrate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
