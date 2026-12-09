@@ -20,6 +20,21 @@ const CompareOptions = lazy(() => import('./components/comparison/CompareOptions
 const TechnicalProof = lazy(() => import('./components/evidence/TechnicalProof'));
 const FeatureManager = lazy(() => import('./features/FeatureManager'));
 
+const WORKSPACE_CACHE_KEYS = [
+  'orbit_conversations_v4',
+  'orbit_active_snapshot_v1',
+  'orbit_conversations_v1',
+  'orbit_active_conv_v1',
+];
+
+function clearLocalWorkspaceCache() {
+  try {
+    WORKSPACE_CACHE_KEYS.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function App() {
   const {
     viewMode,
@@ -65,9 +80,9 @@ export default function App() {
 
   const handleLogout = async () => {
     await authLogout();
+    clearLocalWorkspaceCache();
     try {
-      localStorage.removeItem('orbit_conversations_v1');
-      localStorage.removeItem('orbit_active_conv_v1');
+      localStorage.removeItem('orbit_last_auth_email');
     } catch {
       // ignore
     }
@@ -121,6 +136,15 @@ export default function App() {
     return (
       <AuthScreen
         onAuthenticated={(user) => {
+          try {
+            const prevEmail = localStorage.getItem('orbit_last_auth_email');
+            if (user?.email && prevEmail !== user.email) {
+              clearLocalWorkspaceCache();
+              localStorage.setItem('orbit_last_auth_email', user.email);
+            }
+          } catch {
+            // ignore
+          }
           setAuthUser(user);
           setShowAuthModal(false);
           window.location.reload();
