@@ -2,12 +2,8 @@ services:
   - type: web
     name: orbit-poc
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
-    disk:
-      name: orbit-data
-      mountPath: /app/data
-      sizeGB: 1
     envVars:
       - key: ORBIT_REQUIRE_AUTH
         value: "true"
