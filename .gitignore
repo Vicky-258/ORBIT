@@ -5,6 +5,7 @@ __pycache__/
 *.db
 *.sqlite3
 data/*.db
+data/*.db-*
 data/experiments/
 .env
 *.env
