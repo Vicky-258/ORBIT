@@ -1,10 +1,51 @@
 import { spawn } from 'child_process';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..');
+
+function forwardToBackend(method, urlPath, headers, bodyStr) {
+  return new Promise((resolve, reject) => {
+    const fwdHeaders = {
+      'Content-Type': headers['content-type'] || 'application/json',
+    };
+    if (headers.authorization) {
+      fwdHeaders.Authorization = headers.authorization;
+    }
+    const req = http.request(
+      {
+        hostname: '127.0.0.1',
+        port: 8000,
+        path: urlPath,
+        method,
+        headers: fwdHeaders,
+        timeout: 60000,
+      },
+      (resp) => {
+        const chunks = [];
+        resp.on('data', (c) => chunks.push(c));
+        resp.on('end', () => {
+          resolve({
+            status: resp.statusCode || 200,
+            contentType: resp.headers['content-type'] || 'application/json',
+            text: Buffer.concat(chunks).toString('utf8'),
+          });
+        });
+      }
+    );
+    req.on('error', reject);
+    req.on('timeout', () => {
+      req.destroy(new Error('Backend request timed out'));
+    });
+    if (bodyStr) {
+      req.write(bodyStr);
+    }
+    req.end();
+  });
+}
 
 function runPythonBackend(method, endpoint, bodyData) {
   return new Promise((resolve, reject) => {
@@ -69,19 +110,18 @@ export default function orbitApiPlugin() {
             try { parsedBody = JSON.parse(body); } catch (e) {}
           }
 
-          // 1. First attempt: Forward to live FastAPI backend on port 8000
+          // 1. First attempt: Forward directly to live FastAPI backend on 127.0.0.1:8000 (bypasses HTTP_PROXY)
           try {
             const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
-            const backendRes = await fetch(`http://127.0.0.1:8000${req.url}`, {
-              method: req.method,
-              headers: { 'Content-Type': 'application/json' },
-              body: hasBody ? (body || '{}') : undefined,
-              signal: AbortSignal.timeout(60000),
-            });
-            const text = await backendRes.text();
-            res.setHeader('Content-Type', backendRes.headers.get('content-type') || 'application/json');
+            const backendRes = await forwardToBackend(
+              req.method,
+              req.url,
+              req.headers,
+              hasBody ? (body || '{}') : ''
+            );
+            res.setHeader('Content-Type', backendRes.contentType);
             res.statusCode = backendRes.status;
-            res.end(text);
+            res.end(backendRes.text);
             return;
           } catch (forwardErr) {
             // Port 8000 unreachable, fall through to in-process python runner

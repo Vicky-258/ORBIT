@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: orbit-poc
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: orbit-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: ORBIT_REQUIRE_AUTH
+        value: "true"
+      - key: ORBIT_DEMO_MODE
+        value: "true"
+      - key: ORBIT_SERVE_FRONTEND
+        value: "true"
+      - key: ORBIT_USER_RPM
+        value: "15"
+      - key: ORBIT_DB_PATH
+        value: /app/data/orbit_state.db
+      - key: ORBIT_CORS_ORIGINS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CF_API_KEY
+        sync: false
+      - key: CF_ACCOUNT_ID
+        sync: false

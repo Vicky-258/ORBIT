@@ -92,7 +92,7 @@ def calibrate_architecture_for_tier(
     tier = CLOUD_TIERS.get(tier_id) or CLOUD_TIERS["aws_production"]
     arch_lower = (architecture_id or "").lower()
 
-    has_cache = "cached" in arch_lower or "async" in arch_lower or "cdn" in arch_lower
+    has_cache = "cached" in arch_lower or "cdn" in arch_lower
     has_queue = "async" in arch_lower
     has_replica = "replica" in arch_lower
 

@@ -41,6 +41,7 @@ export default function App() {
   const [authChecked, setAuthChecked] = useState(false);
   const [requireAuth, setRequireAuth] = useState(false);
   const [authUser, setAuthUser] = useState(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -116,11 +117,12 @@ export default function App() {
       </div>
     );
   }
-  if (requireAuth && !authUser) {
+  if ((requireAuth && !authUser) || showAuthModal) {
     return (
       <AuthScreen
         onAuthenticated={(user) => {
           setAuthUser(user);
+          setShowAuthModal(false);
           window.location.reload();
         }}
       />
@@ -131,7 +133,7 @@ export default function App() {
   if (viewMode === 'prompt') {
     return (
       <div className="h-screen w-screen flex flex-col bg-[var(--surface-base)] text-[var(--text-primary)] overflow-hidden font-sans">
-        <AppHeader authUser={authUser} onLogout={handleLogout} />
+        <AppHeader authUser={authUser} onLogout={handleLogout} onOpenAuth={() => setShowAuthModal(true)} />
         <div className="flex-1 min-h-0 overflow-hidden">
           <Suspense fallback={<LoadingState message="Loading Tuning Studio..." />}>
             <PromptStudio />
@@ -154,7 +156,7 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[var(--surface-base)] text-[var(--text-primary)] overflow-hidden font-sans">
-      <AppHeader authUser={authUser} onLogout={handleLogout} />
+      <AppHeader authUser={authUser} onLogout={handleLogout} onOpenAuth={() => setShowAuthModal(true)} />
 
       {/* Unified Split-Pane SaaS Workbench */}
       <div className="flex-1 flex min-h-0 overflow-hidden">

@@ -39,7 +39,7 @@ const BAND_OPTIONS = [
   },
 ];
 
-export default function AppHeader({ authUser = null, onLogout = null }) {
+export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth = null }) {
   const {
     response,
     selectedArchitecture,
@@ -332,7 +332,7 @@ export default function AppHeader({ authUser = null, onLogout = null }) {
             </button>
           </>
         )}
-        {authUser && onLogout && (
+        {authUser && onLogout ? (
           <button
             type="button"
             onClick={onLogout}
@@ -342,7 +342,15 @@ export default function AppHeader({ authUser = null, onLogout = null }) {
             <span className="max-w-[120px] truncate">{authUser.email}</span>
             <LogOut className="w-3 h-3" />
           </button>
-        )}
+        ) : onOpenAuth ? (
+          <button
+            type="button"
+            onClick={onOpenAuth}
+            className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            Sign In
+          </button>
+        ) : null}
       </div>
     </header>
   );

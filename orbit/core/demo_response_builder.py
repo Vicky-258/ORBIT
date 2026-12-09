@@ -276,6 +276,26 @@ def build_demo_workflow_response(state: Dict[str, Any]) -> DemoWorkflowResponse:
                 )
             )
 
+    wid_lower = str(winner_id or "").lower()
+    if "async" in wid_lower:
+        conditions_for_change = [
+            "If background queue lag exceeds 500ms during sustained peak bursts, scale async worker replicas horizontally.",
+            "If read traffic exceeds 90% with hot-key repetition, add a Redis read-through cache tier in front of PostgreSQL.",
+            "If traffic drops below 300 RPS and strict synchronous write consistency is required, consolidate to pooled PostgreSQL.",
+        ]
+    elif "simple" in wid_lower:
+        conditions_for_change = [
+            "If read traffic rises above 75% and DB CPU exceeds 70%, introduce a Redis read cache tier.",
+            "If incoming traffic exceeds 650 RPS, add PgBouncer connection pooling or read replicas to protect primary latency.",
+            "If heavy write bursts queue synchronous requests, decouple mutations behind an asynchronous message queue.",
+        ]
+    else:
+        conditions_for_change = [
+            "If read ratio drops below 60%, Redis caching benefits decrease and async queues or direct pooled DB become more effective.",
+            "If incoming traffic exceeds 650 RPS, add read replicas or asynchronous ingestion queues to avoid saturating 2 vCPU DB quotas.",
+            "If monthly infrastructure budget is capped below $150/mo, Architecture A (direct PostgreSQL without cache) is the only viable candidate.",
+        ]
+
     rec_summary = RecommendationSummary(
         winner_architecture_id=winner_id,
         winner_architecture_name=winner_name,
@@ -288,11 +308,7 @@ def build_demo_workflow_response(state: Dict[str, Any]) -> DemoWorkflowResponse:
         main_trade_offs=rec.trade_offs_and_risks if rec else [],
         rejected_alternatives=rejected_alternatives,
         evidence_limitations=rec.validation_gaps if rec else [],
-        conditions_for_change=[
-            "If read ratio drops below 60%, Redis caching benefits decrease and direct transactional database routing becomes more cost-effective.",
-            "If incoming traffic exceeds 650 RPS, direct PostgreSQL saturates 2 vCPU quotas, requiring horizontal read replicas or asynchronous ingestion queues.",
-            "If monthly infrastructure budget is capped below $150/mo, Architecture A (direct PostgreSQL without cache) is the only viable candidate.",
-        ],
+        conditions_for_change=conditions_for_change,
         evaluations=rec.evaluations if rec else [],
     )
 
