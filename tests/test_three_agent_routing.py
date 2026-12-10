@@ -29,13 +29,13 @@ def test_provider_role_chains_and_truncation_detection(monkeypatch):
 
     ctx_chain = [k for k, _, _ in mgr.get_model_chain(role="context")]
     resp_chain = [k for k, _, _ in mgr.get_model_chain(role="responder")]
-    assert ctx_chain[0] == "gemini:gemini-3.1-flash-lite"
-    assert resp_chain[0] == "gemini:gemini-4-hydrogen"
+    assert ctx_chain[0] == "gemini:gemini-3.5-flash-lite"
+    assert resp_chain[0] == "gemini:gemini-3-flash-preview"
 
-    # Cooldown on gemini-4-hydrogen seamlessly rotates responder to gemini-3.1-flash-lite
-    mgr.report_provider_error("gemini:gemini-4-hydrogen", "429 quota exceeded")
+    # Cooldown on gemini-3-flash-preview seamlessly rotates responder to gemini-4-hydrogen
+    mgr.report_provider_error("gemini:gemini-3-flash-preview", "429 quota exceeded")
     resp_chain_after = [k for k, _, _ in mgr.get_model_chain(role="responder")]
-    assert resp_chain_after[0] == "gemini:gemini-3.1-flash-lite"
+    assert resp_chain_after[0] == "gemini:gemini-4-hydrogen"
 
     assert LLMProviderManager._looks_truncated("This is cut off mid sentence because", "length") is True
     assert LLMProviderManager._looks_truncated("Complete answer with punctuation.", "stop") is False

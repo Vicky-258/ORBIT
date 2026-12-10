@@ -477,21 +477,52 @@ class ArchitectResponderAgent:
         if reply_text:
             return reply_text, meta
 
-        # Live evidence-grounded fallback if every LLM provider is simultaneously exhausted
-        return self._evidence_fallback(plan, evidence), {**meta, "mode": "evidence_fallback"}
+        # Live evidence-grounded fallback if every LLM provider failed
+        return self._evidence_fallback(plan, evidence, attempts=meta.get("attempts")), {**meta, "mode": "evidence_fallback"}
 
     @staticmethod
-    def _evidence_fallback(plan: ConsultPlan, evidence: EvidencePacket) -> str:
+    def _evidence_fallback(
+        plan: ConsultPlan,
+        evidence: EvidencePacket,
+        attempts: Optional[List[Dict[str, Any]]] = None,
+    ) -> str:
         active = evidence.active_architecture
+        err_blobs = " ".join(str(a.get("error", "")) for a in (attempts or [])).lower()
+        if "429" in err_blobs or "rate limit" in err_blobs or "quota" in err_blobs:
+            reason_lead = "All live AI reasoning models are temporarily rate-limited right now"
+        elif "503" in err_blobs or "high demand" in err_blobs or "timed out" in err_blobs:
+            reason_lead = "Live AI reasoning providers are temporarily overloaded or timing out right now"
+        elif attempts:
+            reason_lead = "Live AI reasoning providers could not be reached right now"
+        else:
+            reason_lead = "Live AI reasoning is currently in deterministic fallback mode"
+
         lines = [
-            f"All live AI reasoning models are temporarily rate-limited right now, so here is the direct quantitative summary for **{active.get('name')}** (`{active.get('topology')}`):",
+            f"{reason_lead}, so here is the direct quantitative summary for **{active.get('name')}** (`{active.get('topology')}`):",
             f"- **Current Baseline**: `{active.get('qps')} RPS`, `p95 ~{active.get('p95_latency_ms')} ms` (SLA `< {active.get('p95_sla_ms')} ms`), estimated cost `${active.get('cost_usd_month')}/mo`.",
         ]
         if evidence.target_architecture:
             t = evidence.target_architecture
-            lines.append(
-                f"- **Requested Alternative ({t.get('name')})**: `p95 ~{t.get('p95_ms')} ms`, `${t.get('cost_usd')}/mo` (`{t.get('topology')}`)."
+            is_same = (t.get("id") and t.get("id") == active.get("id")) or (
+                t.get("name") and t.get("name") == active.get("name")
             )
+            if is_same:
+                alts = [
+                    c for c in evidence.candidates
+                    if (c.get("id") or c.get("name")) != (active.get("id") or active.get("name"))
+                ]
+                if alts:
+                    alt_str = ", ".join(
+                        f"**{a.get('name')}** (`p95 ~{a.get('p95_ms')} ms`, `${a.get('cost_usd')}/mo`)"
+                        for a in alts[:2]
+                    )
+                    lines.append(
+                        f"- **Note**: **{active.get('name')}** is the currently selected architecture. Compared alternatives: {alt_str}."
+                    )
+            else:
+                lines.append(
+                    f"- **Requested Alternative ({t.get('name')})**: `p95 ~{t.get('p95_ms')} ms`, `${t.get('cost_usd')}/mo` (`{t.get('topology')}`)."
+                )
         if evidence.updated_simulation:
             sim = evidence.updated_simulation
             sim_qps = sim.get("effective_qps") or sim.get("qps") or active.get("qps")

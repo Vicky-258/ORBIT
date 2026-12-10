@@ -326,6 +326,7 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
   // Handler for dynamic followup option selection
   const handleSelectFollowupOption = async (messageId, questionId, optionId) => {
     if (isProcessing) return;
+    setIsProcessing(true);
 
     setConversations((prev) =>
       prev.map((c) =>
@@ -385,13 +386,20 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
               : c
           )
         );
+        setIsProcessing(false);
       } else {
         const optObj = res.next_clarification?.options?.find((o) => o.id === optionId);
         const synthesisNote = `Option selected: ${optObj?.label || optionId}. Calibrating simulation parameters and synthesizing topology.`;
-        executeArchitectureSimulation(synthesisNote, activeConversationId);
+        const wl = res.inferred_workload || {};
+        executeArchitectureSimulation(synthesisNote, activeConversationId, {
+          budget_usd: wl.budget_usd,
+          budget_is_hard: wl.budget_is_hard,
+          optimization_profile: wl.optimization_profile,
+        });
       }
     } catch (err) {
       console.error('Followup option error:', err);
+      setIsProcessing(false);
       setConversations((prev) =>
         prev.map((c) =>
           c.id === activeConversationId
@@ -438,7 +446,46 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
         [activeConversationId]: res.state_version,
       }));
 
-      executeArchitectureSimulation(text, activeConversationId);
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeConversationId
+            ? {
+                ...c,
+                messages: c.messages.map((m) =>
+                  m.id === messageId ? { ...m, isSubmitting: false } : m
+                ),
+              }
+            : c
+        )
+      );
+
+      if (!res.is_ready_for_simulation && res.next_clarification) {
+        const nextMsg = {
+          id: `clarify_${Date.now()}`,
+          sender: 'assistant',
+          type: 'question',
+          content: "Got it! To calibrate your cloud infrastructure budget:",
+          clarificationPayload: res.next_clarification,
+          suggestedActions: res.suggested_actions || [],
+          timestamp: new Date().toISOString(),
+        };
+
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === activeConversationId
+              ? { ...c, messages: [...c.messages, nextMsg] }
+              : c
+          )
+        );
+        setIsProcessing(false);
+      } else {
+        const wl = res.inferred_workload || {};
+        executeArchitectureSimulation(text, activeConversationId, {
+          budget_usd: wl.budget_usd,
+          budget_is_hard: wl.budget_is_hard,
+          optimization_profile: wl.optimization_profile,
+        });
+      }
     } catch (err) {
       console.error('Followup free-text error:', err);
       executeArchitectureSimulation(text, activeConversationId);
@@ -740,8 +787,17 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
     setIsProcessing(true);
 
     // STEP 1: DYNAMIC FOLLOWUP CONTEXT DISCOVERY
+    let discoveredOptions = {};
     try {
       const followupRes = await initFollowup(convId, text);
+      if (followupRes?.inferred_workload) {
+        const wl = followupRes.inferred_workload;
+        discoveredOptions = {
+          budget_usd: wl.budget_usd,
+          budget_is_hard: wl.budget_is_hard,
+          optimization_profile: wl.optimization_profile,
+        };
+      }
       if (followupRes && !followupRes.is_ready_for_simulation && followupRes.next_clarification) {
         setConversationVersions((prev) => ({
           ...prev,
@@ -776,7 +832,7 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
     }
 
     // STEP 2: ARCHITECTURE COMPOSITION & SIMULATION PHASE
-    executeArchitectureSimulation(text, convId, statusMsgId, baseMessages);
+    executeArchitectureSimulation(text, convId, discoveredOptions, statusMsgId, baseMessages);
   };
 
   const handleEditPrompt = (messageId, newContent) => {
@@ -837,6 +893,7 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
   const executeArchitectureSimulation = async (
     synthesisContextText,
     targetConvId = null,
+    options = {},
     existingStatusId = null,
     overrideHistory = null
   ) => {

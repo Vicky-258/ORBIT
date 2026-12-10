@@ -315,6 +315,9 @@ class AgentPromptRequest(BaseModel):
     max_investigation_rounds: int = 3
     investigation_budget_seconds: float = 60.0
     clarification_turn: int = 0
+    budget_usd: Optional[float] = None
+    budget_is_hard: Optional[bool] = None
+    optimization_profile: Optional[str] = None
 
 
 @router.post("/agent/run")
@@ -338,6 +341,9 @@ def run_agent_workflow(req: AgentPromptRequest, request: Request) -> Dict[str, A
         max_investigation_rounds=req.max_investigation_rounds,
         investigation_budget_seconds=req.investigation_budget_seconds,
         clarification_turn=req.clarification_turn,
+        budget_usd=req.budget_usd,
+        budget_is_hard=req.budget_is_hard,
+        optimization_profile=req.optimization_profile,
     )
     demo_resp = build_demo_workflow_response(state)
     resp_dict = demo_resp.model_dump()
@@ -401,6 +407,9 @@ def run_demo_workflow(req: AgentPromptRequest, request: Request) -> DemoWorkflow
         max_investigation_rounds=req.max_investigation_rounds,
         investigation_budget_seconds=req.investigation_budget_seconds,
         clarification_turn=req.clarification_turn,
+        budget_usd=req.budget_usd,
+        budget_is_hard=req.budget_is_hard,
+        optimization_profile=req.optimization_profile,
     )
     return build_demo_workflow_response(state)
 

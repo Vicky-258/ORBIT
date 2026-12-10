@@ -154,6 +154,18 @@ class ORBITOrchestrator:
         provenance["request_parsing"] = "user_fact" if mode == ExecutionMode.LLM else "agent_assumption"
 
         if spec is not None:
+            # Apply explicit structured overrides from follow-up discovery (e.g., budget_tier)
+            if state.get("budget_usd") is not None:
+                spec.max_monthly_budget_usd = float(state["budget_usd"])
+            if state.get("budget_is_hard") is False:
+                spec.hard_constraints = [c for c in (spec.hard_constraints or []) if c != "max_budget"]
+                if state.get("budget_usd") is None:
+                    spec.max_monthly_budget_usd = max(float(spec.max_monthly_budget_usd), 5000.0)
+            if state.get("optimization_profile"):
+                prof = str(state["optimization_profile"]).upper()
+                if prof in {"COST_OPTIMIZED", "PERFORMANCE_OPTIMIZED", "RELIABILITY_OPTIMIZED", "BALANCED"}:
+                    spec.optimization_profile = prof
+
             # Pass through existing AADS schema validation tool
             val_res = validate_workload.invoke({"workload_data": spec.model_dump()})
             if not val_res.get("valid", True):
@@ -547,6 +559,9 @@ class ORBITOrchestrator:
         max_investigation_rounds: int = 3,
         investigation_budget_seconds: float = 60.0,
         clarification_turn: int = 0,
+        budget_usd: Optional[float] = None,
+        budget_is_hard: Optional[bool] = None,
+        optimization_profile: Optional[str] = None,
     ) -> AgentWorkflowState:
         """
         Executes the compiled LangGraph workflow from start to finish.
@@ -554,6 +569,9 @@ class ORBITOrchestrator:
         initial_state: AgentWorkflowState = {
             "request_text": request_text,
             "clarification_turn": clarification_turn,
+            "budget_usd": budget_usd,
+            "budget_is_hard": budget_is_hard,
+            "optimization_profile": optimization_profile,
             "sdk_workspace_id": None,
             "sdk_experiments": [],
             "auto_benchmark_missing": auto_benchmark_missing,

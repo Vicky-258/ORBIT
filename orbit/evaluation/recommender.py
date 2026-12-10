@@ -77,10 +77,23 @@ class ArchitectureRecommender:
         rationale.append(
             f"Selected based on optimal balance under stated preferences (Cost: {cost_pref:.0%}, Latency: {lat_pref:.0%}, Simplicity: {simp_pref:.0%})."
         )
-        rationale.append(
-            f"Meets hard constraints: Achieves p95 latency of {winner_res.p95_latency_ms:.1f}ms (target <= {workload.p95_latency_target_ms:.1f}ms) at ${winner_res.estimated_monthly_cost_usd:.2f}/mo (budget <= ${workload.max_monthly_budget_usd:.2f}/mo)."
-        )
-        if winner_res.cache_hit_rate is not None:
+        hard_set = set(workload.hard_constraints or [])
+        meets_sla = winner_res.p95_latency_ms <= workload.p95_latency_target_ms
+        meets_budget = ("max_budget" not in hard_set) or (winner_res.estimated_monthly_cost_usd <= workload.max_monthly_budget_usd)
+        if meets_sla and meets_budget:
+            rationale.append(
+                f"Meets hard constraints: Achieves p95 latency of {winner_res.p95_latency_ms:.1f}ms (target <= {workload.p95_latency_target_ms:.1f}ms) at ${winner_res.estimated_monthly_cost_usd:.2f}/mo (budget <= ${workload.max_monthly_budget_usd:.2f}/mo)."
+            )
+        else:
+            rationale.append(
+                f"Best available trade-off (breaches strict constraint): Achieves {winner_res.p95_latency_ms:.1f}ms p95 (target <= {workload.p95_latency_target_ms:.1f}ms) at ${winner_res.estimated_monthly_cost_usd:.2f}/mo vs. ${workload.max_monthly_budget_usd:.2f}/mo cap."
+            )
+
+        has_cache_layer = any(
+            "cache" in str(getattr(c, "type", "") or "").lower() or "redis" in str(getattr(c, "name", "") or "").lower()
+            for c in getattr(top_choice, "components", [])
+        ) or ("arch_b" in top_choice.architecture_id.lower())
+        if winner_res.cache_hit_rate is not None and has_cache_layer:
             db_util = winner_res.component_utilizations.get("db", 0)
             rationale.append(
                 f"Effective read caching ({winner_res.cache_hit_rate:.1%} hit rate) shields the database connection pool, sustaining {winner_res.throughput_achieved_rps:.1f} RPS with {db_util:.1f}% DB utilization."

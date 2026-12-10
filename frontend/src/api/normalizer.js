@@ -173,7 +173,8 @@ export function normalizeResponse(raw) {
     defaultRationale.push(`Meets hard constraints: Achieves p95 latency of ${winnerCandidate.p95}ms (SLA target <= ${workload.p95_sla_ms}ms)${winnerCandidate.cost != null ? ` at $${winnerCandidate.cost}/mo` : ''}.`);
   }
   defaultRationale.push(`Optimal balance of latency, cost, and operational simplicity under offered load.`);
-  if (winnerCandidate.cacheHit) {
+  const winnerHasCache = /redis|cache/i.test(`${winnerCandidate.topology || ''} ${winnerCandidate.name || ''}`);
+  if (winnerCandidate.cacheHit && winnerHasCache) {
     defaultRationale.push(`Effective read caching (${winnerCandidate.cacheHit}% hit rate) shields database connection pool from tail latency spikes.`);
   }
 

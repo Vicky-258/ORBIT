@@ -92,6 +92,9 @@ export async function runDemoWorkflow(prompt, options = {}) {
     include_unsupported: options.include_unsupported ?? false,
     max_investigation_rounds: options.max_investigation_rounds ?? 3,
     investigation_budget_seconds: options.investigation_budget_seconds ?? 60.0,
+    ...(options.budget_usd !== undefined && options.budget_usd !== null ? { budget_usd: options.budget_usd } : {}),
+    ...(options.budget_is_hard !== undefined && options.budget_is_hard !== null ? { budget_is_hard: options.budget_is_hard } : {}),
+    ...(options.optimization_profile ? { optimization_profile: options.optimization_profile } : {}),
   };
 
   const response = await apiFetch('/demo/run', {

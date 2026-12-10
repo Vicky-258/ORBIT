@@ -47,5 +47,8 @@ class AgentWorkflowState(TypedDict, total=False):
     active_decision: Optional[Dict[str, Any]]
     investigation_status: str
     clarification_turn: int
+    budget_usd: Optional[float]
+    budget_is_hard: Optional[bool]
+    optimization_profile: Optional[str]
     sdk_workspace_id: Optional[str]
     sdk_experiments: List[str]

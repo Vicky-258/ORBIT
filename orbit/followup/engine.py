@@ -79,6 +79,143 @@ class FollowupDecisionEngine:
             return "telemetry"
         return "unseen_dynamic"
 
+    @staticmethod
+    def extract_budget_preference(text: str, require_infra_context: bool = True) -> Optional[Dict[str, Any]]:
+        """
+        Extract monthly cloud infrastructure budget intent from text.
+        When require_infra_context=True (initial app prompt), ignores domain prices
+        like 'cheaper restaurants within 100$' unless anchored to infra/monthly/budget words.
+        When require_infra_context=False (direct reply to the budget question), parses bare amounts/cues.
+        """
+        lower = (text or "").lower().strip()
+        if not lower:
+            return None
+
+        # 1. "No budget / doesn't matter" cues
+        if require_infra_context:
+            no_budget_re = re.compile(
+                r"\b(?:"
+                r"no\s+(?:strict\s+)?(?:infra(?:structure)?\s+|cloud\s+|hosting\s+)?budget(?:\s+limit|\s+cap|\s+constraint)?"
+                r"|budget\s+(?:doesn['’]?t|does\s+not|isn['’]?t|is\s+not)\s+matter"
+                r"|cost\s+(?:doesn['’]?t|does\s+not|isn['’]?t|is\s+not)\s+matter"
+                r"|money\s+(?:doesn['’]?t|does\s+not)\s+matter"
+                r"|unlimited\s+(?:infra(?:structure)?|cloud|hosting|server|servers)?\s*budget"
+                r"|ignore\s+(?:the\s+)?cost"
+                r")\b"
+            )
+        else:
+            no_budget_re = re.compile(
+                r"\b(?:"
+                r"no\s*(?:strict\s+)?budget|no\s*limit|unlimited|doesn['’]?t\s*matter|does\s*not\s*matter"
+                r"|not\s*an?\s*issue|ignore\s*cost|performance\s*first|anything\s*(?:is\s*)?fine|flexible"
+                r")\b"
+            )
+        if no_budget_re.search(lower):
+            return {
+                "budget_usd": 5000,
+                "budget_is_hard": False,
+                "optimization_profile": "PERFORMANCE_OPTIMIZED",
+            }
+
+        # 2. Explicit dollar/monthly amount
+        if require_infra_context:
+            anchored_before = re.search(
+                r"\b(?:budget|infra(?:structure)?|hosting|cloud|server|servers|monthly|per\s+month|spend|cost)\b"
+                r"(?:\s+\w+){0,4}?\s*(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:\$|usd|dollars?|bucks?))",
+                lower,
+            )
+            anchored_after = re.search(
+                r"(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:\$|usd|dollars?|bucks?))"
+                r"\s*(?:/\s*mo(?:nth)?|per\s+month|a\s+month|monthly|for\s+(?:infra(?:structure)?|hosting|cloud|servers?))",
+                lower,
+            )
+            m = anchored_before or anchored_after
+        else:
+            m = re.search(
+                r"(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:\$|usd|dollars?|bucks?|/mo|per\s+month)?)",
+                lower,
+            )
+        if m:
+            raw_num = next((g for g in m.groups() if g is not None), None)
+            if raw_num is not None:
+                amount = max(10, int(round(float(raw_num))))
+                return {
+                    "budget_usd": amount,
+                    "budget_is_hard": True,
+                }
+
+        # 3. Qualitative "cheap / low budget" cues
+        if require_infra_context:
+            cheap_re = re.compile(
+                r"\b(?:"
+                r"(?:cheap|cheapest|low|small|minimal|tight|tiny|free[\s-]tier)\s+"
+                r"(?:infra(?:structure)?|hosting|cloud|server|servers|budget|cost)"
+                r"|(?:infra(?:structure)?\s+)?budget\s+(?:is\s+)?(?:small|tight|low|minimal|cheap)"
+                r")\b"
+            )
+        else:
+            cheap_re = re.compile(r"\b(?:cheap|cheapest|low|small|minimal|tight|tiny|lean|free(?:\s*tier)?)\b")
+        if cheap_re.search(lower):
+            return {
+                "budget_usd": 150,
+                "budget_is_hard": True,
+                "optimization_profile": "COST_OPTIMIZED",
+            }
+
+        if not require_infra_context and re.search(r"\b(?:scale|high|enterprise|large)\b", lower):
+            return {
+                "budget_usd": 750,
+                "budget_is_hard": True,
+                "optimization_profile": "PERFORMANCE_OPTIMIZED",
+            }
+
+        return None
+
+    @staticmethod
+    def build_budget_requirement(domain: str) -> RequirementDefinition:
+        """Build the universal monthly infrastructure budget clarification question."""
+        return RequirementDefinition(
+            id="budget_tier",
+            label="Monthly Infrastructure Budget",
+            description="Used to filter out unaffordable topologies or prioritize performance if cost is flexible.",
+            data_type=RequirementDataType.SINGLE_CHOICE,
+            domain=domain,
+            is_required=True,
+            priority=99,
+            clarification_prompt="What is your target monthly cloud infrastructure budget?",
+            options=[
+                RequirementOption(
+                    id="budget_balanced",
+                    label="Balanced Startup (~$250–$300/mo)",
+                    description="Room for managed caching or read replicas without over-provisioning.",
+                    architectural_impact="Balanced cost vs. p95 latency.",
+                    is_recommended=True,
+                    inferred_values={"budget_usd": 300, "budget_is_hard": True, "optimization_profile": "BALANCED"},
+                ),
+                RequirementOption(
+                    id="budget_lean",
+                    label="Lean / Keep It Cheap (~$100–$150/mo)",
+                    description="Minimal cloud footprint; avoids extra paid tiers unless strictly needed.",
+                    architectural_impact="Cost-optimized single-node or lean topology.",
+                    inferred_values={"budget_usd": 150, "budget_is_hard": True, "optimization_profile": "COST_OPTIMIZED"},
+                ),
+                RequirementOption(
+                    id="budget_scale",
+                    label="Scale-Ready ($500+/mo)",
+                    description="Supports queues, background workers, and higher throughput headroom.",
+                    architectural_impact="Prioritizes headroom and sustained throughput.",
+                    inferred_values={"budget_usd": 750, "budget_is_hard": True, "optimization_profile": "PERFORMANCE_OPTIMIZED"},
+                ),
+                RequirementOption(
+                    id="budget_unlimited",
+                    label="No Strict Budget / Performance First",
+                    description="Don't disqualify architectures on price; optimize for latency and reliability.",
+                    architectural_impact="Budget treated as soft preference rather than hard ceiling.",
+                    inferred_values={"budget_usd": 5000, "budget_is_hard": False, "optimization_profile": "PERFORMANCE_OPTIMIZED"},
+                ),
+            ],
+        )
+
     def extract_implicit_values(self, prompt: str) -> Dict[str, Any]:
         """Extract obvious numbers already given in the prompt so we never ask for them."""
         extracted = {}
@@ -96,10 +233,11 @@ class FollowupDecisionEngine:
             extracted["latency_sla_target"] = "custom"
             extracted["p95_sla_ms"] = int(sla_match.group(1))
 
-        # Budget match
-        budget_match = re.search(r'\$\s*(\d+)', lower)
-        if budget_match:
-            extracted["budget_usd"] = int(budget_match.group(1))
+        # Context-scoped infrastructure budget match (ignores domain prices like "within 100$")
+        budget_pref = self.extract_budget_preference(prompt, require_infra_context=True)
+        if budget_pref:
+            extracted.update(budget_pref)
+            extracted["budget_resolved"] = True
 
         return extracted
 
@@ -157,6 +295,8 @@ class FollowupDecisionEngine:
                 "qps": implicit.get("qps", 500),
                 "p95_sla_ms": implicit.get("p95_sla_ms", 100),
                 "budget_usd": implicit.get("budget_usd", 250),
+                "budget_is_hard": implicit.get("budget_is_hard", True),
+                "optimization_profile": implicit.get("optimization_profile", "BALANCED"),
                 "read_ratio": 0.85,
                 "write_ratio": 0.15,
                 "app_type": domain,
@@ -176,21 +316,32 @@ class FollowupDecisionEngine:
 
         next_req: Optional[RequirementDefinition] = None
 
-        # Stop asking if user has answered at least 1 domain question, or threshold reached
-        # Normal users should not be fatigued with multiple technical questions
-        if len(state.answered_questions) < 1:
-            for req in domain_reqs:
-                if req.id in state.resolved_requirements or req.id in state.answered_questions:
-                    continue
+        # Stop asking if max 2 questions reached (at most 1 domain/agent question + 1 budget question)
+        has_domain_answer = bool(state.answered_questions)
+        if len(state.answered_questions) < 2:
+            if not has_domain_answer:
+                for req in domain_reqs:
+                    if req.id in state.resolved_requirements or req.id in state.answered_questions or req.id == "budget_tier":
+                        continue
 
-                # Check dependencies
-                deps_met = all(dep in state.resolved_requirements for dep in req.dependencies)
-                if not deps_met:
-                    continue
+                    # Check dependencies
+                    deps_met = all(dep in state.resolved_requirements for dep in req.dependencies)
+                    if not deps_met:
+                        continue
 
-                # Found the single most important domain clarification
-                next_req = req
-                break
+                    # Found the single most important domain clarification
+                    next_req = req
+                    break
+
+            # If no pending domain question and budget wasn't specified, ask the budget question
+            if (
+                next_req is None
+                and "budget_resolved" not in state.resolved_requirements
+                and "budget_tier" not in state.answered_questions
+            ):
+                budget_req = self.build_budget_requirement(state.detected_domain)
+                self.registry.register(budget_req)
+                next_req = budget_req
 
         # If 1 question answered or no more questions, mark ready for simulation
         is_ready = next_req is None
@@ -239,6 +390,10 @@ class FollowupDecisionEngine:
             pass
 
         req_def = self.registry.get(question_id)
+        if not req_def and question_id == "budget_tier":
+            req_def = self.build_budget_requirement(state.detected_domain)
+            self.registry.register(req_def)
+
         if req_def:
             if option_id:
                 # Find matching option
@@ -253,11 +408,19 @@ class FollowupDecisionEngine:
             elif free_text:
                 state.resolved_requirements[question_id] = free_text
                 state.free_text_history.append(free_text)
-                # Parse obvious tokens
-                lower_text = free_text.lower()
-                if "read" in lower_text and "write" in lower_text:
-                    state.inferred_workload["read_ratio"] = 0.90
-                    state.inferred_workload["write_ratio"] = 0.10
+                if question_id == "budget_tier":
+                    parsed_budget = self.extract_budget_preference(free_text, require_infra_context=False)
+                    if parsed_budget:
+                        state.inferred_workload.update(parsed_budget)
+                else:
+                    # Parse obvious tokens for domain questions
+                    lower_text = free_text.lower()
+                    if "read" in lower_text and "write" in lower_text:
+                        state.inferred_workload["read_ratio"] = 0.90
+                        state.inferred_workload["write_ratio"] = 0.10
+
+        if question_id == "budget_tier":
+            state.resolved_requirements["budget_resolved"] = True
 
         if question_id not in state.answered_questions:
             state.answered_questions.append(question_id)

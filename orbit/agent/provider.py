@@ -116,8 +116,8 @@ class LLMProviderManager:
             #    unless an explicit non-Groq OpenAI key is configured.
             explicit_openai_only = bool(os.getenv("OPENAI_API_KEY")) and not (openai_key or "").startswith("gsk_")
             if gemini_key and not explicit_openai_only:
-                gemini_model_name = os.getenv("ORBIT_GEMINI_MODEL", "gemini-4-hydrogen")
-                gemini_light_name = os.getenv("ORBIT_GEMINI_LIGHT_MODEL", "gemini-3.1-flash-lite")
+                gemini_model_name = os.getenv("ORBIT_GEMINI_MODEL", "gemini-3-flash-preview")
+                gemini_light_name = os.getenv("ORBIT_GEMINI_LIGHT_MODEL", "gemini-3.5-flash-lite")
                 g_base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
                 gkw: dict = {
                     "model": gemini_model_name,
@@ -138,10 +138,10 @@ class LLMProviderManager:
 
                 # Register multi-model Gemini quota buckets (only verified live models)
                 gemini_specs = [
-                    (gemini_model_name, g_main, 4, 200_000, 4096, 2048),
-                    (gemini_light_name, g_light, 12, 200_000, 2048, 256),
-                    ("gemini-3-flash-preview", ChatOpenAI(**{**gkw, "model": "gemini-3-flash-preview", "timeout": 15.0, "max_tokens": 2048}), 10, 200_000, 2048, 256),
-                    ("gemma-4-31b-it", ChatOpenAI(**{**gkw, "model": "gemma-4-31b-it", "timeout": 10.0, "max_tokens": 1024}), 12, 150_000, 1024, 128),
+                    (gemini_model_name, g_main, 12, 250_000, 4096, 1024),
+                    (gemini_light_name, g_light, 15, 250_000, 2048, 256),
+                    ("gemini-3.1-flash-lite", ChatOpenAI(**{**gkw, "model": "gemini-3.1-flash-lite", "timeout": 10.0, "max_tokens": 2048}), 15, 200_000, 2048, 256),
+                    ("gemini-4-hydrogen", ChatOpenAI(**{**gkw, "model": "gemini-4-hydrogen", "timeout": 18.0, "max_tokens": 4096}), 4, 200_000, 4096, 2048),
                 ]
                 for mid, client, rpm_cap, tpm_cap, def_tok, min_tok in gemini_specs:
                     mkey = f"gemini:{mid}"
@@ -178,7 +178,7 @@ class LLMProviderManager:
                 if is_groq_key:
                     lkw = dict(kw)
                     lkw["model"] = self.usage_band.config.light_groq_model
-                    lkw["max_tokens"] = 512
+                    lkw["max_tokens"] = 1536
                     light_m = ChatOpenAI(**lkw)
                     self._model_registry[f"groq:{mname}"] = ModelCandidate(
                         provider="groq", model_id=mname, key=f"groq:{mname}",
@@ -186,7 +186,7 @@ class LLMProviderManager:
                     )
                     self._model_registry[f"groq:{lkw['model']}"] = ModelCandidate(
                         provider="groq", model_id=lkw["model"], key=f"groq:{lkw['model']}",
-                        rpm_soft_cap=24, tpm_soft_cap=4_500, default_max_tokens=512, min_max_tokens=128, client=light_m,
+                        rpm_soft_cap=24, tpm_soft_cap=9_000, default_max_tokens=1536, min_max_tokens=256, client=light_m,
                     )
                 else:
                     self._model_registry[f"openai:{mname}"] = ModelCandidate(
@@ -211,7 +211,7 @@ class LLMProviderManager:
                 gr_light_kw = dict(gr_kw)
                 gr_light_kw["model"] = self.usage_band.config.light_groq_model
                 gr_light_kw["timeout"] = 10.0
-                gr_light_kw["max_tokens"] = 512
+                gr_light_kw["max_tokens"] = 1536
                 gr_light = ChatOpenAI(**gr_light_kw)
                 pool.append(("Groq", groq_model_name, gr_main, gr_light))
                 self._model_registry[f"groq:{groq_model_name}"] = ModelCandidate(
@@ -220,7 +220,7 @@ class LLMProviderManager:
                 )
                 self._model_registry[f"groq:{gr_light_kw['model']}"] = ModelCandidate(
                     provider="groq", model_id=gr_light_kw["model"], key=f"groq:{gr_light_kw['model']}",
-                    rpm_soft_cap=24, tpm_soft_cap=4_500, default_max_tokens=512, min_max_tokens=128, client=gr_light,
+                    rpm_soft_cap=24, tpm_soft_cap=9_000, default_max_tokens=1536, min_max_tokens=256, client=gr_light,
                 )
 
             # 4. Cloudflare Workers AI
@@ -283,24 +283,24 @@ class LLMProviderManager:
     def _build_role_chains(self) -> None:
         reg = self._model_registry
         context_pref = [
-            "gemini:gemini-3.1-flash-lite",
+            "gemini:gemini-3.5-flash-lite",
             "groq:openai/gpt-oss-20b",
+            "gemini:gemini-3.1-flash-lite",
             "cloudflare:@cf/meta/llama-4-scout-17b-16e-instruct",
-            "gemini:gemma-4-31b-it",
+            "gemini:gemini-3-flash-preview",
             "groq:qwen/qwen3.8-27b",
             "cloudflare:@cf/qwen/qwen3.8-27b",
-            "gemini:gemini-3-flash-preview",
             "gemini:gemini-4-hydrogen",
         ]
         responder_pref = [
+            "gemini:gemini-3-flash-preview",
             "gemini:gemini-4-hydrogen",
-            "gemini:gemini-3.1-flash-lite",
             "groq:qwen/qwen3.8-27b",
             "cloudflare:@cf/qwen/qwen3.8-27b",
-            "gemini:gemini-3-flash-preview",
-            "gemini:gemma-4-31b-it",
-            "groq:openai/gpt-oss-20b",
+            "gemini:gemini-3.5-flash-lite",
+            "gemini:gemini-3.1-flash-lite",
             "cloudflare:@cf/meta/llama-4-scout-17b-16e-instruct",
+            "groq:openai/gpt-oss-20b",
         ]
         # Append any custom/configured keys not in the default list
         all_keys = list(reg.keys())
@@ -415,7 +415,7 @@ class LLMProviderManager:
                 finish_reason = self._extract_finish_reason(resp)
 
                 # Guard against reasoning models burning max_tokens on thinking and returning empty text
-                if not content or len(content) < 12:
+                if not content:
                     attempts.append({"model": key, "status": "empty_output", "finish_reason": finish_reason})
                     self.usage_band.trip_cooldown(key, "empty_reasoning_output")
                     continue
@@ -481,23 +481,23 @@ class LLMProviderManager:
         chain = self.get_model_chain(role=role, est_input_tokens=est_in, max_tokens=max_tokens)
         attempts: List[Dict[str, Any]] = []
 
-        # Inject explicit JSON schema field contract into messages when using json_mode
-        # so OpenAI-compatible endpoints (Gemini, Groq, Cloudflare) emit exact Pydantic keys.
+        # Inject explicit JSON schema with an anti-schema-echo guard so OpenAI-compatible
+        # endpoints (Gemini, Groq, Cloudflare) emit a valid data instance with nested keys.
         schema_messages = list(messages)
         if method == "json_mode" and hasattr(schema_cls, "model_json_schema"):
             try:
                 import json as _json
                 from langchain_core.messages import SystemMessage as _SM
                 schema_hint = _json.dumps(schema_cls.model_json_schema(), separators=(",", ":"))
+                guard = (
+                    "Return ONLY a valid JSON DATA INSTANCE matching the schema below. "
+                    "Do NOT return the JSON schema definition itself (never output top-level 'properties', 'description', or '$defs' keys).\n"
+                    f"SCHEMA:\n{schema_hint}"
+                )
                 if schema_messages and isinstance(schema_messages[0], _SM):
-                    schema_messages[0] = _SM(
-                        content=f"{schema_messages[0].content}\n\nSTRICT JSON SCHEMA (use these exact keys and types):\n{schema_hint}"
-                    )
+                    schema_messages[0] = _SM(content=f"{schema_messages[0].content}\n\n{guard}")
                 else:
-                    schema_messages.insert(
-                        0,
-                        _SM(content=f"Return ONLY valid JSON matching this exact schema:\n{schema_hint}"),
-                    )
+                    schema_messages.insert(0, _SM(content=guard))
             except Exception:
                 pass
 
@@ -514,7 +514,8 @@ class LLMProviderManager:
             except Exception as exc:
                 err_str = redact_secrets(str(exc))
                 attempts.append({"model": key, "status": "error", "error": err_str[:180]})
-                self.report_provider_error(key, err_str)
+                if "failed to parse" not in err_str.lower() and "validationerror" not in err_str.lower():
+                    self.report_provider_error(key, err_str)
                 logger.warning(f"Structured call on {key} failed for role={role}: {err_str[:160]}")
 
         return None, {"error": "All structured models failed", "attempts": attempts}

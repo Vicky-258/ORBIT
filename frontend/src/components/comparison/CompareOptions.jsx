@@ -295,18 +295,41 @@ export default function CompareOptions() {
             </div>
 
             {/* Constraint Compliance */}
-            <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
-              <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-secondary)] uppercase">
-                <span>Constraint Compliance</span>
-                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--status-active)]" />
-              </div>
-              <div className="text-base font-bold font-mono text-[var(--status-active)] mt-2 flex items-center gap-1.5">
-                <span>100% Satisfied</span>
-              </div>
-              <div className="text-[11px] text-[var(--text-tertiary)] font-mono mt-1">
-                Zero SLA or budget breach
-              </div>
-            </div>
+            {(() => {
+              const candP95 = Number(recommendedCand.p95 ?? recommendedCand.p95_latency_ms ?? 0);
+              const candCost = Number(recommendedCand.cost ?? recommendedCand.estimated_monthly_cost_usd ?? 0);
+              const slaOk = candP95 <= Number(slaMs || 100);
+              const budgetOk = candCost <= Number(budgetUsd || 250);
+              const isCompliant = recommendedCand.feasible !== false && slaOk && budgetOk;
+              return (
+                <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-secondary)] uppercase">
+                    <span>Constraint Compliance</span>
+                    <CheckCircle2
+                      className={`w-3.5 h-3.5 ${
+                        isCompliant ? 'text-[var(--status-active)]' : 'text-[var(--status-warning)]'
+                      }`}
+                    />
+                  </div>
+                  <div
+                    className={`text-base font-bold font-mono mt-2 flex items-center gap-1.5 ${
+                      isCompliant ? 'text-[var(--status-active)]' : 'text-[var(--status-warning)]'
+                    }`}
+                  >
+                    <span>{isCompliant ? '100% Satisfied' : 'Constraint Breach'}</span>
+                  </div>
+                  <div className="text-[11px] text-[var(--text-tertiary)] font-mono mt-1">
+                    {isCompliant
+                      ? 'Zero SLA or budget breach'
+                      : !budgetOk && !slaOk
+                      ? `Exceeds $${budgetUsd}/mo & ${slaMs}ms SLA`
+                      : !budgetOk
+                      ? `Exceeds $${budgetUsd}/mo budget cap`
+                      : `Exceeds ${slaMs}ms p95 SLA`}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* AI-Generated Explanation */}
