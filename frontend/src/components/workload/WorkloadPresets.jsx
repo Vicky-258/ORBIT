@@ -23,15 +23,15 @@ export default function WorkloadPresets() {
               key={preset.id}
               type="button"
               onClick={() => loadPreset(preset)}
-              className={`p-4 rounded-2xl border text-left transition-all flex flex-col justify-between cursor-pointer relative group ${
+              className={`p-4 rounded-md border text-left transition-all flex flex-col justify-between cursor-pointer relative group ${
                 isSelected
-                  ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] border-[var(--accent-primary)] shadow-sm'
+                  ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] border-[var(--accent-primary)]'
                   : 'bg-[var(--surface-container-mid)] border-[var(--border-subtle)] hover:border-[var(--border-muted)] hover:bg-[var(--surface-container-high)] text-[var(--text-primary)]'
               }`}
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-1">
-                  <span className={`text-[10px] py-0.5 px-2 rounded-full font-mono font-semibold ${
+                  <span className={`text-[10px] py-0.5 px-2 rounded font-mono font-semibold ${
                     isSelected
                       ? 'bg-white/20 text-white'
                       : 'bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
@@ -39,7 +39,7 @@ export default function WorkloadPresets() {
                     {preset.badge}
                   </span>
                   {isSelected && (
-                    <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center text-[var(--accent-primary)]">
+                    <div className="w-4 h-4 rounded bg-white flex items-center justify-center text-[var(--accent-primary)]">
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </div>
                   )}

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
+import useDialogFocus from '../../hooks/useDialogFocus';
 import {
   generateADR,
   generateDockerCompose,
@@ -48,6 +49,13 @@ export default function ImplementationPromptModal() {
   const [activeTab, setActiveTab] = useState('adr');
   const [copied, setCopied] = useState(false);
   const [downloadAllSuccess, setDownloadAllSuccess] = useState(false);
+  const dialogRef = useRef(null);
+
+  useDialogFocus({
+    isOpen: isPromptModalOpen,
+    onClose: () => setIsPromptModalOpen(false),
+    containerRef: dialogRef,
+  });
 
   // Editable content buffer per tab
   const [contents, setContents] = useState({
@@ -136,31 +144,35 @@ export default function ImplementationPromptModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 select-none font-sans animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 select-none font-sans animate-fadeIn" role="dialog" aria-modal="true" aria-labelledby="artifact-studio-title">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/50 transition-opacity"
         onClick={() => setIsPromptModalOpen(false)}
       />
 
-      {/* Modal Dialog */}
-      <div className="relative w-full max-w-4xl bg-[var(--surface-container-mid)] border border-[var(--border-muted)] rounded-3xl shadow-2xl flex flex-col z-10 max-h-[92vh] overflow-hidden text-[var(--text-primary)]">
+      {/* Elevated Folio Modal */}
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-4xl bg-[var(--elevated-folio)] border border-[var(--hairline-border)] rounded-lg shadow-[var(--shadow-folio)] flex flex-col z-10 max-h-[92vh] overflow-hidden text-[var(--primary-ink)] outline-none"
+      >
         {/* Modal Header */}
-        <div className="px-5 sm:px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0 bg-[var(--surface-container-low)]">
+        <div className="px-5 sm:px-6 py-4 border-b border-[var(--hairline-border)] flex items-center justify-between shrink-0 bg-[var(--primary-sheet)]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-[var(--accent-highlight)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)] shadow-2xs">
+            <div className="w-8 h-8 rounded bg-[var(--accent-tint)] border border-[var(--signal-emerald)]/25 flex items-center justify-center text-[var(--signal-emerald)]">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)] tracking-tight">
+                <h2 id="artifact-studio-title" className="type-monograph-h2 text-base sm:text-lg text-[var(--primary-ink)]">
                   Production Architecture &amp; Artifact Studio
                 </h2>
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20 text-[10px] font-mono font-semibold">
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded bg-[var(--accent-tint)] text-[var(--signal-emerald)] border border-[var(--signal-emerald)]/25 text-[10px] font-mono font-semibold">
                   SimPy Calibrated
                 </span>
               </div>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--secondary-ink)]">
                 Ready-to-deploy Architecture Decision Record, Docker Compose stack, and environment configs
               </p>
             </div>
@@ -170,7 +182,7 @@ export default function ImplementationPromptModal() {
             <button
               type="button"
               onClick={handleDownloadAll}
-              className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95"
+              className="btn-orbital-primary hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 text-xs cursor-pointer"
               title="Download complete starter stack (ADR, Compose, .env, k6 load test, init.sql, README) as a .zip archive"
             >
               {downloadAllSuccess ? <Check className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
@@ -180,7 +192,7 @@ export default function ImplementationPromptModal() {
             <button
               type="button"
               onClick={() => setIsPromptModalOpen(false)}
-              className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer"
+              className="p-1.5 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer"
               title="Close modal (Esc)"
             >
               <X className="w-5 h-5" />
@@ -199,9 +211,9 @@ export default function ImplementationPromptModal() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-mono font-medium flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded text-xs font-mono font-medium flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                     isActive
-                      ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-semibold shadow-xs'
+                      ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)]'
                   }`}
                 >
@@ -224,7 +236,7 @@ export default function ImplementationPromptModal() {
               <span className="font-semibold text-[var(--text-primary)] font-mono">{currentTabConfig.filename}</span>
               <span>— Editable preview:</span>
             </span>
-            <span className="text-[var(--text-tertiary)] font-mono">
+            <span className="text-[var(--text-tertiary)] font-mono tabular-nums">
               {currentContent.split('\n').length} lines · {currentContent.length} chars
             </span>
           </div>
@@ -233,7 +245,7 @@ export default function ImplementationPromptModal() {
             value={currentContent}
             onChange={(e) => setContents({ ...contents, [activeTab]: e.target.value })}
             rows={19}
-            className="w-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-2xl p-4 font-mono text-xs text-[var(--text-primary)] leading-relaxed resize-none focus:outline-none focus:border-[var(--border-focus)] transition-colors selection:bg-[var(--accent-primary)]/20"
+            className="w-full bg-[var(--subtle-recess)] border border-[var(--hairline-border)] rounded-md p-4 font-mono tabular-nums text-xs text-[var(--primary-ink)] leading-[1.6] resize-none focus:outline-none focus:border-[var(--signal-emerald)] transition-colors selection:bg-[var(--accent-tint)]"
             spellCheck={false}
           />
         </div>
@@ -243,7 +255,7 @@ export default function ImplementationPromptModal() {
           <button
             type="button"
             onClick={refreshArtifacts}
-            className="px-3.5 py-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition-all shadow-2xs"
+            className="px-3.5 py-1.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition-all"
             title="Reset manual edits to original generated content"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -255,7 +267,7 @@ export default function ImplementationPromptModal() {
             <button
               type="button"
               onClick={handleCopyCurrent}
-              className="h-9 px-4 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-[var(--text-primary)] text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
+              className="h-9 px-4 rounded border border-[var(--border-subtle)] bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-[var(--text-primary)] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-[var(--status-active)]" /> : <Copy className="w-3.5 h-3.5 text-[var(--accent-primary)]" />}
               <span>{copied ? 'Copied to Clipboard!' : `Copy ${currentTabConfig.filename}`}</span>
@@ -265,7 +277,7 @@ export default function ImplementationPromptModal() {
             <button
               type="button"
               onClick={handleDownloadCurrent}
-              className="h-9 px-4 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold flex items-center gap-1.5 transition-all shadow-md cursor-pointer active:scale-95"
+              className="h-9 px-4 rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold flex items-center gap-1.5 transition-all shadow-md cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>Download {currentTabConfig.filename}</span>

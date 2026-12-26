@@ -9,7 +9,7 @@ export default function BenchmarkEvidence() {
   return (
     <div className="space-y-6 font-sans">
       {/* Integrity Summary Banner */}
-      <div className="p-5 rounded-2xl bg-[var(--status-active)]/10 border border-[var(--status-active)]/20 text-xs space-y-2">
+      <div className="p-5 rounded-md bg-[var(--status-active)]/10 border border-[var(--status-active)]/20 text-xs space-y-2">
         <div className="flex items-center gap-2 text-[var(--status-active)] font-semibold">
           <ShieldCheck className="w-4 h-4 text-[var(--status-active)]" />
           <span>Scientific Manifest &amp; Empirical Integrity</span>
@@ -29,7 +29,7 @@ export default function BenchmarkEvidence() {
         </span>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div className="p-4 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] shadow-xs space-y-1">
+          <div className="p-4 rounded-md bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] space-y-1">
             <div className="text-[11px] text-[var(--text-tertiary)] uppercase font-mono font-medium flex items-center gap-1.5">
               <Terminal className="w-3.5 h-3.5" />
               <span>Execution ID</span>
@@ -40,7 +40,7 @@ export default function BenchmarkEvidence() {
             <div className="text-[11px] text-[var(--text-tertiary)]">Reconciled in Phase 4F.4.6</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] shadow-xs space-y-1">
+          <div className="p-4 rounded-md bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] space-y-1">
             <div className="text-[11px] text-[var(--text-tertiary)] uppercase font-mono font-medium flex items-center gap-1.5">
               <Cpu className="w-3.5 h-3.5" />
               <span>Hardware Allocation</span>
@@ -51,7 +51,7 @@ export default function BenchmarkEvidence() {
             <div className="text-[11px] text-[var(--text-tertiary)]">1024 MB RAM, cgroups v2</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] shadow-xs space-y-1">
+          <div className="p-4 rounded-md bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] space-y-1">
             <div className="text-[11px] text-[var(--text-tertiary)] uppercase font-mono font-medium flex items-center gap-1.5">
               <Database className="w-3.5 h-3.5" />
               <span>Dataset &amp; Concurrency</span>
@@ -70,7 +70,7 @@ export default function BenchmarkEvidence() {
           Epistemic Categorization of System Metrics
         </span>
 
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-container-lowest)] overflow-hidden text-xs shadow-xs">
+        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-container-lowest)] overflow-hidden text-xs">
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)] text-[var(--text-secondary)] font-mono">
@@ -84,7 +84,7 @@ export default function BenchmarkEvidence() {
                 <tr key={idx} className="hover:bg-[var(--surface-container-high)]/30 transition-colors">
                   <td className="py-3 px-4 font-semibold text-[var(--text-primary)]">{d.metric_or_component}</td>
                   <td className="py-3 px-4">
-                    <span className="inline-flex px-2.5 py-0.5 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[10px] font-mono">
+                    <span className="inline-flex px-2.5 py-0.5 rounded bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[10px] font-mono">
                       {d.epistemological_category}
                     </span>
                   </td>

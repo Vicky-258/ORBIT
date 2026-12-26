@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
+import useDialogFocus from '../../hooks/useDialogFocus';
 import { runStressTest } from '../../api/client';
 import {
   Activity,
@@ -74,6 +75,13 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
   const [stressData, setStressData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const dialogRef = useRef(null);
+
+  useDialogFocus({
+    isOpen: Boolean(isModal),
+    onClose: () => onClose && onClose(),
+    containerRef: dialogRef,
+  });
   const [hoveredPoint, setHoveredPoint] = useState(null);
 
   const effectiveQps = Math.round(baseQps * multiplier);
@@ -185,7 +193,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20 text-[10px] font-mono font-semibold">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20 text-[10px] font-mono font-semibold">
               <Activity className="w-3 h-3" />
               SimPy Discrete-Event Queue Engine
             </span>
@@ -193,7 +201,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
               Poisson Arrival Stress Simulation
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
+          <h2 id="stress-simulator-title" className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
             &quot;What-If&quot; Concurrency &amp; Traffic Stress Studio
           </h2>
           <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-2xl">
@@ -205,7 +213,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer self-start sm:self-auto"
+            className="p-1.5 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer self-start sm:self-auto"
             title="Close What-If Tester (Esc)"
           >
             <X className="w-5 h-5" />
@@ -227,7 +235,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
                 key={p.id}
                 type="button"
                 onClick={() => handleApplyScenario(p)}
-                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer shadow-xs active:scale-95 ${
+                className={`p-3 rounded-md border text-left transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-[var(--surface-container-high)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/30'
                     : 'bg-[var(--surface-container-lowest)] border-[var(--border-subtle)] hover:border-[var(--border-muted)] hover:bg-[var(--surface-container-low)]'
@@ -247,7 +255,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
       </div>
 
       {/* 3. Interactive Workload Tuning Sliders */}
-      <div className="p-5 rounded-3xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] space-y-4 shadow-sm">
+      <div className="p-5 rounded-lg bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] font-mono flex items-center gap-1.5">
             <Sliders className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
@@ -263,7 +271,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-medium">
               <span className="text-[var(--text-secondary)]">Traffic Load Multiplier</span>
-              <span className="font-mono font-bold text-[var(--accent-primary)] px-2 py-0.5 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)]">
+              <span className="font-mono font-bold text-[var(--accent-primary)] px-2 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)]">
                 {multiplier.toFixed(1)}x ({effectiveQps} RPS)
               </span>
             </div>
@@ -274,7 +282,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
               step="0.1"
               value={multiplier}
               onChange={(e) => setMultiplier(parseFloat(e.target.value))}
-              className="w-full h-1.5 rounded-full bg-[var(--surface-container-high)] accent-[var(--accent-primary)] cursor-pointer"
+              className="w-full h-1.5 rounded bg-[var(--surface-container-high)] accent-[var(--accent-primary)] cursor-pointer"
             />
             <div className="flex justify-between text-[10px] font-mono text-[var(--text-tertiary)]">
               <span>0.5x (250)</span>
@@ -288,7 +296,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-medium">
               <span className="text-[var(--text-secondary)]">Read / Write Ratio</span>
-              <span className="font-mono font-bold text-[var(--text-primary)] px-2 py-0.5 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)]">
+              <span className="font-mono font-bold text-[var(--text-primary)] px-2 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)]">
                 {Math.round(readRatio * 100)}% R / {Math.round(writeRatio * 100)}% W
               </span>
             </div>
@@ -299,12 +307,12 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
               step="0.05"
               value={readRatio}
               onChange={(e) => setReadRatio(parseFloat(e.target.value))}
-              className="w-full h-1.5 rounded-full bg-[var(--surface-container-high)] accent-[var(--accent-primary)] cursor-pointer"
+              className="w-full h-1.5 rounded bg-[var(--surface-container-high)] accent-[var(--accent-primary)] cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] font-mono text-[var(--text-tertiary)]">
-              <span>Write Heavy (20/80)</span>
-              <span>Balanced (50/50)</span>
-              <span>Read Heavy (95/5)</span>
+            <div className="flex justify-between gap-2 text-[10px] font-mono text-[var(--text-tertiary)] whitespace-nowrap">
+              <span>20/80 Writes</span>
+              <span>50/50 Balanced</span>
+              <span>95/5 Reads</span>
             </div>
           </div>
 
@@ -312,7 +320,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-medium">
               <span className="text-[var(--text-secondary)]">p95 Latency SLA Cap</span>
-              <span className="font-mono font-bold text-[var(--status-active)] px-2 py-0.5 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)]">
+              <span className="font-mono font-bold text-[var(--status-active)] px-2 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)]">
                 &lt; {targetSla} ms
               </span>
             </div>
@@ -323,7 +331,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
               step="5"
               value={targetSla}
               onChange={(e) => setTargetSla(parseFloat(e.target.value))}
-              className="w-full h-1.5 rounded-full bg-[var(--surface-container-high)] accent-[var(--status-active)] cursor-pointer"
+              className="w-full h-1.5 rounded bg-[var(--surface-container-high)] accent-[var(--status-active)] cursor-pointer"
             />
             <div className="flex justify-between text-[10px] font-mono text-[var(--text-tertiary)]">
               <span>Strict (20ms)</span>
@@ -335,27 +343,27 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
       </div>
 
       {/* 4. Live SimPy Latency Curve & Interactive Visualization */}
-      <div className="p-5 rounded-3xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] space-y-4 shadow-sm">
+      <div className="p-5 rounded-lg bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] font-mono">
               SimPy Predicted p95 Latency Curve Across Concurrency Load
             </span>
             {loading && (
-              <span className="inline-block w-2 h-2 rounded-full bg-[var(--accent-primary)] animate-ping" />
+              <span className="inline-block w-2 h-2 rounded-[2px] bg-[var(--signal-emerald)]" />
             )}
           </div>
           <div className="flex items-center gap-3 text-[11px] font-mono flex-wrap">
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)]" />
+              <span className="w-2.5 h-2.5 rounded bg-[var(--accent-primary)]" />
               Arch A (Simple)
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-active)]" />
+              <span className="w-2.5 h-2.5 rounded bg-[var(--status-active)]" />
               Arch B (Cached)
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-warning)]" />
+              <span className="w-2.5 h-2.5 rounded bg-[var(--status-warning)]" />
               Arch C (Async)
             </span>
             <span className="flex items-center gap-1.5 text-[var(--status-warning)]">
@@ -490,7 +498,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
         {/* Hovered Point Tooltip Pill */}
         {hoveredPoint && (
           <div className="flex items-center justify-center">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-xs font-mono shadow-xs">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-xs font-mono">
               <span className="font-bold">{hoveredPoint.rps} RPS</span>
               <span>·</span>
               <span>p95: {hoveredPoint.latency}ms</span>
@@ -512,7 +520,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
           return (
             <div
               key={cand.id}
-              className={`p-5 rounded-2xl border flex flex-col justify-between transition-all shadow-xs ${
+              className={`p-5 rounded-md border flex flex-col justify-between transition-all ${
                 isWinner
                   ? 'bg-[var(--surface-container-lowest)] border-[var(--status-active)]/50 ring-1 ring-[var(--status-active)]/20'
                   : 'bg-[var(--surface-container-lowest)] border-[var(--border-subtle)]'
@@ -520,12 +528,12 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider ${
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold uppercase tracking-wider ${
                     isWinner
                       ? 'bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20'
                       : 'bg-[var(--surface-container-high)] text-[var(--text-tertiary)] border border-[var(--border-subtle)]'
                   }`}>
-                    {isWinner ? 'Optimal Under Stress' : 'Candidate'}
+                    {isWinner ? 'Best Under Stress' : 'Candidate'}
                   </span>
 
                   <span className={`inline-flex items-center gap-1 text-[11px] font-mono font-semibold ${
@@ -569,7 +577,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
 
       {/* 6. Senior Architect Verdict Banner */}
       {stressData?.verdict && (
-        <div className="p-5 rounded-3xl bg-[var(--surface-container-high)] border border-[var(--border-subtle)] space-y-2 shadow-xs">
+        <div className="p-5 rounded-lg bg-[var(--surface-container-high)] border border-[var(--border-subtle)] space-y-2">
           <div className="flex items-center gap-2 text-xs font-mono font-bold text-[var(--accent-primary)] uppercase tracking-wider">
             <Award className="w-4 h-4" />
             <span>Senior Systems Architect Stress Verdict:</span>
@@ -589,7 +597,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
             setReadRatio(baseReadRatio);
             setTargetSla(baseSla);
           }}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-high)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+          className="flex items-center gap-1.5 px-4 py-2 rounded border border-[var(--border-subtle)] bg-[var(--surface-container-high)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset to Base Workload</span>
@@ -600,7 +608,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-full border border-[var(--border-subtle)] bg-transparent hover:bg-[var(--surface-container-high)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+              className="px-4 py-2 rounded border border-[var(--border-subtle)] bg-transparent hover:bg-[var(--surface-container-high)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
             >
               Close
             </button>
@@ -609,7 +617,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
           <button
             type="button"
             onClick={handleAdoptAsBaseline}
-            className="flex items-center gap-2 px-5 py-2 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold transition-all shadow-md cursor-pointer active:scale-95"
+            className="flex items-center gap-2 px-5 py-2 rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold transition-all shadow-md cursor-pointer"
           >
             <span>Adopt {effectiveQps} RPS as Workspace Baseline</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -621,12 +629,16 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
 
   if (isModal) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-fadeIn" role="dialog" aria-modal="true" aria-labelledby="stress-simulator-title">
         <div
           className="fixed inset-0"
           onClick={onClose}
         />
-        <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-[var(--surface-base)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 shadow-2xl z-10 scrollbar-thin scrollbar-thumb-[var(--border-muted)]">
+        <div
+          ref={dialogRef}
+          tabIndex={-1}
+          className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-[var(--elevated-folio)] border border-[var(--hairline-border)] rounded-lg p-6 sm:p-8 shadow-[var(--shadow-folio)] z-10 scrollbar-thin scrollbar-thumb-[var(--border-muted)] outline-none"
+        >
           {content}
         </div>
       </div>
@@ -634,7 +646,7 @@ export default function WhatIfStressTester({ isModal = false, onClose = null }) 
   }
 
   return (
-    <div className="p-6 sm:p-7 rounded-3xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] shadow-sm">
+    <div className="p-6 sm:p-7 rounded-lg bg-[var(--elevated-folio)] border border-[var(--hairline-border)]">
       {content}
     </div>
   );

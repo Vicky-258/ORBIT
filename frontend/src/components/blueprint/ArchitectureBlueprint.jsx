@@ -34,7 +34,7 @@ export default function ArchitectureBlueprint() {
       <section className="animate-stagger-2 pb-6 border-b border-[var(--border-subtle)] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
           <div>
-            <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight">
+            <h2 className="type-monograph-h2 text-base sm:text-lg text-[var(--text-primary)]">
               {isBuilder ? 'System Traffic Flow' : 'Interactive Topology Pipeline'}
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
@@ -43,9 +43,11 @@ export default function ArchitectureBlueprint() {
                 : 'Discrete-event request flow and node queue contention'}
             </p>
           </div>
-          <span className="text-[11px] font-mono text-[var(--text-tertiary)]">
-            {topologyStr}
-          </span>
+          {!isBuilder && (
+            <span className="text-[11px] font-mono text-[var(--text-tertiary)]">
+              {topologyStr}
+            </span>
+          )}
         </div>
 
         <ArchitectureTopology
@@ -56,7 +58,7 @@ export default function ArchitectureBlueprint() {
         {/* Hairline-divided Component Breakdown (Zero nested cards) */}
         {isBuilder && topologyParts.length > 0 && (
           <div className="pt-2 space-y-1.5">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-tertiary)]">
+            <div className="type-eyebrow text-[var(--text-tertiary)]">
               Stack Breakdown
             </div>
             <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">

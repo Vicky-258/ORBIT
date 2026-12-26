@@ -50,18 +50,18 @@ export default function ModelRegistryBrowser() {
   );
 
   return (
-    <div className="bg-[var(--surface-container-lowest)] rounded-3xl border border-[var(--border-subtle)] p-6 lg:p-7 space-y-6 shadow-sm font-sans">
+    <div className="bg-[var(--surface-container-lowest)] rounded-lg border border-[var(--border-subtle)] p-6 lg:p-7 space-y-6 font-sans">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[var(--border-subtle)]">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)]">
+            <div className="w-8 h-8 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)]">
               <Database className="w-4 h-4" />
             </div>
             <h2 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
               Active Empirical Component Models
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[10px] font-mono">
+            <span className="px-2.5 py-0.5 rounded bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[10px] font-mono">
               24 Models Active
             </span>
           </div>
@@ -78,7 +78,7 @@ export default function ModelRegistryBrowser() {
           type="button"
           onClick={fetchModels}
           disabled={loading}
-          className="h-8 px-3 rounded-full bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-all"
+          className="h-8 px-3 rounded bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-all"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -98,11 +98,11 @@ export default function ModelRegistryBrowser() {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="pl-9 pr-3 text-xs py-2 rounded-full bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors w-full"
+              className="pl-9 pr-3 text-xs py-2 rounded bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors w-full"
             />
           </div>
 
-          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--surface-container-low)] border border-[var(--border-subtle)] overflow-x-auto">
+          <div className="inline-flex items-center gap-1 p-1 rounded bg-[var(--surface-container-low)] border border-[var(--border-subtle)] overflow-x-auto">
             {['ALL', 'postgres', 'redis', 'kafka', 'api'].map((type) => (
               <button
                 key={type}
@@ -111,9 +111,9 @@ export default function ModelRegistryBrowser() {
                   setFilterType(type);
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1 rounded-full text-xs font-mono uppercase transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded text-xs font-mono uppercase transition-all cursor-pointer ${
                   filterType === type
-                    ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-semibold shadow-xs'
+                    ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-semibold'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)]/60'
                 }`}
               >
@@ -131,11 +131,11 @@ export default function ModelRegistryBrowser() {
       {/* Model Cards / Clean Data Table */}
       {loading ? (
         <div className="py-16 text-center text-[var(--text-secondary)] space-y-3">
-          <div className="w-8 h-8 border-2 border-[var(--accent-primary)] border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="w-8 h-8 border-2 border-[var(--accent-primary)] border-t-transparent rounded animate-spin mx-auto" />
           <p className="text-xs">Loading registered empirical models from SQLite...</p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-[var(--border-subtle)] overflow-hidden bg-[var(--surface-container-lowest)] shadow-xs">
+        <div className="rounded-md border border-[var(--border-subtle)] overflow-hidden bg-[var(--surface-container-lowest)]">
           <table className="w-full text-left">
             <thead>
               <tr className="bg-[var(--surface-container-low)] border-b border-[var(--border-subtle)]">
@@ -215,7 +215,7 @@ export default function ModelRegistryBrowser() {
               type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="h-8 px-3 rounded-full bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs font-semibold flex items-center gap-1 disabled:opacity-40 cursor-pointer transition-all"
+              className="h-8 px-3 rounded bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs font-semibold flex items-center gap-1 disabled:opacity-40 cursor-pointer transition-all"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Previous</span>
@@ -224,7 +224,7 @@ export default function ModelRegistryBrowser() {
               type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="h-8 px-3 rounded-full bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs font-semibold flex items-center gap-1 disabled:opacity-40 cursor-pointer transition-all"
+              className="h-8 px-3 rounded bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs font-semibold flex items-center gap-1 disabled:opacity-40 cursor-pointer transition-all"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />

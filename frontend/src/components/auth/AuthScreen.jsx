@@ -30,7 +30,7 @@ export default function AuthScreen({ onAuthenticated }) {
 
   return (
     <div className="min-h-screen w-screen flex items-center justify-center bg-[var(--surface-base)] text-[var(--text-primary)] p-4 font-sans">
-      <div className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] shadow-sm space-y-6">
+      <div className="w-full max-w-md p-6 sm:p-8 rounded-md bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] space-y-6">
         <div className="flex items-center gap-3">
           <OrbitLogo className="w-8 h-8" />
           <div>

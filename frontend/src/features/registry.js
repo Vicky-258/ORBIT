@@ -20,16 +20,16 @@ import ModelRegistryBrowser from './ModelRegistryBrowser';
 import CostSensitivityAnalyzer from './CostSensitivityAnalyzer';
 
 /**
- * Dynamic Feature Registry
- * 
- * To ADD a new feature:
+ * Dynamic Feature Registry (Extension-Only / Internal Ownership Model)
+ *
+ * Ownership: The primary ORBIT workspace renders consolidated canonical components
+ * (`ChatInterface`, `ArchitectureBlueprint`, `CompareOptions`, `TechnicalProof`).
+ * This registry is retained for internal/experimental extension modules and
+ * `FeatureManager` slot toggling without duplicating primary workflow navigation.
+ *
+ * To ADD a new extension feature:
  * 1. Create a component in `src/features/YourFeature/index.jsx`
  * 2. Add an entry to the `FEATURE_DEFINITIONS` list below (or call `registerFeature(...)`)
- * That's it! It automatically appears in the UI, navigation, and Feature Manager.
- * 
- * To REMOVE a feature:
- * - Either toggle it off in the Feature Manager UI at runtime, or set `defaultEnabled: false`,
- *   or remove its definition entry.
  */
 
 const FEATURE_DEFINITIONS = [

@@ -39,7 +39,7 @@ export default function WhyThisArchitecture({ recommendation = {}, candidates = 
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight">
+        <h2 className="type-monograph-h2 text-base sm:text-lg text-[var(--primary-ink)]">
           {isBuilder ? 'Why This Setup Works' : 'Architecture Rationale'}
         </h2>
         <p className="text-xs text-[var(--text-secondary)] mt-0.5">
@@ -70,7 +70,7 @@ export default function WhyThisArchitecture({ recommendation = {}, candidates = 
         <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
           {tradeOffs.map((item, idx) => (
             <div key={idx} className="py-2.5 flex items-start gap-2.5 text-[13px] text-[var(--text-secondary)]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)] mt-2 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded bg-[var(--status-warning)] mt-2 shrink-0" />
               <span className="leading-relaxed">{item}</span>
             </div>
           ))}

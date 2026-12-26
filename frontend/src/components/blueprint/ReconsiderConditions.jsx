@@ -69,7 +69,7 @@ export default function ReconsiderConditions({ conditions = [], winnerId = '' })
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight">
+        <h2 className="type-monograph-h2 text-base sm:text-lg text-[var(--primary-ink)]">
           {isBuilder ? 'When You Should Upgrade' : 'Operational Boundaries'}
         </h2>
         <p className="text-xs text-[var(--text-secondary)] mt-0.5">

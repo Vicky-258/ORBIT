@@ -11,7 +11,7 @@ export default function AdvancedSettings() {
   };
 
   return (
-    <div className="border border-[var(--border-subtle)] rounded-2xl overflow-hidden bg-[var(--surface-container-mid)] font-sans">
+    <div className="border border-[var(--border-subtle)] rounded-md overflow-hidden bg-[var(--surface-container-mid)] font-sans">
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}

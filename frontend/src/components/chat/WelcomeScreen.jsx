@@ -90,37 +90,37 @@ export default function WelcomeScreen({ onSelectPrompt, onCustomizePrompt = null
   };
 
   return (
-    <div className="flex-1 flex flex-col items-start justify-center w-full max-w-3xl mx-auto px-6 py-8 select-none">
+    <div className="flex flex-col items-start w-full max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-16 select-none">
       {/* 1. Editorial Header */}
-      <div className="animate-orbit-enter space-y-2 mb-7">
-        <div className="text-[11px] font-mono uppercase tracking-widest text-[var(--text-tertiary)]">
+      <div className="animate-orbit-enter space-y-2.5 mb-6">
+        <div className="type-eyebrow text-[var(--secondary-ink)]">
           Architecture Drafting Desk
         </div>
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
+        <h1 className="type-monograph-h1 text-2xl sm:text-[30px] text-[var(--primary-ink)]">
           Describe your app. Get a verified backend blueprint.
         </h1>
-        <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-2xl">
+        <p className="text-[13px] sm:text-sm text-[var(--secondary-ink)] leading-[1.6] max-w-2xl">
           Write what you are building in plain English. ORBIT models the traffic, compares trade-offs, and estimates monthly hosting costs before you write code.
         </p>
       </div>
 
       {/* 2. Quick Estimator Strip (Hairline-bounded, zero card nesting) */}
-      <div className="animate-stagger-1 w-full py-4 border-y border-[var(--border-subtle)] mb-7 space-y-3">
+      <div className="animate-stagger-1 w-full py-4 border-y border-[var(--hairline-border)] mb-6 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-[var(--text-primary)]">
+          <span className="text-xs font-medium text-[var(--primary-ink)]">
             Quick Estimator
           </span>
-          <span className="text-[11px] text-[var(--text-tertiary)]">
-            Translate scale & budget into a specification
+          <span className="text-[11px] text-[var(--secondary-ink)]">
+            Translate scale &amp; budget into a specification
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1.55fr_0.9fr_auto] gap-2">
           <select
             aria-label="Expected Users"
             value={scaleId}
             onChange={(e) => setScaleId(e.target.value)}
-            className="h-9 px-2.5 rounded-md bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--border-focus)] cursor-pointer"
+            className="h-9 pl-2.5 pr-7 rounded bg-[var(--elevated-folio)] border border-[var(--hairline-border)] text-xs text-[var(--primary-ink)] outline-none focus:border-[var(--signal-emerald)] cursor-pointer font-mono tabular-nums"
           >
             {QUICK_SCALES.map((s) => (
               <option key={s.id} value={s.id}>{s.label}</option>
@@ -131,7 +131,7 @@ export default function WelcomeScreen({ onSelectPrompt, onCustomizePrompt = null
             aria-label="Top Priority"
             value={priorityId}
             onChange={(e) => setPriorityId(e.target.value)}
-            className="h-9 px-2.5 rounded-md bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--border-focus)] cursor-pointer"
+            className="h-9 pl-2.5 pr-7 rounded bg-[var(--elevated-folio)] border border-[var(--hairline-border)] text-xs text-[var(--primary-ink)] outline-none focus:border-[var(--signal-emerald)] cursor-pointer"
           >
             {QUICK_PRIORITIES.map((p) => (
               <option key={p.id} value={p.id}>{p.label}</option>
@@ -142,7 +142,7 @@ export default function WelcomeScreen({ onSelectPrompt, onCustomizePrompt = null
             aria-label="Monthly Budget"
             value={budgetUsd}
             onChange={(e) => setBudgetUsd(Number(e.target.value))}
-            className="h-9 px-2.5 rounded-md bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--border-focus)] cursor-pointer"
+            className="h-9 pl-2.5 pr-7 rounded bg-[var(--elevated-folio)] border border-[var(--hairline-border)] text-xs text-[var(--primary-ink)] outline-none focus:border-[var(--signal-emerald)] cursor-pointer font-mono tabular-nums"
           >
             {QUICK_BUDGETS.map((b) => (
               <option key={b} value={b}>Budget: ${b}/mo</option>
@@ -160,13 +160,13 @@ export default function WelcomeScreen({ onSelectPrompt, onCustomizePrompt = null
         </div>
       </div>
 
-      {/* 3. Swiss 2×2 Hairline Grid of Starter Blueprints */}
+      {/* 3. 2×2 Hairline Grid of Reference Blueprints */}
       <div className="animate-stagger-2 w-full space-y-2.5">
-        <div className="text-[11px] font-mono uppercase tracking-widest text-[var(--text-tertiary)]">
+        <div className="type-eyebrow text-[var(--secondary-ink)]">
           Reference Blueprints
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-md overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[var(--hairline-border)] border border-[var(--hairline-border)] rounded-md overflow-hidden">
           {STARTER_ARCHETYPES.map((item) => (
             <div
               key={item.id}
@@ -174,22 +174,22 @@ export default function WelcomeScreen({ onSelectPrompt, onCustomizePrompt = null
               tabIndex={0}
               onClick={() => onSelectPrompt(item.prompt)}
               onKeyDown={(e) => e.key === 'Enter' && onSelectPrompt(item.prompt)}
-              className="group bg-[var(--surface-container-mid)] hover:bg-[var(--surface-container-high)] p-4 text-left flex flex-col justify-between gap-3 cursor-pointer transition-colors"
+              className="group bg-[var(--elevated-folio)] hover:bg-[var(--subtle-recess)] p-4 text-left flex flex-col justify-between gap-3 cursor-pointer transition-colors"
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-tertiary)]">
+                  <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] text-[var(--secondary-ink)]">
                     {item.tag}
                   </span>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                     <button
                       type="button"
                       onClick={(e) => handleCopy(item.id, item.prompt, e)}
                       title="Copy prompt"
-                      className="p-1 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                      className="p-1 rounded text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] cursor-pointer"
                     >
                       {copiedId === item.id ? (
-                        <Check className="w-3 h-3 text-[var(--status-active)]" />
+                        <Check className="w-3 h-3 text-[var(--signal-emerald)]" />
                       ) : (
                         <Copy className="w-3 h-3" />
                       )}
@@ -202,22 +202,22 @@ export default function WelcomeScreen({ onSelectPrompt, onCustomizePrompt = null
                           onCustomizePrompt(item.prompt);
                         }}
                         title="Edit prompt"
-                        className="p-1 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                        className="p-1 rounded text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] cursor-pointer"
                       >
                         <Pencil className="w-3 h-3" />
                       </button>
                     )}
                   </div>
                 </div>
-                <h3 className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+                <h2 className="text-sm font-semibold tracking-[-0.01em] text-[var(--primary-ink)] group-hover:text-[var(--signal-emerald)] transition-colors">
                   {item.title}
-                </h3>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                </h2>
+                <p className="text-xs text-[var(--secondary-ink)] leading-relaxed">
                   {item.summary}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-tertiary)] pt-2 border-t border-[var(--border-subtle)]">
+              <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--secondary-ink)] pt-2 border-t border-[var(--hairline-border)]">
                 <span>{item.metrics}</span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>

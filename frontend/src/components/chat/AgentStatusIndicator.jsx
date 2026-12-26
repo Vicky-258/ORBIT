@@ -74,39 +74,39 @@ export default function AgentStatusIndicator({
   // ---------------------------------------------------------------------------
   if (isComplete) {
     return (
-      <div className="my-2 w-full max-w-2xl font-sans animate-in fade-in duration-300">
-        <div className="rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] shadow-xs overflow-hidden transition-all duration-200">
-          {/* Collapsed Bar: Clickable Header Bead */}
+      <div className="my-2 w-full max-w-2xl font-sans animate-orbit-enter">
+        <div className="rounded-md bg-[var(--subtle-recess)] border border-[var(--hairline-border)] overflow-hidden transition-colors duration-200">
+          {/* Collapsed Bar: Clickable Header Strip */}
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--surface-container-low)]/50 transition-colors"
+            className="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--surface-container-high)]/50 transition-colors"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-6 h-6 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20 flex items-center justify-center shrink-0">
+              <div className="w-5 h-5 rounded bg-[var(--accent-tint)] text-[var(--signal-emerald)] border border-[var(--signal-emerald)]/25 flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-3.5 h-3.5" />
               </div>
 
               <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <span className="text-xs font-bold text-[var(--text-primary)]">
-                  SimPy Grounded Verification Complete
+                <span className="text-xs font-semibold text-[var(--primary-ink)]">
+                  Benchmark Verification Complete
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[10px] font-mono">
-                  <Activity className="w-3 h-3 text-[var(--status-active)]" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--elevated-folio)] text-[var(--secondary-ink)] border border-[var(--hairline-border)] text-[10px] font-mono tabular-nums">
+                  <Activity className="w-3 h-3 text-[var(--signal-emerald)]" />
                   {qps} RPS
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[10px] font-mono">
-                  <Layers className="w-3 h-3 text-[var(--accent-primary)]" />
-                  {topologiesCount} Topologies Evaluated
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--elevated-folio)] text-[var(--secondary-ink)] border border-[var(--hairline-border)] text-[10px] font-mono tabular-nums">
+                  <Layers className="w-3 h-3 text-[var(--secondary-ink)]" />
+                  {topologiesCount} Topologies
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0 text-xs font-mono text-[var(--text-tertiary)] hover:text-[var(--text-primary)]">
+            <div className="flex items-center gap-1.5 shrink-0 text-xs font-mono text-[var(--secondary-ink)] hover:text-[var(--primary-ink)]">
               <span className="hidden sm:inline text-[11px]">
                 {isExpanded ? 'Hide Trace' : 'View Trace'}
               </span>
-              <div className="p-1 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)]">
+              <div className="p-1 rounded bg-[var(--elevated-folio)] border border-[var(--hairline-border)] text-[var(--secondary-ink)]">
                 {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </div>
             </div>
@@ -114,7 +114,7 @@ export default function AgentStatusIndicator({
 
           {/* Expanded Drawer: Full Mathematical Audit & Guardrail Verification */}
           {isExpanded && (
-            <div className="px-5 pb-5 pt-2 border-t border-[var(--border-subtle)] bg-[var(--surface-container-low)]/40 space-y-4 animate-in slide-in-from-top-2 duration-200">
+            <div className="px-4 pb-4 pt-3 border-t border-[var(--hairline-border)] bg-[var(--primary-sheet)] space-y-3 animate-orbit-enter">
               {/* Summary telemetry badge */}
               <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] font-mono flex-wrap gap-2 pt-1">
                 <div className="flex items-center gap-1.5">
@@ -138,17 +138,17 @@ export default function AgentStatusIndicator({
                     return (
                       <div
                         key={st.id}
-                        className="p-2.5 rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] flex items-start gap-3 text-xs"
+                        className="p-2.5 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] flex items-start gap-2.5 text-xs"
                       >
-                        <div className="w-5 h-5 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-4 h-4 rounded bg-[var(--accent-tint)] text-[var(--signal-emerald)] flex items-center justify-center shrink-0 mt-0.5">
                           <CheckCircle2 className="w-3 h-3" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                            <IconComp className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                          <div className="font-medium text-[var(--primary-ink)] flex items-center gap-1.5">
+                            <IconComp className="w-3.5 h-3.5 text-[var(--signal-emerald)]" />
                             <span>{st.label}</span>
                           </div>
-                          <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-snug">
+                          <p className="text-[11px] text-[var(--secondary-ink)] mt-0.5 leading-snug">
                             {st.sub}
                           </p>
                         </div>
@@ -179,40 +179,32 @@ export default function AgentStatusIndicator({
   }
 
   // ---------------------------------------------------------------------------
-  // B. ACTIVE RUNNING STATE: Ambient Pulse Radar & Progressive Step Track
+  // B. ACTIVE RUNNING STATE: Calm Progressive Step Track
   // ---------------------------------------------------------------------------
   return (
-    <div className="my-2 w-full max-w-2xl font-sans animate-in fade-in duration-200">
-      <div className="p-4 sm:p-5 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] shadow-sm space-y-3.5">
-        {/* Top Header Row with Orbital Radar Pulse */}
+    <div className="my-2 w-full max-w-2xl font-sans animate-orbit-enter">
+      <div className="p-4 rounded-md bg-[var(--subtle-recess)] border border-[var(--hairline-border)] space-y-3">
         <div className="flex items-center gap-3">
-          {/* Radar Pulse Animation */}
-          <div className="relative shrink-0 flex items-center justify-center w-7 h-7">
-            <span
-              className="absolute inset-0 rounded-full bg-[var(--accent-primary)]/20 animate-ping"
-              style={{ animationDuration: '1.4s' }}
-            />
-            <div className="relative z-10 w-3.5 h-3.5 rounded-full bg-[var(--accent-primary)] shadow-[0_0_12px_var(--accent-glow)]" />
-          </div>
+          <div className="w-2.5 h-2.5 rounded-[2px] bg-[var(--signal-emerald)] shrink-0" />
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[var(--text-primary)] truncate">
-                {activeStage?.label || 'Calibrating Distributed Infrastructure Physics...'}
+              <span className="text-xs font-semibold text-[var(--primary-ink)] truncate">
+                {activeStage?.label || 'Calibrating Infrastructure Physics...'}
               </span>
-              <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] shrink-0">
+              <span className="text-[10px] font-mono tabular-nums font-medium px-2 py-0.5 rounded bg-[var(--elevated-folio)] border border-[var(--hairline-border)] text-[var(--secondary-ink)] shrink-0">
                 STAGE {Math.min(animatedIndex + 1, VERIFICATION_STAGES.length)} / {VERIFICATION_STAGES.length}
               </span>
             </div>
 
-            <p className="text-[11px] text-[var(--text-secondary)] font-mono truncate mt-0.5">
+            <p className="text-[11px] text-[var(--secondary-ink)] font-mono truncate mt-0.5">
               {activeStage?.sub || 'Executing discrete-event queueing simulation under offered load...'}
             </p>
           </div>
         </div>
 
-        {/* Multi-Segment Orbital Telemetry Track */}
-        <div className="flex gap-1.5 items-center pt-1">
+        {/* Multi-Segment Telemetry Track */}
+        <div className="flex gap-1.5 items-center pt-0.5">
           {VERIFICATION_STAGES.map((step, idx) => {
             const isDone = idx < animatedIndex;
             const isActive = idx === animatedIndex;
@@ -220,12 +212,12 @@ export default function AgentStatusIndicator({
               <div
                 key={step.id}
                 title={step.label}
-                className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
+                className={`h-1 flex-1 rounded-[2px] transition-colors duration-200 ${
                   isDone
-                    ? 'bg-[var(--status-active)] shadow-[0_0_6px_rgba(78,130,90,0.4)]'
+                    ? 'bg-[var(--signal-emerald)]'
                     : isActive
-                    ? 'bg-[var(--accent-primary)] shadow-[0_0_8px_var(--accent-glow)] animate-pulse'
-                    : 'bg-[var(--surface-container-high)] opacity-40'
+                    ? 'bg-[var(--signal-emerald)]/60'
+                    : 'bg-[var(--hairline-border)]'
                 }`}
               />
             );

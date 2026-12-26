@@ -31,7 +31,7 @@ export default function UncertaintyPanel() {
 
   return (
     <div className="space-y-4 text-xs font-sans">
-      <div className="p-5 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] space-y-1.5 shadow-xs">
+      <div className="p-5 rounded-md bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] space-y-1.5">
         <span className="font-bold text-[var(--text-primary)]">Scientific Uncertainty &amp; Limitation Disclosures</span>
         <p className="text-[var(--text-secondary)] leading-relaxed">
           In alignment with ORBIT empirical integrity guidelines, all heuristic bounds and model limitations are disclosed openly to prevent overconfident architectural conclusions.
@@ -42,14 +42,14 @@ export default function UncertaintyPanel() {
         {uncertaintyItems.map((item, idx) => (
           <div
             key={idx}
-            className="p-4 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] shadow-xs space-y-2 text-xs hover:border-[var(--border-muted)] transition-all"
+            className="p-4 rounded-md bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] space-y-2 text-xs hover:border-[var(--border-muted)] transition-all"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-[var(--text-primary)] flex items-center gap-2">
                 <Info className="w-4 h-4 text-[var(--text-tertiary)] shrink-0" />
                 <span>{item.title}</span>
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[10px] font-mono shrink-0">
+              <span className="px-2.5 py-0.5 rounded bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[10px] font-mono shrink-0">
                 {item.badge}
               </span>
             </div>

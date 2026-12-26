@@ -20,12 +20,12 @@ export default function EvidenceDisclosure() {
 
   if (loading) {
     return (
-      <div className="glass-panel p-8 text-center py-16 space-y-4">
-        <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <div className="text-base font-semibold text-slate-200">
+      <div className="vellum-panel p-8 text-center py-16 space-y-4">
+        <div className="w-10 h-10 border-2 border-[var(--signal-emerald)] border-t-transparent rounded animate-spin mx-auto"></div>
+        <div className="text-base font-semibold text-[var(--primary-ink)]">
           Auditing Evidence Provenance & Scientific Epistemics...
         </div>
-        <p className="text-xs text-slate-400 max-w-md mx-auto">
+        <p className="text-xs text-[var(--secondary-ink)] max-w-md mx-auto">
           Validating parameter boundaries, tagging empirical measurements, and generating zero-hallucination provenance matrix.
         </p>
       </div>
@@ -42,9 +42,9 @@ export default function EvidenceDisclosure() {
   const manifestHash = sectionE?.manifest_sha256 || FROZEN_MANIFEST_SHA256;
 
   return (
-    <div className="glass-panel p-6 sm:p-8 space-y-6">
+    <div className="vellum-panel p-6 sm:p-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--hairline-border)] pb-5">
         <div>
           <div className="flex items-center gap-2.5">
             <span className="badge badge-indigo text-xs">Section E</span>
@@ -52,7 +52,7 @@ export default function EvidenceDisclosure() {
               Evidence Limitations & Epistemic Breakdown
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-[var(--secondary-ink)] mt-1">
             Zero-hallucination guarantee: every metric and parameter is explicitly classified by scientific provenance.
           </p>
         </div>
@@ -65,29 +65,29 @@ export default function EvidenceDisclosure() {
 
       {/* Epistemic Badges Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-900/40 space-y-1">
-          <div className="text-xs text-emerald-400 font-bold flex items-center gap-1.5">
+        <div className="p-4 rounded-md bg-[var(--accent-tint)] border border-[var(--signal-emerald)]/30 space-y-1">
+          <div className="text-xs text-[var(--signal-emerald)] font-bold flex items-center gap-1.5">
             <CheckCircle className="w-3.5 h-3.5" /> Measured Empirical
           </div>
-          <div className="text-xs text-slate-300">
+          <div className="text-xs text-[var(--primary-ink)]">
             Reconciled Phase 4F.4.5 live pgbench pilot on PostgreSQL 16
           </div>
         </div>
 
         <div className="p-4 rounded-xl bg-indigo-950/20 border border-indigo-900/40 space-y-1">
-          <div className="text-xs text-indigo-400 font-bold flex items-center gap-1.5">
+          <div className="text-xs text-[var(--signal-emerald)] font-bold flex items-center gap-1.5">
             <Cpu className="w-3.5 h-3.5" /> Model-Derived
           </div>
-          <div className="text-xs text-slate-300">
+          <div className="text-xs text-[var(--primary-ink)]">
             Fitted regression component models within validated parameter bounds
           </div>
         </div>
 
         <div className="p-4 rounded-xl bg-cyan-950/20 border border-cyan-900/40 space-y-1">
-          <div className="text-xs text-cyan-400 font-bold flex items-center gap-1.5">
+          <div className="text-xs text-[var(--signal-emerald)] font-bold flex items-center gap-1.5">
             <Layers className="w-3.5 h-3.5" /> Simulation-Derived
           </div>
-          <div className="text-xs text-slate-300">
+          <div className="text-xs text-[var(--primary-ink)]">
             Deterministic SimPy discrete-event queuing and concurrency dynamics
           </div>
         </div>
@@ -96,7 +96,7 @@ export default function EvidenceDisclosure() {
           <div className="text-xs text-amber-400 font-bold flex items-center gap-1.5">
             <HelpCircle className="w-3.5 h-3.5" /> Agent-Assumed
           </div>
-          <div className="text-xs text-slate-300">
+          <div className="text-xs text-[var(--primary-ink)]">
             Default operational parameters filled when omitted in user prompt
           </div>
         </div>
@@ -105,10 +105,10 @@ export default function EvidenceDisclosure() {
       {/* Epistemic Items Table */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--primary-ink)]">
             Detailed Epistemic Provenance Matrix
           </h3>
-          <span className="text-[11px] text-slate-500 font-mono">
+          <span className="text-[11px] text-[var(--secondary-ink)] font-mono">
             {sectionE ? 'Live Run Parameters' : 'Baseline System Parameters'}
           </span>
         </div>
@@ -144,13 +144,13 @@ export default function EvidenceDisclosure() {
                         {item.category || 'Derived'}
                       </span>
                     </td>
-                    <td className="font-semibold text-slate-200 text-xs">
+                    <td className="font-semibold text-[var(--primary-ink)] text-xs">
                       {item.parameter || item.key}
                     </td>
-                    <td className="font-mono text-xs text-slate-300">
+                    <td className="font-mono text-xs text-[var(--primary-ink)]">
                       {String(item.value)}
                     </td>
-                    <td className="text-xs text-slate-400 font-mono">
+                    <td className="text-xs text-[var(--secondary-ink)] font-mono">
                       {item.provenance || item.source || 'ORBIT Component Registry'}
                     </td>
                     <td>
@@ -167,13 +167,13 @@ export default function EvidenceDisclosure() {
       </div>
 
       {/* Scientific Integrity Sign-off */}
-      <div className="p-4 sm:p-5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+      <div className="p-4 sm:p-5 rounded-md bg-[var(--subtle-recess)] border border-[var(--hairline-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
         <div>
-          <span className="text-slate-400">Authorized Manifest SHA-256: </span>
-          <span className="font-mono text-indigo-300 break-all font-semibold">{manifestHash}</span>
+          <span className="text-[var(--secondary-ink)]">Authorized Manifest SHA-256: </span>
+          <span className="font-mono text-[var(--signal-emerald)] break-all font-semibold">{manifestHash}</span>
         </div>
-        <div className="flex items-center gap-2 text-slate-300 shrink-0">
-          <FileCheck2 className="w-4 h-4 text-emerald-400" />
+        <div className="flex items-center gap-2 text-[var(--primary-ink)] shrink-0">
+          <FileCheck2 className="w-4 h-4 text-[var(--signal-emerald)]" />
           <span>No synthetic data substituted for empirical measurements</span>
         </div>
       </div>

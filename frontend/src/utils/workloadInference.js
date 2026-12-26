@@ -26,7 +26,7 @@ export function inferWorkloadFromPrompt(promptText) {
     explanations: {
       qps: 'Estimated baseline load for early production services',
       p95_sla_ms: 'Standard web application p95 latency ceiling (< 100 ms)',
-      read_ratio: 'Standard read-heavy access pattern (90% reads, 10% writes)',
+      read_ratio: 'Read-heavy interactive access pattern',
       budget_usd: 'Standard lean cloud infrastructure allocation ($250/mo)',
     },
     humanGuide: {

@@ -128,30 +128,25 @@ export default function ArchitectureTopology({
   }, [displayNodes, nodeTelemetry]);
 
   return (
-    <div className="w-full rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] overflow-hidden shadow-xs space-y-0 transition-colors">
+    <div className="w-full rounded-md bg-[var(--subtle-recess)] border border-[var(--hairline-border)] overflow-hidden space-y-0 transition-colors">
       {/* 1. Interactive Control Header Strip */}
       {interactive && (
-        <div className="px-5 py-3.5 bg-[var(--surface-container-lowest)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-          {/* Left: Living Status Badge */}
+        <div className="px-5 py-3.5 bg-[var(--primary-sheet)] border-b border-[var(--hairline-border)] flex flex-wrap items-center justify-between gap-3">
+          {/* Left: Living Status Indicator */}
           <div className="flex items-center gap-2.5">
-            <span className="relative flex h-2.5 w-2.5">
-              {isPlaying && (
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--status-active)] opacity-75" />
-              )}
-              <span
-                className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                  isPlaying ? 'bg-[var(--status-active)]' : 'bg-[var(--text-tertiary)]'
-                }`}
-              />
-            </span>
+            <span
+              className={`inline-block rounded-[2px] h-2 w-2 shrink-0 ${
+                isPlaying ? 'bg-[var(--signal-emerald)]' : 'bg-[var(--secondary-ink)]'
+              }`}
+            />
             <div>
-              <div className="text-[11px] font-mono font-bold tracking-wider text-[var(--text-primary)] uppercase flex items-center gap-1.5">
+              <div className="text-[11px] font-mono font-semibold tracking-wider text-[var(--primary-ink)] uppercase flex items-center gap-1.5">
                 <span>Living Topology Visualizer</span>
-                <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] font-normal">
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] text-[var(--secondary-ink)] font-normal">
                   60 FPS SimPy Stream
                 </span>
               </div>
-              <div className="text-[10px] font-mono text-[var(--text-tertiary)]">
+              <div className="text-[10px] font-mono tabular-nums text-[var(--secondary-ink)]">
                 Calibrated under {effectiveRps} RPS offered load
               </div>
             </div>
@@ -168,7 +163,7 @@ export default function ArchitectureTopology({
                   onClick={() => setLoadMultiplier(preset)}
                   className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
                     loadMultiplier === preset && !isSpiking
-                      ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-bold shadow-xs'
+                      ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-bold'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -203,7 +198,7 @@ export default function ArchitectureTopology({
               className={`h-8 px-3 rounded-lg text-xs font-mono font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                 isSpiking
                   ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-[0_0_12px_rgba(244,63,94,0.3)] animate-pulse'
-                  : 'bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-[var(--text-primary)] border border-[var(--border-subtle)] active:scale-95'
+                  : 'bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
               }`}
               title="Inject a sudden +1,000 RPS burst for 3 seconds"
             >
@@ -215,7 +210,7 @@ export default function ArchitectureTopology({
             <button
               type="button"
               onClick={() => setIsPlaying((p) => !p)}
-              className="h-8 w-8 rounded-lg bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+              className="h-8 w-8 rounded-lg bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
               title={isPlaying ? 'Pause simulation stream' : 'Resume simulation stream'}
             >
               {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
@@ -226,7 +221,7 @@ export default function ArchitectureTopology({
               <button
                 type="button"
                 onClick={handleResetBaseline}
-                className="h-8 w-8 rounded-lg bg-[var(--surface-container-low)] hover:bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+                className="h-8 w-8 rounded-lg bg-[var(--surface-container-low)] hover:bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
                 title="Reset simulation to 1.0x baseline"
               >
                 <RotateCcw className="w-3 h-3" />
@@ -320,7 +315,7 @@ export default function ArchitectureTopology({
                         }`}
                       >
                         <span
-                          className={`w-1.5 h-1.5 rounded-full ${
+                          className={`w-1.5 h-1.5 rounded ${
                             tele.queueStatus === 'contention'
                               ? 'bg-rose-500 animate-pulse'
                               : tele.queueStatus === 'elevated'
@@ -365,15 +360,15 @@ export default function ArchitectureTopology({
                       <div className="space-y-1">
                         <div className="flex justify-between text-[10px] font-mono">
                           <span className="text-[var(--status-active)] font-semibold flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-active)] inline-block" />
+                            <span className="w-1.5 h-1.5 rounded bg-[var(--status-active)] inline-block" />
                             Hit {tele.hitRatePct}%
                           </span>
                           <span className="text-[var(--status-warning)] font-semibold flex items-center gap-1">
                             Miss {tele.missRatePct}%
-                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)] inline-block" />
+                            <span className="w-1.5 h-1.5 rounded bg-[var(--status-warning)] inline-block" />
                           </span>
                         </div>
-                        <div className="w-full bg-[var(--surface-container-high)] h-1.5 rounded-full overflow-hidden flex">
+                        <div className="w-full bg-[var(--surface-container-high)] h-1.5 rounded overflow-hidden flex">
                           <div
                             className="h-full bg-[var(--status-active)] transition-all duration-300"
                             style={{ width: `${tele.hitRatePct}%` }}
@@ -403,9 +398,9 @@ export default function ArchitectureTopology({
                             {tele.saturationPct}%
                           </span>
                         </div>
-                        <div className="w-full bg-[var(--surface-container-high)] h-1.5 rounded-full overflow-hidden">
+                        <div className="w-full bg-[var(--surface-container-high)] h-1.5 rounded overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all duration-300 ${
+                            className={`h-full rounded transition-all duration-300 ${
                               tele.saturationPct > 85
                                 ? 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.5)]'
                                 : tele.saturationPct > 60
@@ -427,9 +422,9 @@ export default function ArchitectureTopology({
                             {tele.saturationPct}%
                           </span>
                         </div>
-                        <div className="w-full bg-[var(--surface-container-high)] h-1.5 rounded-full overflow-hidden">
+                        <div className="w-full bg-[var(--surface-container-high)] h-1.5 rounded overflow-hidden">
                           <div
-                            className="h-full bg-[var(--accent-primary)] rounded-full transition-all duration-300"
+                            className="h-full bg-[var(--accent-primary)] rounded transition-all duration-300"
                             style={{ width: `${Math.min(100, tele.saturationPct)}%` }}
                           />
                         </div>
@@ -468,7 +463,7 @@ export default function ArchitectureTopology({
         <div className="flex items-center flex-wrap gap-3">
           <span className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
             <span
-              className={`w-2 h-2 rounded-full ${
+              className={`w-2 h-2 rounded ${
                 systemP95 > slaTargetMs
                   ? 'bg-[var(--status-danger)]'
                   : isPlaying
@@ -612,16 +607,18 @@ function LivingCanvasHighway({
       const cacheIdx = nodes.findIndex((n) => n.type === 'cache');
       if (cacheIdx !== -1) {
         const cacheX = getStationX(cacheIdx);
+        const arcRadius = (lowerRailY - upperRailY) / 2;
         ctx.strokeStyle = emeraldColor;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(cacheX, (upperRailY + lowerRailY) / 2, (lowerRailY - upperRailY) / 2, -Math.PI / 2, Math.PI / 2, false);
+        ctx.arc(cacheX, (upperRailY + lowerRailY) / 2, arcRadius, -Math.PI / 2, Math.PI / 2, false);
         ctx.stroke();
 
-        // Label on arc
-        ctx.font = 'bold 9px monospace';
+        // Label cleanly outside the semicircular return arc
+        ctx.font = '600 9px monospace';
         ctx.fillStyle = emeraldColor;
-        ctx.fillText('⚡ 86% Hit (<1ms)', cacheX + 8, (upperRailY + lowerRailY) / 2 + 3);
+        ctx.textAlign = 'left';
+        ctx.fillText('86% Hit (<1ms)', cacheX + arcRadius + 6, (upperRailY + lowerRailY) / 2 + 3);
       }
 
       // 2. Draw Station Hub Beacons
@@ -804,15 +801,12 @@ function LivingCanvasHighway({
             ctx.fill();
           }
 
-          // Draw active particle bead
+          // Draw active particle bead (Vellum restraint: crisp bead, no neon shadowBlur)
           ctx.globalAlpha = 1.0;
           ctx.fillStyle = p.color;
-          ctx.shadowColor = p.color;
-          ctx.shadowBlur = 6;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, 3.25, 0, Math.PI * 2);
           ctx.fill();
-          ctx.shadowBlur = 0; // Reset blur
         }
       }
       particlesRef.current = activeParticles;
@@ -837,11 +831,12 @@ function LivingCanvasHighway({
           ctx.arc(rip.x, rip.y, rip.radius, 0, Math.PI * 2);
           ctx.stroke();
 
-          if (rip.text) {
-            ctx.font = 'bold 9px monospace';
+          if (rip.text && rip.alpha > 0.25) {
+            ctx.globalAlpha = Math.min(1, rip.alpha * 1.35);
+            ctx.font = '600 9px monospace';
             ctx.fillStyle = rip.color;
             ctx.textAlign = 'center';
-            ctx.fillText(rip.text, rip.x, rip.y - rip.radius - 2);
+            ctx.fillText(rip.text, rip.x, upperRailY + 14);
           }
         }
       }

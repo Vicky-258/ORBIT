@@ -37,3 +37,7 @@ addopts = "-m 'not live'"
 markers = [
     "live: marks live integration tests requiring external API keys",
 ]
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["orbit*"]
+exclude = ["tests*", "data*", "frontend*"]

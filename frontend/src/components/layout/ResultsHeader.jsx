@@ -74,13 +74,13 @@ export default function ResultsHeader() {
   ];
 
   return (
-    <header className="border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)]/95 backdrop-blur-md px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 shrink-0 z-20 overflow-x-auto scrollbar-none">
+    <header className="border-b border-[var(--hairline-border)] bg-[var(--primary-sheet)] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 shrink-0 z-20 overflow-x-auto scrollbar-none">
       {/* Left: Back to Chat + Breadcrumb */}
       <div className="flex items-center gap-3 shrink-0">
         <button
           type="button"
           onClick={goToChat}
-          className="h-8 px-3 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer flex items-center gap-1.5 shadow-xs whitespace-nowrap shrink-0"
+          className="h-8 px-3 rounded border border-[var(--border-subtle)] bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
           title="Return to conversational chat (Esc)"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -105,7 +105,7 @@ export default function ResultsHeader() {
               isWinner: true,
             });
           }}
-          className="h-8 px-3 rounded-full border border-[var(--border-focus)]/40 bg-[var(--accent-highlight)] hover:bg-[var(--accent-primary)] text-xs font-semibold text-[var(--accent-primary)] hover:text-[var(--text-on-accent)] transition-all cursor-pointer flex items-center gap-1.5 shadow-xs whitespace-nowrap shrink-0"
+          className="h-8 px-3 rounded border border-[var(--border-focus)]/40 bg-[var(--accent-highlight)] hover:bg-[var(--accent-primary)] text-xs font-semibold text-[var(--accent-primary)] hover:text-[var(--text-on-accent)] transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0"
           title="Return to Chat with active architecture context pinned"
         >
           <MessageSquare className="w-3.5 h-3.5" />
@@ -120,7 +120,7 @@ export default function ResultsHeader() {
       </div>
 
       {/* Center: Clean Linear-Style Tab Switcher */}
-      <nav className="inline-flex items-center gap-1 bg-[var(--surface-container-mid)] p-1 rounded-full border border-[var(--border-subtle)] shadow-inner shrink-0 whitespace-nowrap">
+      <nav className="inline-flex items-center gap-1 bg-[var(--surface-container-mid)] p-1 rounded border border-[var(--border-subtle)] shadow-inner shrink-0 whitespace-nowrap">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -130,9 +130,9 @@ export default function ResultsHeader() {
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3.5 sm:px-4 py-1.5 rounded text-xs font-medium flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-semibold shadow-xs'
+                  ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-semibold'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)]/60'
               }`}
             >
@@ -148,7 +148,7 @@ export default function ResultsHeader() {
         {/* Workload Parameter Pill */}
         <div
           onClick={goToPrompt}
-          className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] font-mono hover:border-[var(--border-muted)] cursor-pointer transition-colors shadow-xs"
+          className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] font-mono hover:border-[var(--border-muted)] cursor-pointer transition-colors"
           title="Operational constraints evaluated in SimPy. Click to modify in Tuning Studio."
         >
           <Activity className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
@@ -163,7 +163,7 @@ export default function ResultsHeader() {
         {isStale && (
           <div
             onClick={goToPrompt}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[var(--status-warning)]/10 border border-[var(--status-warning)]/20 text-[var(--status-warning)] text-xs font-medium cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded bg-[var(--status-warning)]/10 border border-[var(--status-warning)]/20 text-[var(--status-warning)] text-xs font-medium cursor-pointer"
             title="Inputs modified. Click to view or re-run."
           >
             <AlertTriangle className="w-3.5 h-3.5" />
@@ -176,7 +176,7 @@ export default function ResultsHeader() {
           type="button"
           onClick={toggleTheme}
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
-          className="p-1.5 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-xs"
+          className="p-1.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
         >
           {theme === 'dark' ? <Sun className="w-4 h-4 text-[var(--status-warning)]" /> : <Moon className="w-4 h-4 text-[var(--accent-primary)]" />}
         </button>
@@ -186,7 +186,7 @@ export default function ResultsHeader() {
           type="button"
           onClick={handleShare}
           disabled={isSharing || !response}
-          className={`h-8 px-3 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95 ${
+          className={`h-8 px-3 rounded border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
             shareCopied
               ? 'bg-[var(--status-active)]/15 border-[var(--status-active)]/40 text-[var(--status-active)]'
               : 'bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[var(--text-primary)]'
@@ -201,7 +201,7 @@ export default function ResultsHeader() {
         <button
           type="button"
           onClick={() => setIsPromptModalOpen(true)}
-          className="h-8 px-3.5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer active:scale-95"
+          className="h-8 px-3.5 rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
           title="Export ADR-001.md, docker-compose.yml, and AI implementation specifications"
         >
           <Download className="w-3.5 h-3.5" />

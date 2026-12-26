@@ -50,7 +50,7 @@ export default function EvidenceBadge({ provenance, className = '' }) {
         tabIndex={0}
         className={`inline-flex items-center gap-1.5 py-0.5 px-2 rounded border text-[10px] font-medium font-mono cursor-help ${badgeStyle} ${className}`}
       >
-        <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+        <span className={`w-1.5 h-1.5 rounded ${dotColor}`} />
         <span>{label}</span>
       </span>
     </Tooltip>

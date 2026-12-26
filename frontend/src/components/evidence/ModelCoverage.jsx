@@ -48,14 +48,14 @@ export default function ModelCoverage() {
 
   return (
     <div className="space-y-4 text-xs font-sans">
-      <div className="p-5 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] space-y-1.5 shadow-xs">
+      <div className="p-5 rounded-md bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] space-y-1.5">
         <span className="font-bold text-[var(--text-primary)]">Empirical Model Operating Ranges</span>
         <p className="text-[var(--text-secondary)] leading-relaxed">
           The table below indicates the validated boundaries for each empirical performance model registered in SQLite. Operating within the <strong className="text-[var(--status-active)] font-semibold">OBSERVED</strong> range guarantees high fidelity.
         </p>
       </div>
 
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-container-lowest)] overflow-hidden shadow-xs">
+      <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-container-lowest)] overflow-hidden">
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)] text-[var(--text-secondary)] font-mono">

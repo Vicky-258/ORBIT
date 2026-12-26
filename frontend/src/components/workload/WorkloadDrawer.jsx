@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import { useApp } from '../../context/AppContext';
+import useDialogFocus from '../../hooks/useDialogFocus';
 import { X, Play, Sliders } from 'lucide-react';
 import WorkloadPresets from './WorkloadPresets';
 import AdvancedSettings from './AdvancedSettings';
@@ -16,16 +17,12 @@ export default function WorkloadDrawer() {
     loading,
   } = useApp();
 
-  // Close on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isWorkloadDrawerOpen) {
-        setIsWorkloadDrawerOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isWorkloadDrawerOpen, setIsWorkloadDrawerOpen]);
+  const dialogRef = useRef(null);
+  useDialogFocus({
+    isOpen: isWorkloadDrawerOpen,
+    onClose: () => setIsWorkloadDrawerOpen(false),
+    containerRef: dialogRef,
+  });
 
   if (!isWorkloadDrawerOpen) return null;
 
@@ -35,26 +32,30 @@ export default function WorkloadDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end font-sans">
+    <div className="fixed inset-0 z-50 flex justify-end font-sans" role="dialog" aria-modal="true" aria-labelledby="workload-drawer-title">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/45 transition-opacity"
         onClick={() => setIsWorkloadDrawerOpen(false)}
       />
 
-      {/* Slide-over Drawer Panel */}
-      <div className="relative w-full max-w-xl bg-[var(--surface-container-low)] border-l border-[var(--border-subtle)] h-full shadow-2xl flex flex-col z-10 overflow-hidden text-[var(--text-primary)]">
+      {/* Slide-over Elevated Folio */}
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-xl bg-[var(--elevated-folio)] border-l border-[var(--hairline-border)] h-full shadow-[var(--shadow-folio)] flex flex-col z-10 overflow-hidden text-[var(--primary-ink)] animate-folio-slide outline-none"
+      >
         {/* Drawer Header */}
-        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0 bg-[var(--surface-container-mid)]">
+        <div className="px-6 py-4 border-b border-[var(--hairline-border)] flex items-center justify-between shrink-0 bg-[var(--primary-sheet)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)] shadow-2xs">
+            <div className="w-8 h-8 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] flex items-center justify-center text-[var(--signal-emerald)]">
               <Sliders className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
+              <h2 id="workload-drawer-title" className="text-sm font-semibold text-[var(--primary-ink)] tracking-tight">
                 Configure Workload Requirements
               </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--secondary-ink)]">
                 Adjust traffic, latency SLA, and budget to evaluate architectures
               </p>
             </div>
@@ -63,7 +64,7 @@ export default function WorkloadDrawer() {
           <button
             type="button"
             onClick={() => setIsWorkloadDrawerOpen(false)}
-            className="p-1.5 rounded-full text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer"
+            className="p-1.5 rounded text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] hover:bg-[var(--subtle-recess)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -115,7 +116,7 @@ export default function WorkloadDrawer() {
             </div>
 
             {/* Traffic Mix Slider */}
-            <div className="p-4 rounded-2xl bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] space-y-2">
+            <div className="p-4 rounded-md bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-[var(--text-secondary)] font-medium">Traffic Mix (Reads vs. Writes):</span>
                 <span className="font-mono font-semibold text-[var(--text-primary)]">
@@ -182,7 +183,7 @@ export default function WorkloadDrawer() {
           <button
             type="button"
             onClick={() => setIsWorkloadDrawerOpen(false)}
-            className="h-9 px-4 rounded-full bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs font-semibold transition-all cursor-pointer"
+            className="h-9 px-4 rounded bg-[var(--surface-container-low)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs font-semibold transition-all cursor-pointer"
           >
             Cancel
           </button>
@@ -191,11 +192,11 @@ export default function WorkloadDrawer() {
             type="button"
             onClick={() => handleRunWorkflow()}
             disabled={loading}
-            className="h-9 px-5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer active:scale-95 disabled:opacity-50"
+            className="h-9 px-5 rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
           >
             {loading ? (
               <>
-                <div className="w-3.5 h-3.5 border-2 border-[var(--text-on-accent)] border-t-transparent rounded-full animate-spin" />
+                <div className="w-3.5 h-3.5 border-2 border-[var(--text-on-accent)] border-t-transparent rounded animate-spin" />
                 <span>Simulating...</span>
               </>
             ) : (

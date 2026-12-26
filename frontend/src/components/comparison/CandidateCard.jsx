@@ -37,24 +37,24 @@ export default function CandidateCard({
   return (
     <div
       onClick={onSelectCandidate}
-      className={`rounded-2xl border p-5 sm:p-6 transition-all duration-200 cursor-pointer relative shadow-xs flex flex-col justify-between font-sans ${
+      className={`rounded-md border p-5 sm:p-6 transition-colors duration-150 cursor-pointer relative flex flex-col justify-between font-sans ${
         isWinner
-          ? 'bg-[var(--surface-container-lowest)] border-[var(--status-active)]/40 hover:border-[var(--status-active)]/60 ring-1 ring-[var(--status-active)]/20'
+          ? 'bg-[var(--elevated-folio)] border-[var(--signal-emerald)]'
           : isSelected
-          ? 'bg-[var(--surface-container-lowest)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/30'
-          : 'bg-[var(--surface-container-lowest)] border-[var(--border-subtle)] hover:border-[var(--border-muted)] hover:bg-[var(--surface-container-low)]'
+          ? 'bg-[var(--elevated-folio)] border-[var(--signal-emerald)]/60'
+          : 'bg-[var(--subtle-recess)] border-[var(--hairline-border)] hover:border-[var(--border-muted)]'
       }`}
     >
       <div>
         {/* Top Header Badge Row */}
         <div className="flex items-center justify-between gap-2 mb-3">
           {isWinner ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20 text-xs font-semibold font-mono">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[var(--accent-tint)] text-[var(--signal-emerald)] border border-[var(--signal-emerald)]/25 text-xs font-semibold font-mono">
               <Award className="w-3.5 h-3.5" />
               <span>Recommended Winner</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] text-[11px] font-medium font-mono">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[var(--elevated-folio)] text-[var(--secondary-ink)] border border-[var(--hairline-border)] text-[11px] font-medium font-mono">
               Alternative Candidate
             </span>
           )}

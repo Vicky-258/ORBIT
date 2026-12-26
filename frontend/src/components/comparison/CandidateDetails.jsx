@@ -21,10 +21,10 @@ export default function CandidateDetails({ candidate, isWinner }) {
 
   return (
     <div
-      className={`rounded-2xl border transition-all duration-200 overflow-hidden font-sans ${
+      className={`rounded-md border transition-colors duration-150 overflow-hidden font-sans ${
         isWinner
-          ? 'bg-[var(--surface-container-lowest)] border-[var(--status-active)]/30'
-          : 'bg-[var(--surface-container-lowest)] border-[var(--border-subtle)] hover:border-[var(--border-muted)]'
+          ? 'bg-[var(--elevated-folio)] border-[var(--signal-emerald)]/40'
+          : 'bg-[var(--subtle-recess)] border-[var(--hairline-border)] hover:border-[var(--border-muted)]'
       }`}
     >
       <button
@@ -44,7 +44,7 @@ export default function CandidateDetails({ candidate, isWinner }) {
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-bold text-sm text-[var(--text-primary)]">{candidate.name}</span>
               {isWinner && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20 text-[10px] font-semibold font-mono">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--accent-tint)] text-[var(--signal-emerald)] border border-[var(--signal-emerald)]/25 text-[10px] font-semibold font-mono">
                   Recommended
                 </span>
               )}
@@ -76,7 +76,7 @@ export default function CandidateDetails({ candidate, isWinner }) {
             type="constraint"
           />
 
-          <div className="p-1 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)]">
+          <div className="p-1 rounded bg-[var(--elevated-folio)] border border-[var(--hairline-border)] text-[var(--secondary-ink)]">
             {isExpanded ? (
               <ChevronUp className="w-4 h-4" />
             ) : (

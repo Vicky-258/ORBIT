@@ -107,7 +107,7 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
   };
 
   return (
-    <header className="h-12 border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)] px-4 flex items-center justify-between gap-3 shrink-0 z-30">
+    <header className="h-12 border-b border-[var(--hairline-border)] bg-[var(--primary-sheet)] px-4 flex items-center justify-between gap-3 shrink-0 z-30">
       {/* Left: Brand & Project Title */}
       <div className="flex items-center gap-2.5 min-w-0">
         <button
@@ -117,7 +117,7 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
           title="ORBIT Home"
         >
           <OrbitLogo size={18} className="w-4.5 h-4.5" />
-          <span className="font-semibold text-xs tracking-tight text-[var(--text-primary)]">
+          <span className="font-semibold text-xs tracking-[0.06em] text-[var(--text-primary)]">
             ORBIT
           </span>
         </button>
@@ -125,12 +125,12 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
         <span className="text-[var(--border-muted)] hidden sm:inline">/</span>
 
         <div className="hidden sm:flex items-center gap-2 min-w-0">
-          <span className="text-xs text-[var(--text-secondary)] truncate max-w-[240px]">
+          <span className="text-xs text-[var(--text-secondary)] truncate max-w-[200px] lg:max-w-[300px] xl:max-w-[380px]">
             {hasGeneratedResult ? projectTitle : 'Drafting Desk'}
           </span>
           <span
-            className="w-1.5 h-1.5 rounded-full shrink-0"
-            style={{ backgroundColor: backendConnected ? 'var(--status-active)' : 'var(--status-warning)' }}
+            className="w-1.5 h-1.5 rounded-[2px] shrink-0"
+            style={{ backgroundColor: backendConnected ? 'var(--signal-emerald)' : 'var(--status-warning)' }}
             title={backendConnected ? 'Engine connected' : 'Engine offline'}
           />
         </div>
@@ -139,11 +139,15 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
       {/* Center: Layout & Audience Mode */}
       <div className="flex items-center gap-2 shrink-0">
         {hasGeneratedResult && viewMode !== 'prompt' && (
-          <div className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-base)] p-0.5">
+          <div
+            role="group"
+            aria-label="Workspace view"
+            className="inline-flex items-center rounded border border-[var(--hairline-border)] bg-[var(--subtle-recess)] p-0.5"
+          >
             {[
-              { id: 'split', label: 'Split', icon: Columns2, desktopOnly: true, tip: 'Show AI chat and Blueprint sheet side-by-side' },
+              { id: 'split', label: 'Split', icon: Columns2, desktopOnly: true, tip: 'Show AI chat and Results workspace side-by-side' },
               { id: 'chat', label: 'Chat', icon: MessageSquare, desktopOnly: false, tip: 'Focus on the AI Architect conversation' },
-              { id: 'canvas', label: 'Sheet', icon: LayoutDashboard, desktopOnly: false, tip: 'Focus on the full-width Blueprint & Comparison sheet' },
+              { id: 'canvas', label: 'Results', icon: LayoutDashboard, desktopOnly: false, tip: 'Focus on the full-width Blueprint & Comparison results' },
             ].map((item) => {
               const Icon = item.icon;
               const active = workspaceLayout === item.id;
@@ -154,11 +158,11 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
                     onClick={() => setWorkspaceLayout(item.id)}
                     className={`${item.desktopOnly ? 'hidden lg:flex' : 'flex'} px-2 sm:px-2.5 py-1 rounded text-[11px] font-medium items-center gap-1.5 transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[var(--surface-container-high)] text-[var(--text-primary)]'
-                        : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                        ? 'bg-[var(--elevated-folio)] text-[var(--primary-ink)] border border-[var(--hairline-border)]'
+                        : 'text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] border border-transparent'
                     }`}
                   >
-                    <Icon className="w-3 h-3" />
+                    <Icon className={`w-3 h-3 ${active ? 'text-[var(--signal-emerald)]' : ''}`} />
                     <span>{item.label}</span>
                   </button>
                 </Tooltip>
@@ -167,15 +171,15 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
           </div>
         )}
 
-        <div className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-base)] p-0.5">
+        <div className="inline-flex items-center rounded border border-[var(--hairline-border)] bg-[var(--subtle-recess)] p-0.5">
           <Tooltip content="Plain-English outcomes, user capacity, and monthly cost">
             <button
               type="button"
               onClick={() => setAudienceMode('builder')}
               className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                 audienceMode === 'builder'
-                  ? 'bg-[var(--surface-container-high)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--elevated-folio)] text-[var(--primary-ink)]'
+                  : 'text-[var(--secondary-ink)] hover:text-[var(--primary-ink)]'
               }`}
             >
               Builder
@@ -187,8 +191,8 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
               onClick={() => setAudienceMode('engineer')}
               className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                 audienceMode === 'engineer'
-                  ? 'bg-[var(--surface-container-high)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--elevated-folio)] text-[var(--primary-ink)]'
+                  : 'text-[var(--secondary-ink)] hover:text-[var(--primary-ink)]'
               }`}
             >
               Engineer
@@ -221,7 +225,7 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
           </button>
 
           {bandMenuOpen && (
-            <div className="animate-orbit-pop absolute right-0 mt-1.5 w-72 rounded-md bg-[var(--surface-container-mid)] border border-[var(--border-muted)] p-3 space-y-2.5 z-50">
+            <div className="animate-orbit-pop absolute right-0 mt-1.5 w-72 rounded-lg bg-[var(--elevated-folio)] border border-[var(--hairline-border)] shadow-[var(--shadow-folio)] p-3 space-y-2.5 z-50">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[var(--text-primary)]">
                   AI Reasoning Plan
@@ -232,7 +236,7 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
               </div>
 
               <div className="space-y-1">
-                <div className="h-1 w-full rounded-full bg-[var(--surface-container-high)] overflow-hidden">
+                <div className="h-1 w-full rounded-[2px] bg-[var(--subtle-recess)] overflow-hidden">
                   <div
                     className="h-full transition-all duration-300"
                     style={{
@@ -241,7 +245,7 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
                     }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-[var(--text-tertiary)] font-mono">
+                <div className="flex items-center justify-between text-[10px] text-[var(--text-tertiary)] font-mono tabular-nums">
                   <span>{cacheHits} cached saves</span>
                   <span>{hasCooldown ? 'Cooldown active' : 'Burst ready'}</span>
                 </div>
@@ -298,8 +302,8 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
         <button
           type="button"
           onClick={toggleTheme}
-          title={theme === 'dark' ? 'Switch to Drafting Paper (Light)' : 'Switch to Carbon (Dark)'}
-          className="h-7 w-7 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
+          title={theme === 'dark' ? 'Switch to Daylight Vellum (Light)' : 'Switch to Black Vellum (Dark)'}
+          className="h-7 w-7 rounded border border-[var(--hairline-border)] hover:border-[var(--border-muted)] text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] flex items-center justify-center transition-colors cursor-pointer"
         >
           {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
         </button>

@@ -57,7 +57,7 @@ export default function CompareOptions() {
   const activeInspected = candidates.find(c => c.id === inspectedCandidateId) || recommendedCand;
 
   // Technical Evidence sub-sections / deep-dive state
-  const [evidenceTab, setEvidenceTab] = useState('table'); // 'table' | 'deepdive' | 'behavior' | 'sla' | 'assumptions'
+  const [evidenceTab, setEvidenceTab] = useState('deepdive'); // 'deepdive' | 'behavior' | 'sla' | 'assumptions'
   const [optProfile, setOptProfile] = useState('BALANCED');
 
   const PROFILE_WEIGHTS = {
@@ -160,7 +160,7 @@ export default function CompareOptions() {
               <span>/</span>
               <span className="text-[var(--text-secondary)]">Architecture Evaluation</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+            <h1 className="type-monograph-h1 text-2xl sm:text-[28px] text-[var(--text-primary)]">
               Compare Options &amp; Trade-offs
             </h1>
             <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-2xl leading-relaxed">
@@ -170,20 +170,20 @@ export default function CompareOptions() {
 
           {/* Compact Workload Constraint Strip */}
           <div className="flex items-center gap-3 shrink-0 flex-wrap">
-            <div className="px-4 py-2 rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] flex items-center gap-3 text-xs font-mono shadow-xs">
+            <div className="px-4 py-2 rounded-md bg-[var(--subtle-recess)] border border-[var(--hairline-border)] flex items-center gap-3 text-xs font-mono tabular-nums">
               <div>
-                <span className="text-[var(--text-tertiary)] block text-[10px] uppercase">Offered load</span>
-                <span className="text-[var(--text-primary)] font-bold">{qps} RPS</span>
+                <span className="text-[var(--secondary-ink)] block text-[10px] uppercase">Offered load</span>
+                <span className="text-[var(--primary-ink)] font-semibold">{qps} RPS</span>
               </div>
-              <div className="h-6 w-px bg-[var(--border-subtle)]" />
+              <div className="h-6 w-px bg-[var(--hairline-border)]" />
               <div>
-                <span className="text-[var(--text-tertiary)] block text-[10px] uppercase">p95 SLA</span>
-                <span className="text-[var(--status-active)] font-bold">&lt; {slaMs} ms</span>
+                <span className="text-[var(--secondary-ink)] block text-[10px] uppercase">p95 SLA</span>
+                <span className="text-[var(--signal-emerald)] font-semibold">&lt; {slaMs} ms</span>
               </div>
-              <div className="h-6 w-px bg-[var(--border-subtle)]" />
+              <div className="h-6 w-px bg-[var(--hairline-border)]" />
               <div>
-                <span className="text-[var(--text-tertiary)] block text-[10px] uppercase">Monthly budget</span>
-                <span className="text-[var(--text-primary)] font-bold">${budgetUsd}</span>
+                <span className="text-[var(--secondary-ink)] block text-[10px] uppercase">Monthly budget</span>
+                <span className="text-[var(--primary-ink)] font-semibold">${budgetUsd}</span>
               </div>
             </div>
           </div>
@@ -192,287 +192,123 @@ export default function CompareOptions() {
 
 
       {/* ========================================================================= */}
-      {/* B. RECOMMENDED ARCHITECTURE (PRIMARY VISUAL FOCAL POINT)                  */}
+      {/* B. RECOMMENDED ARCHITECTURE SUMMARY STRIP (COMPACT, NON-REDUNDANT)        */}
       {/* ========================================================================= */}
       {recommendedCand && (
-        <section className="bg-[var(--surface-container-lowest)] rounded-3xl border border-[var(--border-subtle)] p-6 sm:p-7 space-y-6 shadow-sm relative overflow-hidden">
-          {/* Subtle top indicator bar */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-[var(--status-active)]" />
-
-          {/* Header row: Badge + Title + CTA */}
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20 text-xs font-semibold font-mono">
-                  <Award className="w-3.5 h-3.5" />
-                  <span>Recommended Architecture</span>
-                </span>
-                <span className="text-xs text-[var(--text-secondary)] font-mono px-3 py-1 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)]">
-                  {getArchetype(recommendedCand)}
-                </span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
-                {recommendedCand.name}
-              </h2>
-
-              <p className="text-xs text-[var(--text-secondary)] font-mono flex items-center gap-2">
-                <span className="text-[var(--text-tertiary)]">Flow:</span>
-                <span>{recommendedCand.topology || recommendedCand.topology_summary || 'Sync API ➔ Relational Database'}</span>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setInspectedCandidateId(recommendedCand.id)}
-                className={`h-9 px-4 rounded-full text-xs font-semibold font-mono flex items-center gap-1.5 transition-all cursor-pointer ${
-                  inspectedCandidateId === recommendedCand.id
-                    ? 'bg-[var(--surface-container-high)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/50 shadow-xs'
-                    : 'bg-[var(--surface-container-low)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-muted)] hover:bg-[var(--surface-container-high)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <span>Inspect in Deep-Dive</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsPromptModalOpen(true)}
-                className="h-9 px-4 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] text-xs font-bold font-sans flex items-center gap-1.5 transition-all shadow-sm cursor-pointer active:scale-95"
-                title="Export ADR-001.md, docker-compose.yml, and environment configurations"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export Artifacts</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Metrics Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-            {/* p95 Latency */}
-            <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] border-l-4 border-l-[var(--status-active)]">
-              <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-secondary)] uppercase">
-                <span>p95 Latency</span>
-                <EvidenceBadge provenance={recommendedCand.latency_provenance || 'SIMULATED_SIMPY'} />
-              </div>
-              <div className="text-2xl font-bold font-mono text-[var(--status-active)] mt-1.5">
-                {recommendedCand.p95 ?? recommendedCand.p95_latency_ms ?? '—'} ms
-              </div>
-              <div className="text-[11px] text-[var(--text-tertiary)] font-mono mt-1">
-                Target: &lt; {slaMs} ms SLA
-              </div>
-            </div>
-
-            {/* Simulated Throughput */}
-            <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
-              <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-secondary)] uppercase">
-                <span>Simulated Throughput</span>
-                <EvidenceBadge provenance={recommendedCand.throughput_provenance || 'SIMULATED'} />
-              </div>
-              <div className="text-2xl font-bold font-mono text-[var(--text-primary)] mt-1.5">
-                {Math.round(recommendedCand.throughput ?? recommendedCand.throughput_achieved_rps ?? qps)}
-                <span className="text-xs text-[var(--text-tertiary)] ml-1 font-normal font-sans">RPS</span>
-              </div>
-              <div className="text-[11px] text-[var(--text-tertiary)] font-mono mt-1">
-                Tested under offered load
-              </div>
-            </div>
-
-            {/* Estimated Monthly Cost */}
-            <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
-              <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-secondary)] uppercase">
-                <span>Monthly Cost</span>
-                <EvidenceBadge provenance={recommendedCand.cost_provenance || 'ASSUMED'} />
-              </div>
-              <div className="text-2xl font-bold font-mono text-[var(--text-primary)] mt-1.5">
-                ${recommendedCand.cost ?? recommendedCand.estimated_monthly_cost_usd ?? '176'}
-                <span className="text-xs text-[var(--text-tertiary)] ml-1 font-normal font-sans">/mo</span>
-              </div>
-              <div className="text-[11px] text-[var(--text-tertiary)] font-mono mt-1">
-                Budget cap: &lt; ${budgetUsd}/mo
-              </div>
-            </div>
-
-            {/* Constraint Compliance */}
-            {(() => {
-              const candP95 = Number(recommendedCand.p95 ?? recommendedCand.p95_latency_ms ?? 0);
-              const candCost = Number(recommendedCand.cost ?? recommendedCand.estimated_monthly_cost_usd ?? 0);
-              const slaOk = candP95 <= Number(slaMs || 100);
-              const budgetOk = candCost <= Number(budgetUsd || 250);
-              const isCompliant = recommendedCand.feasible !== false && slaOk && budgetOk;
-              return (
-                <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
-                  <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-secondary)] uppercase">
-                    <span>Constraint Compliance</span>
-                    <CheckCircle2
-                      className={`w-3.5 h-3.5 ${
-                        isCompliant ? 'text-[var(--status-active)]' : 'text-[var(--status-warning)]'
-                      }`}
-                    />
-                  </div>
-                  <div
-                    className={`text-base font-bold font-mono mt-2 flex items-center gap-1.5 ${
-                      isCompliant ? 'text-[var(--status-active)]' : 'text-[var(--status-warning)]'
-                    }`}
-                  >
-                    <span>{isCompliant ? '100% Satisfied' : 'Constraint Breach'}</span>
-                  </div>
-                  <div className="text-[11px] text-[var(--text-tertiary)] font-mono mt-1">
-                    {isCompliant
-                      ? 'Zero SLA or budget breach'
-                      : !budgetOk && !slaOk
-                      ? `Exceeds $${budgetUsd}/mo & ${slaMs}ms SLA`
-                      : !budgetOk
-                      ? `Exceeds $${budgetUsd}/mo budget cap`
-                      : `Exceeds ${slaMs}ms p95 SLA`}
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-
-          {/* AI-Generated Explanation */}
-          <div className="p-5 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] leading-relaxed font-sans space-y-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] flex items-center justify-center shrink-0">
-                <Zap className="w-3.5 h-3.5" />
+        <section className="bg-[var(--elevated-folio)] rounded-lg border border-[var(--hairline-border)] border-l-2 border-l-[var(--signal-emerald)] px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--accent-tint)] text-[var(--signal-emerald)] border border-[var(--signal-emerald)]/25 text-[10px] font-semibold font-mono uppercase tracking-wider">
+                <Award className="w-3 h-3" />
+                <span>Recommended</span>
               </span>
-              <span className="font-bold text-sm text-[var(--text-primary)]">
-                Why this architecture was selected:
+              <span className="text-[11px] text-[var(--secondary-ink)] font-mono">
+                {getArchetype(recommendedCand)}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed pl-8">
-              {recommendation?.executive_summary ||
-                (recommendation?.decision_rationale && recommendation.decision_rationale.join(' ')) ||
-                `${recommendedCand.name} was selected because it decisively satisfies the p95 latency target (${recommendedCand.p95 ?? recommendedCand.p95_latency_ms}ms vs. <${slaMs}ms target) under 500 RPS discrete-event queue contention while maintaining 100% budget compliance ($${recommendedCand.cost ?? recommendedCand.estimated_monthly_cost_usd}/mo vs. $${budgetUsd} budget). It avoids unnecessary horizontal sharding while absorbing read bursts effectively.`}
+
+            <h2 className="type-monograph-h2 text-lg sm:text-xl text-[var(--primary-ink)] truncate">
+              {recommendedCand.name}
+            </h2>
+
+            <p className="text-xs text-[var(--secondary-ink)] font-mono truncate">
+              {recommendedCand.topology || recommendedCand.topology_summary || 'Sync API ➔ Relational Database'}
             </p>
+          </div>
+
+          <div className="flex items-center gap-5 sm:gap-6 flex-wrap shrink-0">
+            <div className="flex items-center gap-5 font-mono tabular-nums text-xs">
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-[var(--text-tertiary)] block">p95</span>
+                <strong className="text-sm font-semibold text-[var(--signal-emerald)]">
+                  {recommendedCand.p95 ?? recommendedCand.p95_latency_ms ?? '—'} ms
+                </strong>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-[var(--text-tertiary)] block">Throughput</span>
+                <strong className="text-sm font-semibold text-[var(--primary-ink)]">
+                  {Math.round(recommendedCand.throughput ?? recommendedCand.throughput_achieved_rps ?? qps)} RPS
+                </strong>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-[var(--text-tertiary)] block">Cost</span>
+                <strong className="text-sm font-semibold text-[var(--primary-ink)]">
+                  ${recommendedCand.cost ?? recommendedCand.estimated_monthly_cost_usd ?? '176'}/mo
+                </strong>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setInspectedCandidateId(recommendedCand.id)}
+              className={`h-8 px-3.5 rounded text-xs font-medium font-mono flex items-center gap-1.5 transition-colors cursor-pointer ${
+                inspectedCandidateId === recommendedCand.id
+                  ? 'bg-[var(--accent-tint)] text-[var(--signal-emerald)] border border-[var(--signal-emerald)]/40'
+                  : 'bg-[var(--subtle-recess)] text-[var(--secondary-ink)] border border-[var(--hairline-border)] hover:border-[var(--border-muted)] hover:text-[var(--primary-ink)]'
+              }`}
+            >
+              <span>{inspectedCandidateId === recommendedCand.id ? 'Inspecting' : 'Inspect'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </section>
       )}
 
 
       {/* ========================================================================= */}
-      {/* C. ALTERNATIVE CANDIDATES (COMPACT COMPARISON ROWS)                       */}
+      {/* C. CANDIDATE COMPARISON MATRIX (ALL CANDIDATES SIDE-BY-SIDE)              */}
       {/* ========================================================================= */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[var(--text-primary)] tracking-tight">
-              Alternative Candidates ({alternativeCandidates.length})
+            <h2 className="type-monograph-h2 text-base sm:text-lg text-[var(--primary-ink)]">
+              Candidate Comparison Matrix ({candidates.length})
             </h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Compact comparison against identical workload constraints (excluding the recommended architecture)
+            <p className="text-xs text-[var(--secondary-ink)] mt-0.5">
+              Side-by-side comparison under identical workload constraints
             </p>
           </div>
-          <span className="text-xs font-mono text-[var(--text-tertiary)] hidden sm:inline">
-            Click Inspect to view full deep-dive below
-          </span>
+          <div className="inline-flex items-center rounded border border-[var(--hairline-border)] bg-[var(--subtle-recess)] p-0.5">
+            {Object.entries(PROFILE_WEIGHTS).map(([key, cfg]) => {
+              const active = optProfile === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleProfileChange(key)}
+                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--elevated-folio)] text-[var(--primary-ink)] border border-[var(--hairline-border)]'
+                      : 'text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] border border-transparent'
+                  }`}
+                >
+                  {cfg.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="space-y-3">
-          {alternativeCandidates.map((cand) => {
-            const p95 = cand.p95 ?? cand.p95_latency_ms;
-            const throughput = cand.throughput ?? cand.throughput_achieved_rps;
-            const cost = cand.cost ?? cand.estimated_monthly_cost_usd;
-            const isSlaMet = p95 != null ? p95 <= slaMs : true;
-            const isBudgetMet = cost != null && budgetUsd ? cost <= budgetUsd : true;
-            const isFeasible = cand.feasible ?? (isSlaMet && isBudgetMet);
-            const isInspected = inspectedCandidateId === cand.id;
-
-            return (
-              <div
-                key={cand.id}
-                className={`p-4 sm:p-5 rounded-2xl border transition-all ${
-                  isInspected
-                    ? 'bg-[var(--surface-container-lowest)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/30 shadow-xs'
-                    : 'bg-[var(--surface-container-lowest)] border-[var(--border-subtle)] hover:border-[var(--border-muted)] hover:bg-[var(--surface-container-low)]'
-                }`}
-              >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  {/* Left: Name + Flow + Constraint Status */}
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm sm:text-base text-[var(--text-primary)] font-sans">
-                        {cand.name}
-                      </span>
-                      {isFeasible ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20 shrink-0">
-                          <CheckCircle2 className="w-3 h-3" /> Feasible
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[var(--status-danger)]/10 text-[var(--status-danger)] border border-[var(--status-danger)]/20 shrink-0">
-                          <XCircle className="w-3 h-3" /> Infeasible ({!isSlaMet ? `p95 ${p95}ms > ${slaMs}ms` : `Cost $${cost} > $${budgetUsd}`})
-                        </span>
-                      )}
-                      <span className="text-[10px] font-mono text-[var(--text-secondary)] px-2.5 py-0.5 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] shrink-0">
-                        {getArchetype(cand)}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-[var(--text-secondary)] font-mono">
-                      {cand.topology || cand.topology_summary || 'Standard Multi-Tier'}
-                    </p>
-                  </div>
-
-                  {/* Middle: Key metrics strip aligned in a consistent grid */}
-                  <div className="grid grid-cols-3 gap-5 sm:gap-7 font-mono text-xs text-[var(--text-secondary)] text-left shrink-0">
-                    <div className="w-20 sm:w-24">
-                      <span className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider block font-semibold">p95 Latency</span>
-                      <strong className={`text-sm block mt-0.5 ${isSlaMet ? 'text-[var(--text-primary)] font-bold' : 'text-[var(--status-danger)] font-bold'}`}>
-                        {p95 != null ? `${p95} ms` : '—'}
-                      </strong>
-                    </div>
-
-                    <div className="w-20 sm:w-24">
-                      <span className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider block font-semibold">Throughput</span>
-                      <strong className="text-sm text-[var(--text-primary)] font-bold block mt-0.5">
-                        {throughput != null ? `${Math.round(throughput)} RPS` : '—'}
-                      </strong>
-                    </div>
-
-                    <div className="w-20 sm:w-24">
-                      <span className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider block font-semibold">Monthly Cost</span>
-                      <strong className={`text-sm block mt-0.5 ${isBudgetMet ? 'text-[var(--text-primary)] font-bold' : 'text-[var(--status-danger)] font-bold'}`}>
-                        {cost != null ? `$${cost}/mo` : '—'}
-                      </strong>
-                    </div>
-                  </div>
-
-                  {/* Right: Inspect Action */}
-                  <div className="shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setInspectedCandidateId(cand.id)}
-                      className={`h-9 px-4 rounded-full text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                        isInspected
-                          ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-bold shadow-xs'
-                          : 'bg-[var(--surface-container-high)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)]/80'
-                      }`}
-                    >
-                      <span>{isInspected ? 'Inspecting' : 'Inspect'}</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <ArchitectureComparisonTable
+          candidates={candidates}
+          winnerId={winnerId}
+          slaMs={slaMs}
+          budgetUsd={budgetUsd}
+        />
       </section>
 
 
       {/* ========================================================================= */}
       {/* 2. INTERACTIVE CANDIDATE INSPECTOR (LIGHTWEIGHT SWITCHER)                 */}
       {/* ========================================================================= */}
-      <section className="bg-[var(--surface-container-mid)] rounded-3xl border border-[var(--border-subtle)] p-6 space-y-6 shadow-sm">
+      <section className="bg-[var(--elevated-folio)] rounded-lg border border-[var(--hairline-border)] p-6 space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-bold text-[var(--text-primary)] tracking-tight">
                 Interactive Candidate Inspector
               </h2>
-              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] whitespace-nowrap shrink-0">
+              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded bg-[var(--surface-container-high)] text-[var(--text-secondary)] border border-[var(--border-subtle)] whitespace-nowrap shrink-0">
                 Deep-Dive Viewer
               </span>
             </div>
@@ -482,7 +318,7 @@ export default function CompareOptions() {
           </div>
 
           {/* Segmented Control / Tabs */}
-          <div className="inline-flex rounded-full bg-[var(--surface-container-low)] p-1 border border-[var(--border-subtle)] overflow-x-auto shrink-0 max-w-full">
+          <div className="inline-flex rounded bg-[var(--surface-container-low)] p-1 border border-[var(--border-subtle)] overflow-x-auto shrink-0 max-w-full">
             {candidates.map((cand) => {
               const isSelected = inspectedCandidateId === cand.id;
               const isWinner = cand.id === winnerId;
@@ -492,9 +328,9 @@ export default function CompareOptions() {
                   key={cand.id}
                   type="button"
                   onClick={() => setInspectedCandidateId(cand.id)}
-                  className={`px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                  className={`px-3 sm:px-3.5 py-1.5 rounded text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                     isSelected
-                      ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] shadow-xs'
+                      ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)]/60'
                   }`}
                 >
@@ -547,7 +383,7 @@ export default function CompareOptions() {
                       isWinner: activeInspected.id === winnerId,
                     });
                   }}
-                  className="h-8 px-3.5 rounded-full bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-low)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] text-xs font-sans font-semibold text-[var(--text-primary)] flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-95"
+                  className="h-8 px-3.5 rounded bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-low)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] text-xs font-sans font-semibold text-[var(--text-primary)] flex items-center gap-1.5 transition-all cursor-pointer"
                   title="Return to Chat with this candidate pinned"
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
@@ -557,7 +393,7 @@ export default function CompareOptions() {
             </div>
 
             {/* Simulated Data Path Pipeline */}
-            <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-3">
+            <div className="p-4 rounded-md bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-[var(--text-secondary)] uppercase tracking-wider font-mono text-[11px]">
                   Simulated Data Path Flow
@@ -572,8 +408,8 @@ export default function CompareOptions() {
                   .map((p) => p.trim())
                 ).map((segment, i, arr) => (
                   <React.Fragment key={i}>
-                    <div className="px-3.5 py-1.5 rounded-full bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] flex items-center gap-2 shadow-xs">
-                      <span className="w-2 h-2 rounded-full bg-[var(--accent-primary)]" />
+                    <div className="px-3.5 py-1.5 rounded bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] flex items-center gap-2">
+                      <span className="w-2 h-2 rounded bg-[var(--accent-primary)]" />
                       <span className="font-semibold text-[var(--text-primary)]">{segment}</span>
                     </div>
                     {i < arr.length - 1 && (
@@ -586,7 +422,7 @@ export default function CompareOptions() {
 
             {/* 4 Metric Boxes */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
+              <div className="p-4 rounded-md bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-secondary)] uppercase">
                   <span>p95 Latency</span>
                   <EvidenceBadge provenance={activeInspected.latency_provenance || 'SIMULATED_SIMPY'} />
@@ -599,7 +435,7 @@ export default function CompareOptions() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
+              <div className="p-4 rounded-md bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-secondary)] uppercase">
                   <span>Throughput</span>
                   <EvidenceBadge provenance={activeInspected.throughput_provenance || 'SIMULATED'} />
@@ -613,7 +449,7 @@ export default function CompareOptions() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
+              <div className="p-4 rounded-md bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-secondary)] uppercase">
                   <span>Monthly Cost</span>
                   <EvidenceBadge provenance={activeInspected.cost_provenance || 'ASSUMED'} />
@@ -627,7 +463,7 @@ export default function CompareOptions() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
+              <div className="p-4 rounded-md bg-[var(--surface-container-low)] border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-secondary)] uppercase">
                   <span>Database CPU</span>
                   <EvidenceBadge provenance={activeInspected.cpu_provenance || 'ESTIMATED'} />
@@ -644,7 +480,7 @@ export default function CompareOptions() {
             {/* Deep-Dive Grid: Bottleneck & Performance Behavior + Constraint Validation & Failure Boundaries */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Box 1: Performance Behavior & Bottleneck Diagnostics */}
-              <div className="p-5 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-3">
+              <div className="p-5 rounded-md bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold text-[var(--text-primary)]">
                   <span className="flex items-center gap-2">
                     <Activity className="w-4 h-4 text-[var(--text-secondary)]" />
@@ -682,7 +518,7 @@ export default function CompareOptions() {
               </div>
 
               {/* Box 2: Failure Boundaries & Stress Limits */}
-              <div className="p-5 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-3">
+              <div className="p-5 rounded-md bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold text-[var(--text-primary)]">
                   <span className="flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-[var(--status-warning)]" />
@@ -730,22 +566,7 @@ export default function CompareOptions() {
           </div>
 
           <div className="flex items-center gap-4 overflow-x-auto scrollbar-none -mb-px">
-            <Tooltip content="Side-by-side latency, throughput, CPU, and monthly cost for all options." align="start">
-              <button
-                type="button"
-                onClick={() => setEvidenceTab('table')}
-                className={`py-2 border-b-2 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
-                  evidenceTab === 'table'
-                    ? 'border-[var(--accent-primary)] text-[var(--text-primary)]'
-                    : 'border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <BarChart2 className="w-3.5 h-3.5" />
-                <span>Metrics Table</span>
-              </button>
-            </Tooltip>
-
-            <Tooltip content="Per-option breakdown of latency percentiles, cost drivers, and trade-offs.">
+            <Tooltip content="Per-option breakdown of latency percentiles, cost drivers, and trade-offs." align="start">
               <button
                 type="button"
                 onClick={() => setEvidenceTab('deepdive')}
@@ -807,43 +628,7 @@ export default function CompareOptions() {
           </div>
         </div>
 
-        {/* Tab 1: Full Metrics Comparison Table */}
-        {evidenceTab === 'table' && (
-          <div className="p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-tertiary)]">
-                Optimization Priority Profile
-              </span>
-              <div className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-base)] p-0.5">
-                {Object.entries(PROFILE_WEIGHTS).map(([key, cfg]) => {
-                  const active = optProfile === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => handleProfileChange(key)}
-                      className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[var(--surface-container-high)] text-[var(--text-primary)] shadow-xs'
-                          : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {cfg.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <ArchitectureComparisonTable
-              candidates={candidates}
-              winnerId={winnerId}
-              slaMs={slaMs}
-              budgetUsd={budgetUsd}
-            />
-          </div>
-        )}
-
-        {/* Tab 2: Candidate Deep-Dives Accordion */}
+        {/* Tab 1: Candidate Deep-Dives Accordion */}
         {evidenceTab === 'deepdive' && (
           <div className="p-6 space-y-3">
             {candidates.map((cand) => (
@@ -868,9 +653,9 @@ export default function CompareOptions() {
                 return (
                   <div
                     key={cand.id}
-                    className={`p-5 rounded-2xl border space-y-3 flex flex-col justify-between ${
+                    className={`p-5 rounded-md border space-y-3 flex flex-col justify-between ${
                       isWinner
-                        ? 'bg-[var(--surface-container-mid)] border-[var(--status-active)]/40 shadow-xs'
+                        ? 'bg-[var(--surface-container-mid)] border-[var(--status-active)]/40'
                         : 'bg-[var(--surface-container-low)] border-[var(--border-subtle)]'
                     }`}
                   >
@@ -878,7 +663,7 @@ export default function CompareOptions() {
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-xs text-[var(--text-primary)]">{cand.name}</span>
                         {isWinner && (
-                          <span className="text-[10px] font-mono text-[var(--status-active)] bg-[var(--status-active)]/10 px-2 py-0.5 rounded-full border border-[var(--status-active)]/20">
+                          <span className="text-[10px] font-mono text-[var(--status-active)] bg-[var(--status-active)]/10 px-2 py-0.5 rounded border border-[var(--status-active)]/20">
                             Winner
                           </span>
                         )}
@@ -927,9 +712,9 @@ export default function CompareOptions() {
                 return (
                   <div
                     key={cand.id}
-                    className={`p-5 rounded-2xl border space-y-3 flex flex-col justify-between ${
+                    className={`p-5 rounded-md border space-y-3 flex flex-col justify-between ${
                       isWinner
-                        ? 'bg-[var(--surface-container-mid)] border-[var(--status-active)]/40 shadow-xs'
+                        ? 'bg-[var(--surface-container-mid)] border-[var(--status-active)]/40'
                         : 'bg-[var(--surface-container-low)] border-[var(--border-subtle)]'
                     }`}
                   >
@@ -972,13 +757,13 @@ export default function CompareOptions() {
           <div className="p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Box A: Simulation-Derived Metrics (SimPy) */}
-              <div className="p-5 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-4">
+              <div className="p-5 rounded-md bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
                   <span className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
                     <Activity className="w-4 h-4 text-[var(--status-active)]" />
                     <span>Simulation-Derived Metrics (SimPy)</span>
                   </span>
-                  <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20">
+                  <span className="text-[10px] font-mono px-2.5 py-0.5 rounded bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20">
                     Empirical Grounding
                   </span>
                 </div>
@@ -1008,13 +793,13 @@ export default function CompareOptions() {
               </div>
 
               {/* Box B: Assumption-Based Estimates */}
-              <div className="p-5 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-4">
+              <div className="p-5 rounded-md bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
                   <span className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
                     <HelpCircle className="w-4 h-4 text-[var(--status-warning)]" />
                     <span>Assumption-Based Estimates</span>
                   </span>
-                  <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[var(--status-warning)]/10 text-[var(--status-warning)] border border-[var(--status-warning)]/20">
+                  <span className="text-[10px] font-mono px-2.5 py-0.5 rounded bg-[var(--status-warning)]/10 text-[var(--status-warning)] border border-[var(--status-warning)]/20">
                     Modeled Hypotheses
                   </span>
                 </div>

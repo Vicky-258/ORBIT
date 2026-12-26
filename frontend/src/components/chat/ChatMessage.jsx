@@ -42,8 +42,14 @@ export default function ChatMessage({
   const isUser = message.sender === 'user';
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [showFullResponse, setShowFullResponse] = useState(false);
   const [editText, setEditText] = useState(message.content || '');
   const editTextareaRef = useRef(null);
+  const shouldCollapseResponse =
+    message.type !== 'error' &&
+    !message.isTyping &&
+    !message.isStreaming &&
+    (message.content?.length > 1400 || (message.content?.match(/\n/g)?.length || 0) > 18);
 
   // Auto-focus and auto-resize textarea when editing opens
   useEffect(() => {
@@ -105,8 +111,8 @@ export default function ChatMessage({
       <div className="w-full py-3 space-y-3 font-sans">
         {message.content && (
           <div className="flex items-start gap-3">
-            <div className="w-7 h-7 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-              <OrbitLogo size={18} className="w-4 h-4" />
+            <div className="w-7 h-7 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] flex items-center justify-center shrink-0 mt-0.5">
+              <OrbitLogo size={16} className="w-4 h-4" />
             </div>
             <p className="text-sm text-[var(--text-primary)] leading-relaxed pt-0.5 font-medium">
               {message.content}
@@ -143,8 +149,8 @@ export default function ChatMessage({
       <div className="w-full py-3 space-y-3 font-sans">
         {message.content && (
           <div className="flex items-start gap-3">
-            <div className="w-7 h-7 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-              <OrbitLogo size={18} className="w-4 h-4" />
+            <div className="w-7 h-7 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] flex items-center justify-center shrink-0 mt-0.5">
+              <OrbitLogo size={16} className="w-4 h-4" />
             </div>
             <p className="text-sm text-[var(--text-primary)] leading-relaxed pt-0.5 font-medium">
               {message.content}
@@ -153,15 +159,15 @@ export default function ChatMessage({
         )}
 
         <div className="pl-10 w-full max-w-3xl lg:max-w-4xl">
-          <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-container-mid)] overflow-hidden shadow-sm">
+          <div className="rounded-md border border-[var(--hairline-border)] bg-[var(--elevated-folio)] overflow-hidden">
             {/* Header with Copy Blueprint Button */}
-            <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-[var(--hairline-border)] bg-[var(--accent-tint)]/50">
               <div>
-                <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-[var(--status-active)] mb-1 font-semibold">
+                <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--signal-emerald)] mb-1 font-semibold">
                   <Award className="w-3.5 h-3.5" />
-                  <span>Synthesized Optimal Architecture</span>
+                  <span>Recommended Architecture</span>
                 </div>
-                <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] leading-tight">
+                <h3 className="type-monograph-h2 text-lg sm:text-xl text-[var(--primary-ink)]">
                   {winningName}
                 </h3>
               </div>
@@ -179,13 +185,13 @@ export default function ChatMessage({
                     ].join('\n');
                     handleCopy(text);
                   }}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-low)] border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[10px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer shadow-xs active:scale-95"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--elevated-folio)] hover:bg-[var(--subtle-recess)] border border-[var(--hairline-border)] hover:border-[var(--border-muted)] text-[10px] font-mono text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] transition-colors cursor-pointer"
                   title="Copy architecture summary as Markdown"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3 h-3 text-[var(--status-active)]" />
-                      <span className="text-[var(--status-active)]">Copied</span>
+                      <Check className="w-3 h-3 text-[var(--signal-emerald)]" />
+                      <span className="text-[var(--signal-emerald)]">Copied</span>
                     </>
                   ) : (
                     <>
@@ -194,48 +200,41 @@ export default function ChatMessage({
                     </>
                   )}
                 </button>
-                <span className="text-[10px] font-mono px-3 py-1 rounded-full bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20 shrink-0 font-semibold">
-                  OPTIMAL SLA
+                <span className="text-[10px] font-mono px-2.5 py-1 rounded bg-[var(--accent-tint)] text-[var(--signal-emerald)] border border-[var(--signal-emerald)]/25 shrink-0 font-semibold">
+                  RECOMMENDED
                 </span>
               </div>
             </div>
 
-            {/* Executive Summary */}
-            <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)]/50">
-              <p className="text-[14px] sm:text-[15px] text-[var(--text-secondary)] leading-relaxed font-sans">
-                {summary}
-              </p>
-            </div>
-
             {/* Discrete-Event Simulation Metrics Grid */}
             {metrics && (
-              <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] bg-[var(--surface-container-mid)]">
-                <div className="px-4 py-3.5 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-tertiary)] font-semibold">
-                    <Clock className="w-3 h-3 text-[var(--status-active)]" />
+              <div className="grid grid-cols-3 divide-x divide-[var(--hairline-border)] bg-[var(--subtle-recess)]">
+                <div className="px-4 py-3 text-center space-y-1">
+                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--secondary-ink)] font-semibold">
+                    <Clock className="w-3 h-3 text-[var(--signal-emerald)]" />
                     <span>p95 Latency</span>
                   </div>
-                  <div className="font-mono font-bold text-lg sm:text-xl text-[var(--status-active)]">
+                  <div className="type-telemetry-kpi text-lg sm:text-xl text-[var(--signal-emerald)]">
                     {metrics.p95_latency_ms}
-                    <span className="text-xs font-normal text-[var(--text-tertiary)] ml-0.5">ms</span>
+                    <span className="font-sans text-xs font-normal text-[var(--secondary-ink)] ml-0.5">ms</span>
                   </div>
                 </div>
-                <div className="px-4 py-3.5 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-tertiary)] font-semibold">
-                    <TrendingUp className="w-3 h-3 text-[var(--accent-primary)]" />
+                <div className="px-4 py-3 text-center space-y-1">
+                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--secondary-ink)] font-semibold">
+                    <TrendingUp className="w-3 h-3 text-[var(--secondary-ink)]" />
                     <span>Throughput</span>
                   </div>
-                  <div className="font-mono font-bold text-lg sm:text-xl text-[var(--text-primary)]">
+                  <div className="type-telemetry-kpi text-lg sm:text-xl text-[var(--primary-ink)]">
                     {metrics.throughput_achieved_rps}
-                    <span className="text-xs font-normal text-[var(--text-tertiary)] ml-0.5">RPS</span>
+                    <span className="font-sans text-xs font-normal text-[var(--secondary-ink)] ml-0.5">RPS</span>
                   </div>
                 </div>
-                <div className="px-4 py-3.5 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-tertiary)] font-semibold">
-                    <DollarSign className="w-3 h-3 text-[var(--status-compute)]" />
+                <div className="px-4 py-3 text-center space-y-1">
+                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--secondary-ink)] font-semibold">
+                    <DollarSign className="w-3 h-3 text-[var(--secondary-ink)]" />
                     <span>Monthly Cost</span>
                   </div>
-                  <div className="font-mono font-bold text-lg sm:text-xl text-[var(--text-primary)]">
+                  <div className="type-telemetry-kpi text-lg sm:text-xl text-[var(--primary-ink)]">
                     ${metrics.estimated_monthly_cost_usd}
                   </div>
                 </div>
@@ -243,14 +242,14 @@ export default function ChatMessage({
             )}
 
             {/* Primary Action Row: Blueprint + What-If Stress Tester */}
-            <div className="px-4 py-3 border-t border-[var(--border-subtle)] bg-[var(--surface-container-low)] flex items-center gap-2.5 flex-col sm:flex-row">
+            <div className="px-4 py-3 border-t border-[var(--hairline-border)] bg-[var(--primary-sheet)] flex items-center gap-2.5 flex-col sm:flex-row">
               {message.action && (
                 <button
                   type="button"
                   onClick={() => onOpenAnalysis && onOpenAnalysis(message.action)}
                   className="btn-orbital-primary flex-1 w-full h-9 px-4 text-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>View Blueprint</span>
+                  <span>Open Blueprint</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
               )}
@@ -262,7 +261,7 @@ export default function ChatMessage({
                   className="btn-orbital-secondary flex-1 w-full h-9 px-4 text-xs flex items-center justify-center gap-2 cursor-pointer"
                   title="Simulate traffic spikes"
                 >
-                  <Activity className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <Activity className="w-3.5 h-3.5" />
                   <span>Test Traffic Spike</span>
                 </button>
               )}
@@ -303,7 +302,7 @@ export default function ChatMessage({
                 type="button"
                 onClick={() => handleCopy(message.content)}
                 title={copied ? 'Copied to clipboard!' : 'Copy prompt'}
-                className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer active:scale-95 flex items-center gap-1 text-[10px] font-mono"
+                className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer flex items-center gap-1 text-[10px] font-mono"
               >
                 {copied ? (
                   <>
@@ -324,7 +323,7 @@ export default function ChatMessage({
                     setEditText(message.content);
                   }}
                   title="Edit prompt"
-                  className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer active:scale-95"
+                  className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -336,7 +335,7 @@ export default function ChatMessage({
                   type="button"
                   onClick={() => onRerunPrompt(message.id, message.content)}
                   title="Re-run simulation with this prompt"
-                  className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer active:scale-95"
+                  className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer"
                 >
                   <RotateCw className="w-3.5 h-3.5" />
                 </button>
@@ -350,11 +349,11 @@ export default function ChatMessage({
 
           {/* Pinned Architecture Context Chip (if attached to user prompt) */}
           {message.pinnedContext && (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--accent-highlight)] border border-[var(--border-focus)]/30 text-[11px] font-mono text-[var(--accent-primary)] max-w-full">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--accent-tint)] border border-[var(--signal-emerald)]/30 text-[11px] font-mono text-[var(--signal-emerald)] max-w-full">
               <Pin className="w-3 h-3 shrink-0" />
               <span className="truncate font-semibold">{message.pinnedContext.title}</span>
               {message.pinnedContext.subtitle && (
-                <span className="text-[10px] text-[var(--text-secondary)] hidden sm:inline shrink-0">
+                <span className="text-[10px] text-[var(--secondary-ink)] hidden sm:inline shrink-0">
                   · {message.pinnedContext.subtitle}
                 </span>
               )}
@@ -363,7 +362,7 @@ export default function ChatMessage({
 
           {/* Message Bubble or Inline Editor */}
           {isEditing ? (
-            <div className="w-full rounded-2xl p-3.5 bg-[var(--surface-container-mid)] border border-[var(--border-focus)] shadow-lg space-y-2.5 animate-fadeIn">
+            <div className="w-full rounded-md p-3.5 bg-[var(--elevated-folio)] border border-[var(--signal-emerald)] space-y-2.5 animate-fadeIn">
               <textarea
                 ref={editTextareaRef}
                 value={editText}
@@ -378,18 +377,18 @@ export default function ChatMessage({
                   }
                 }}
                 rows={2}
-                className="w-full bg-[var(--surface-container-low)] text-[var(--text-primary)] text-xs sm:text-sm p-3 rounded-xl border border-[var(--border-subtle)] focus:border-[var(--accent-primary)] outline-none resize-none leading-relaxed font-sans"
+                className="w-full bg-[var(--subtle-recess)] text-[var(--primary-ink)] text-xs sm:text-sm p-3 rounded border border-[var(--hairline-border)] focus:border-[var(--signal-emerald)] outline-none resize-none leading-relaxed font-sans"
                 placeholder="Edit your prompt..."
               />
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[10px] font-mono text-[var(--text-tertiary)]">
+                <span className="text-[10px] font-mono text-[var(--secondary-ink)]">
                   Esc to cancel · Return to submit
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setIsEditing(false)}
-                    className="px-3 py-1 rounded-full border border-[var(--border-subtle)] hover:bg-[var(--surface-container-high)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer font-medium"
+                    className="btn-orbital-secondary px-3 py-1 text-xs cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -397,7 +396,7 @@ export default function ChatMessage({
                     type="button"
                     onClick={handleSaveEdit}
                     disabled={!editText.trim()}
-                    className="px-3.5 py-1 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--text-on-accent)] font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95 disabled:opacity-50"
+                    className="btn-orbital-primary px-3.5 py-1 text-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" />
                     Save &amp; Submit
@@ -407,7 +406,7 @@ export default function ChatMessage({
             </div>
           ) : (
             <div
-              className="w-fit max-w-full rounded-3xl px-5 py-3 sm:px-6 sm:py-3.5 shadow-xs bg-[var(--surface-container-high)] border border-[var(--border-muted)] hover:border-[var(--accent-primary)]/40 font-normal rounded-tr-xs transition-all selection:bg-[var(--accent-highlight)] text-[15px] sm:text-base leading-relaxed text-[var(--text-primary)] text-left break-words"
+              className="w-fit max-w-full rounded-md px-4 py-2.5 bg-[var(--subtle-recess)] border border-[var(--hairline-border)] font-normal transition-colors selection:bg-[var(--accent-tint)] text-[14px] sm:text-[15px] leading-relaxed text-[var(--primary-ink)] text-left break-words"
             >
               <MarkdownRenderer content={message.content} isUser={true} />
             </div>
@@ -421,8 +420,8 @@ export default function ChatMessage({
           </span>
         </div>
 
-        {/* User Avatar Bead */}
-        <div className="w-7 h-7 rounded-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[var(--text-secondary)] flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+        {/* User Avatar */}
+        <div className="w-7 h-7 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] text-[var(--secondary-ink)] flex items-center justify-center shrink-0 mt-0.5">
           <User className="w-3.5 h-3.5" />
         </div>
       </div>
@@ -430,41 +429,41 @@ export default function ChatMessage({
   }
 
   // ---------------------------------------------------------------------------
-  // ASSISTANT MESSAGE (WITH HOVER ACTION BAR: COPY RESPONSE, REGENERATE)
+  // ASSISTANT MESSAGE (Borderless Editorial Layout on Primary Sheet)
   // ---------------------------------------------------------------------------
   return (
     <div className="group w-full py-2 flex gap-3 font-sans justify-start">
-      {/* Bot Avatar */}
+      {/* Unified ORBIT Architect Emblem */}
       <div
-        className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 mt-0.5 shadow-sm ${
+        className={`w-7 h-7 rounded border flex items-center justify-center shrink-0 mt-0.5 ${
           isError
             ? 'bg-[var(--status-danger)]/10 border-[var(--status-danger)]/30 text-[var(--status-danger)]'
-            : 'bg-[var(--surface-container-high)] border-[var(--border-subtle)] text-[var(--accent-primary)]'
+            : 'bg-[var(--subtle-recess)] border-[var(--hairline-border)] text-[var(--signal-emerald)]'
         }`}
       >
-        {isError ? <AlertTriangle className="w-3.5 h-3.5" /> : <OrbitLogo size={18} className="w-4 h-4" />}
+        {isError ? <AlertTriangle className="w-3.5 h-3.5" /> : <OrbitLogo size={16} className="w-4 h-4" />}
       </div>
 
       <div className="flex flex-col gap-1.5 max-w-[96%] sm:max-w-[92%] items-start">
         {/* Header Row: Role Label + Assistant Action Bar */}
         <div className="flex items-center justify-between gap-3 w-full px-1">
-          <span className="text-[10px] font-mono text-[var(--text-tertiary)] flex items-center gap-1.5">
+          <span className="text-[10px] font-mono text-[var(--secondary-ink)] flex items-center gap-1.5">
             <span>{roleLabel}</span>
             {!isError && (
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-active)]" />
+              <span className="w-1.5 h-1.5 rounded-[2px] bg-[var(--signal-emerald)]" />
             )}
           </span>
 
           {/* Assistant Action Pills (Copy Response, Regenerate) */}
           {!message.isTyping && !isError && (
             <div className={`flex items-center gap-1 transition-opacity ${
-              copied ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+              copied ? 'opacity-100' : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
             }`}>
               <button
                 type="button"
                 onClick={() => handleCopy(message.content)}
                 title={copied ? 'Copied response!' : 'Copy response'}
-                className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer active:scale-95 flex items-center gap-1 text-[10px] font-mono"
+                className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer flex items-center gap-1 text-[10px] font-mono"
               >
                 {copied ? (
                   <>
@@ -481,7 +480,7 @@ export default function ChatMessage({
                   type="button"
                   onClick={() => onRegenerate(message.id)}
                   title="Regenerate answer"
-                  className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer active:scale-95"
+                  className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -499,54 +498,16 @@ export default function ChatMessage({
           }`}
         >
           {message.isTyping ? (
-            <div className="flex items-center gap-2 py-1 text-xs text-[var(--text-secondary)]">
-              <span className="inline-block w-2 h-2 rounded-full bg-[var(--accent-primary)] animate-pulse" />
+            <div className="flex items-center gap-2 py-1 text-xs text-[var(--secondary-ink)]">
+              <span className="inline-block w-1.5 h-1.5 rounded-[2px] bg-[var(--signal-emerald)]" />
               <span>{message.content || 'Analyzing architectural trade-offs...'}</span>
             </div>
           ) : (
             <div>
-              {/* Agentic Tool Execution Traces (if any tools ran during this consultation) */}
-              {message.toolTraces && message.toolTraces.length > 0 && (
-                <div className="mb-3.5 p-3 rounded-2xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-tertiary)] font-semibold">
-                      <Wrench className="w-3 h-3 text-[var(--accent-primary)]" />
-                      <span>Agent Actions ({message.toolTraces.length})</span>
-                    </div>
-                    {message.updatedSimulation && (
-                      <span className="px-2 py-0.5 rounded-full bg-[var(--status-active)]/15 text-[var(--status-active)] text-[10px] font-medium">
-                        Live Blueprint Updated
-                      </span>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    {message.toolTraces.map((trace, idx) => {
-                      const isUnavailable = trace.status === 'unavailable';
-                      const isSynthetic = trace.status === 'fallback_synthetic';
-                      return (
-                        <div
-                          key={idx}
-                          className="flex items-start justify-between gap-2 text-[11px] font-mono px-2.5 py-1.5 rounded-xl bg-[var(--surface-container-mid)] border border-[var(--border-subtle)]"
-                        >
-                          <div className="min-w-0">
-                            <span className="font-semibold text-[var(--text-primary)]">{trace.tool}</span>
-                            <span className="text-[var(--text-secondary)] ml-2 font-sans text-xs">{trace.summary}</span>
-                          </div>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] shrink-0 font-semibold ${
-                              isUnavailable
-                                ? 'bg-[var(--status-warning)]/15 text-[var(--status-warning)]'
-                                : isSynthetic
-                                ? 'bg-[var(--accent-highlight)] text-[var(--accent-primary)]'
-                                : 'bg-[var(--status-active)]/15 text-[var(--status-active)]'
-                            }`}
-                          >
-                            {isUnavailable ? 'Unavailable' : isSynthetic ? 'Synthetic' : 'Verified'}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
+              {/* Quiet verification summary strip when live simulation updated */}
+              {message.updatedSimulation && (
+                <div className="mb-2.5 inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--accent-tint)] border border-[var(--signal-emerald)]/25 text-[11px] font-mono text-[var(--signal-emerald)]">
+                  <span>Live Blueprint Updated</span>
                 </div>
               )}
 
@@ -559,16 +520,32 @@ export default function ChatMessage({
                   isUser={false}
                 />
               ) : (
-                <MarkdownRenderer content={message.content} isUser={false} />
+                <>
+                  <div className={`relative ${shouldCollapseResponse && !showFullResponse ? 'max-h-[27rem] overflow-hidden' : ''}`}>
+                    <MarkdownRenderer content={message.content} isUser={false} />
+                    {shouldCollapseResponse && !showFullResponse && (
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[var(--primary-sheet)] to-transparent" />
+                    )}
+                  </div>
+                  {shouldCollapseResponse && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFullResponse((visible) => !visible)}
+                      className="mt-2 text-xs font-medium text-[var(--signal-emerald)] hover:text-[var(--signal-emerald-hover)] cursor-pointer"
+                    >
+                      {showFullResponse ? 'Show shorter explanation' : 'Read full explanation'}
+                    </button>
+                  )}
+                </>
               )}
 
               {/* Optional Quick Workspace Link when agent ran a live simulation */}
               {message.updatedSimulation && onOpenAnalysis && !message.isStreaming && (
-                <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-end">
+                <div className="mt-3 pt-3 border-t border-[var(--hairline-border)] flex items-center justify-end">
                   <button
                     type="button"
                     onClick={() => onOpenAnalysis({ view: 'results' })}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--accent-highlight)] hover:bg-[var(--accent-primary)] text-[var(--accent-primary)] hover:text-[var(--text-on-accent)] border border-[var(--border-focus)]/30 text-xs font-semibold transition-all cursor-pointer active:scale-95"
+                    className="btn-orbital-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs cursor-pointer"
                   >
                     <span>Open Blueprint Workspace</span>
                     <ExternalLink className="w-3 h-3" />
@@ -578,10 +555,10 @@ export default function ChatMessage({
             </div>
           )}
 
-          {/* Interactive Suggested Doubts & Query Pills */}
+          {/* Interactive Suggested Doubts & Query Chips */}
           {message.suggestedQueries && message.suggestedQueries.length > 0 && !message.isTyping && !message.isStreaming && (
-            <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] space-y-2 animate-fadeIn">
-              <span className="text-[10px] font-mono text-[var(--text-tertiary)] uppercase tracking-wider block font-semibold">
+            <div className="mt-4 pt-3 border-t border-[var(--hairline-border)] space-y-2 animate-fadeIn">
+              <span className="text-[10px] font-mono text-[var(--secondary-ink)] uppercase tracking-wider block font-semibold">
                 Explore doubts &amp; trade-offs:
               </span>
               <div className="flex flex-wrap gap-2">
@@ -590,9 +567,9 @@ export default function ChatMessage({
                     key={i}
                     type="button"
                     onClick={() => onSelectOption && onSelectOption(query)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-low)] hover:border-[var(--accent-primary)] hover:bg-[var(--surface-container-high)] text-xs sm:text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer text-left shadow-2xs active:scale-95"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[var(--hairline-border)] bg-[var(--subtle-recess)] hover:border-[var(--signal-emerald)] text-xs font-medium text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] transition-colors cursor-pointer text-left"
                   >
-                    <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                    <MessageSquare className="w-3.5 h-3.5 text-[var(--signal-emerald)] shrink-0" />
                     <span>{query}</span>
                   </button>
                 ))}
@@ -600,7 +577,7 @@ export default function ChatMessage({
             </div>
           )}
 
-          {/* Legacy Pill Options */}
+          {/* Legacy Options */}
           {!message.clarificationPayload && message.options?.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {message.options.map((opt, i) => (
@@ -608,7 +585,7 @@ export default function ChatMessage({
                   key={i}
                   type="button"
                   onClick={() => onSelectOption && onSelectOption(opt)}
-                  className="px-3.5 py-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-container-high)] hover:border-[var(--border-muted)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+                  className="px-3 py-1.5 rounded border border-[var(--hairline-border)] bg-[var(--subtle-recess)] hover:border-[var(--border-muted)] text-xs font-medium text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] transition-colors cursor-pointer"
                 >
                   {opt}
                 </button>
@@ -624,7 +601,7 @@ export default function ChatMessage({
                 <button
                   type="button"
                   onClick={() => onRetry(message.retryPrompt)}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--status-danger)] text-white font-semibold text-xs transition-colors cursor-pointer active:scale-95 shadow-xs"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--status-danger)] text-white font-semibold text-xs transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Retry

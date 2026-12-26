@@ -10,11 +10,11 @@ export default function ArchitectureComparisonTable({
   budgetUsd = 250,
 }) {
   return (
-    <div className="bg-[var(--surface-container-lowest)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden shadow-xs font-sans">
+    <div className="bg-[var(--elevated-folio)] rounded-md border border-[var(--hairline-border)] overflow-hidden font-sans">
       <div className="overflow-x-auto scrollbar-thin">
-        <table className="w-full text-left border-collapse min-w-[640px]">
+        <table className="w-full text-left border-collapse min-w-[640px] tabular-nums">
           <thead>
-            <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)]">
+            <tr className="border-b border-[var(--hairline-border)] bg-[var(--subtle-recess)]">
               <th className="py-3 px-4 text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-secondary)] w-1/4">
                 Metric
               </th>
@@ -23,7 +23,7 @@ export default function ArchitectureComparisonTable({
                 return (
                   <th
                     key={cand.id}
-                    className={`py-3 px-4 text-xs ${
+                    className={`py-3 px-4 text-xs align-top min-w-[220px] ${
                       isWinner
                         ? 'bg-[var(--status-active)]/5 border-x border-[var(--status-active)]/20'
                         : 'text-[var(--text-primary)]'
@@ -32,12 +32,12 @@ export default function ArchitectureComparisonTable({
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {isWinner ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-[var(--accent-tint)] text-[var(--signal-emerald)] border border-[var(--signal-emerald)]/25">
                             <Award className="w-3 h-3" />
                             <span>Recommended</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono text-[var(--text-secondary)] border border-[var(--border-subtle)] bg-[var(--surface-container-high)]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono text-[var(--secondary-ink)] border border-[var(--hairline-border)] bg-[var(--elevated-folio)]">
                             Alternative
                           </span>
                         )}
@@ -47,10 +47,13 @@ export default function ArchitectureComparisonTable({
                           </span>
                         )}
                       </div>
-                      <div className="font-bold text-sm text-[var(--text-primary)] tracking-tight">
+                      <div className="font-bold text-sm text-[var(--text-primary)] tracking-tight break-words">
                         {cand.name}
                       </div>
-                      <div className="text-[11px] text-[var(--text-tertiary)] font-mono truncate max-w-[220px]">
+                      <div
+                        className="text-[11px] text-[var(--text-tertiary)] font-mono whitespace-normal break-words leading-snug"
+                        title={cand.topology || cand.topology_summary || ''}
+                      >
                         {cand.topology || cand.topology_summary}
                       </div>
                     </div>

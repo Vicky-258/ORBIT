@@ -84,24 +84,24 @@ export default function ChatInput({
   return (
     <div className="w-full max-w-4xl mx-auto px-4 pb-4 pt-2 select-none">
       {/* Unified Input Container */}
-      <div className="relative flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-mid)] shadow-sm focus-within:border-[var(--border-muted)] transition-colors duration-150 overflow-visible">
+      <div className="relative flex flex-col rounded-lg border border-[var(--hairline-border)] bg-[var(--elevated-folio)] focus-within:border-[var(--border-muted)] transition-colors duration-150 overflow-visible">
 
         {/* Pinned Architecture Context Banner */}
         {pinnedContext && (
-          <div className="px-4 py-2.5 bg-[var(--accent-highlight)]/70 border-b border-[var(--border-subtle)] rounded-t-3xl flex items-center justify-between gap-3">
+          <div className="px-4 py-2.5 bg-[var(--accent-tint)] border-b border-[var(--hairline-border)] rounded-t-lg flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-6 h-6 rounded-full bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded bg-[var(--signal-emerald)]/15 text-[var(--signal-emerald)] flex items-center justify-center shrink-0">
                 <Pin className="w-3.5 h-3.5" />
               </span>
               <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-[var(--accent-primary)] shrink-0">
+                <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-[var(--signal-emerald)] shrink-0">
                   Pinned Context:
                 </span>
-                <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                <span className="text-xs font-semibold text-[var(--primary-ink)] truncate">
                   {pinnedContext.title}
                 </span>
                 {pinnedContext.subtitle && (
-                  <span className="text-[11px] font-mono text-[var(--text-secondary)] hidden sm:inline whitespace-nowrap">
+                  <span className="text-[11px] font-mono text-[var(--secondary-ink)] hidden sm:inline whitespace-nowrap">
                     ({pinnedContext.subtitle})
                   </span>
                 )}
@@ -112,7 +112,7 @@ export default function ChatInput({
                 type="button"
                 onClick={onClearPinnedContext}
                 title="Unpin architecture context"
-                className="p-1 rounded-full text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer shrink-0"
+                className="p-1 rounded text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] hover:bg-[var(--subtle-recess)] transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -140,18 +140,18 @@ export default function ChatInput({
         </div>
 
         {/* Bottom Dock Toolbar */}
-        <div className="flex items-center justify-between px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--surface-container-low)]/70 rounded-b-xl min-h-[38px] gap-2">
+        <div className="flex items-center justify-between px-3.5 py-2 border-t border-[var(--hairline-border)] bg-[var(--subtle-recess)] rounded-b-lg min-h-[38px] gap-2">
           {/* Left Helper Hint */}
           <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-tertiary)] whitespace-nowrap overflow-hidden">
             <span className="inline-flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[10px]">
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[10px] font-mono leading-none">
                 ↵
               </kbd>
               <span>Send</span>
             </span>
             <span className="hidden xl:inline text-[var(--text-tertiary)]">·</span>
             <span className="hidden xl:inline-flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[10px]">
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[10px] font-mono leading-none">
                 Shift+↵
               </kbd>
               <span>New line</span>
@@ -170,7 +170,7 @@ export default function ChatInput({
               <>
                 <span className="hidden sm:inline text-[var(--text-tertiary)]">·</span>
                 <span className="hidden sm:inline-flex items-center gap-1 text-[10px]">
-                  <kbd className="px-1 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[9px]">
+                  <kbd className="px-1 py-0.5 rounded bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[9px] font-mono leading-none">
                     ↑
                   </kbd>
                   <span>Recall</span>

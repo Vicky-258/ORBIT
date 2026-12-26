@@ -33,7 +33,13 @@ export default function Tooltip({
       className={`relative inline-flex items-center ${className}`}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
+      onPointerDown={() => setOpen(false)}
+      onClick={() => setOpen(false)}
+      onFocus={(e) => {
+        if (e.target?.matches?.(':focus-visible')) {
+          setOpen(true);
+        }
+      }}
       onBlur={() => setOpen(false)}
       aria-describedby={open ? tooltipId : undefined}
     >
@@ -42,7 +48,7 @@ export default function Tooltip({
         <span
           id={tooltipId}
           role="tooltip"
-          className={`animate-orbit-pop pointer-events-none absolute ${posClass} ${alignClass} z-50 w-max max-w-[230px] px-2.5 py-1.5 rounded-md bg-[var(--surface-container-mid)] border border-[var(--border-muted)] text-[11px] font-sans font-normal normal-case tracking-normal text-[var(--text-primary)] leading-snug shadow-lg text-left whitespace-normal`}
+          className={`animate-orbit-pop pointer-events-none absolute ${posClass} ${alignClass} z-50 w-max max-w-[230px] px-2.5 py-1.5 rounded-md bg-[var(--elevated-folio)] border border-[var(--hairline-border)] shadow-[var(--shadow-folio)] text-[11px] font-sans font-normal normal-case tracking-normal text-[var(--primary-ink)] leading-snug text-left whitespace-normal`}
         >
           {content}
         </span>

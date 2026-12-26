@@ -59,7 +59,7 @@ export default function CloudTierCalibrator({ winner, workload = {} }) {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight">
+            <h2 className="type-monograph-h2 text-base sm:text-lg text-[var(--primary-ink)]">
               {isBuilder ? 'Cloud Hosting & Sizing Estimate' : 'Cloud Provider & Hardware Tier Calibrator'}
             </h2>
             <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-tertiary)]">
@@ -74,7 +74,7 @@ export default function CloudTierCalibrator({ winner, workload = {} }) {
         </div>
 
         {/* Tier Selector */}
-        <div className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-base)] p-0.5 overflow-x-auto shrink-0 max-w-full">
+        <div className="inline-flex items-center rounded border border-[var(--hairline-border)] bg-[var(--subtle-recess)] p-0.5 overflow-x-auto shrink-0 max-w-full">
           {TIER_OPTIONS.map((opt) => {
             const isActive = selectedTierId === opt.id;
             return (
@@ -84,8 +84,8 @@ export default function CloudTierCalibrator({ winner, workload = {} }) {
                 onClick={() => setSelectedTierId(opt.id)}
                 className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-[var(--surface-container-high)] text-[var(--text-primary)]'
-                    : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--elevated-folio)] text-[var(--primary-ink)] border border-[var(--hairline-border)]'
+                    : 'text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] border border-transparent'
                 }`}
               >
                 {opt.label}

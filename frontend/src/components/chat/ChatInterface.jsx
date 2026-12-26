@@ -1144,8 +1144,8 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
   };
 
   return (
-    <div className="flex h-full w-full bg-[var(--surface-base)] text-[var(--text-primary)] overflow-hidden font-sans">
-      {/* Collapsible Sidebar with Real Saved Conversations & Health */}
+    <div className="flex h-full w-full bg-[var(--primary-sheet)] text-[var(--primary-ink)] overflow-hidden font-sans">
+      {/* Collapsible Sidebar on Subtle Recess */}
       <ChatSidebar
         collapsed={sidebarCollapsed}
         isCollapsed={sidebarCollapsed}
@@ -1160,25 +1160,23 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
         backendConnected={backendConnected}
       />
 
-      {/* Main Conversational Canvas Area */}
-      <main className="flex-1 flex flex-col h-full min-w-0 bg-[var(--surface-base)] relative overflow-hidden">
-        {/* Compact Sub-Header for Sidebar Expand & Transcript Copy */}
+      {/* Main Conversational Primary Sheet */}
+      <main className="flex-1 flex flex-col h-full min-w-0 bg-[var(--primary-sheet)] relative overflow-hidden">
+        {/* Minimal Utility Strip (Sidebar Expand & Copy Chat — no duplicate title) */}
         {(sidebarCollapsed || messages.length > 0) && (
-          <div className="h-10 border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)]/50 px-3 sm:px-4 flex items-center justify-between shrink-0">
+          <div className="h-9 border-b border-[var(--hairline-border)] bg-[var(--primary-sheet)] px-3 sm:px-4 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               {sidebarCollapsed && (
                 <button
                   type="button"
                   onClick={() => setSidebarCollapsed(false)}
-                  title="Show saved apps"
-                  className="p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)] transition-colors cursor-pointer"
+                  title="Show saved projects"
+                  className="p-1 rounded text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] hover:bg-[var(--subtle-recess)] transition-colors cursor-pointer flex items-center gap-1.5 text-[11px] font-medium"
                 >
-                  <PanelLeft className="w-4 h-4" />
+                  <PanelLeft className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Projects</span>
                 </button>
               )}
-              <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
-                {activeConversation?.title || 'AI Backend Architect'}
-              </span>
             </div>
 
             {messages.length > 0 && (
@@ -1186,12 +1184,12 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
                 type="button"
                 onClick={handleCopyTranscript}
                 title="Copy conversation transcript as Markdown"
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--surface-container-mid)] hover:bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--subtle-recess)] hover:bg-[var(--elevated-folio)] border border-[var(--hairline-border)] text-[11px] font-mono text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] transition-colors cursor-pointer"
               >
                 {sessionCopied ? (
                   <>
-                    <Check className="w-3 h-3 text-[var(--status-active)]" />
-                    <span className="text-[var(--status-active)] font-medium">Copied</span>
+                    <Check className="w-3 h-3 text-[var(--signal-emerald)]" />
+                    <span className="text-[var(--signal-emerald)] font-medium">Copied</span>
                   </>
                 ) : (
                   <>

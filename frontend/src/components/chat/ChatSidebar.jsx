@@ -37,12 +37,12 @@ export default function ChatSidebar({
 
   return (
     <aside
-      className={`h-full border-r border-[var(--border-subtle)] bg-[var(--surface-container-low)] flex-col transition-[width] duration-200 ease-out shrink-0 select-none z-40 ${
+      className={`h-full border-r border-[var(--hairline-border)] bg-[var(--subtle-recess)] flex-col transition-[width] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 select-none z-40 ${
         collapsed ? 'hidden md:flex w-14' : 'fixed inset-y-12 left-0 w-64 flex md:relative md:inset-auto'
       }`}
     >
       {/* 1. Sidebar Header */}
-      <div className="h-11 border-b border-[var(--border-subtle)] flex items-center justify-between px-3">
+      <div className="h-9 border-b border-[var(--hairline-border)] flex items-center justify-between px-3">
         {!collapsed ? (
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
             Projects
@@ -90,7 +90,7 @@ export default function ChatSidebar({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search conversations..."
-              className="w-full bg-[var(--surface-container-high)] border border-[var(--border-subtle)] rounded-full pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-tertiary)] outline-none focus:border-[var(--border-focus)] transition-colors font-mono"
+              className="w-full bg-[var(--subtle-recess)] border border-[var(--hairline-border)] rounded pl-8 pr-3 py-1.5 text-xs text-[var(--primary-ink)] placeholder-[var(--secondary-ink)] outline-none focus:border-[var(--signal-emerald)] transition-colors font-mono"
             />
           </div>
         </div>
@@ -119,21 +119,38 @@ export default function ChatSidebar({
               <div
                 key={conv.id}
                 onClick={() => onSelectConversation(conv.id)}
-                className={`group relative flex items-center gap-2.5 rounded-xl text-xs cursor-pointer transition-all ${
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectConversation(conv.id);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-current={isActive ? 'page' : undefined}
+                className={`group relative flex items-center gap-2.5 rounded-md text-xs cursor-pointer transition-colors ${
                   collapsed ? 'justify-center p-2.5' : 'px-2.5 py-2'
                 } ${
                   isActive
-                    ? 'bg-[var(--surface-container-mid)] text-[var(--text-primary)] font-semibold border border-[var(--border-muted)] shadow-xs'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-container-high)]/40'
+                    ? 'bg-[var(--elevated-folio)] text-[var(--primary-ink)] font-semibold border border-[var(--hairline-border)]'
+                    : 'text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] hover:bg-[var(--subtle-recess)] border border-transparent'
                 }`}
                 title={conv.title}
               >
                 <div className="shrink-0 flex items-center justify-center">
-                  <Circle
-                    className={`w-2 h-2 ${
-                      isActive ? 'fill-[var(--accent-primary)] text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
-                    }`}
-                  />
+                  {collapsed ? (
+                    <MessageSquare
+                      className={`w-3.5 h-3.5 ${
+                        isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
+                      }`}
+                    />
+                  ) : (
+                    <Circle
+                      className={`w-2 h-2 ${
+                        isActive ? 'fill-[var(--accent-primary)] text-[var(--accent-primary)]' : 'text-[var(--text-tertiary)]'
+                      }`}
+                    />
+                  )}
                 </div>
 
                 {!collapsed && (

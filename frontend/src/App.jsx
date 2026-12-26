@@ -179,17 +179,17 @@ export default function App() {
   const showCanvas = hasGeneratedResult && (workspaceLayout === 'canvas' || showSplit);
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[var(--surface-base)] text-[var(--text-primary)] overflow-hidden font-sans">
+    <div className="h-screen w-screen flex flex-col bg-[var(--desk-base)] text-[var(--primary-ink)] overflow-hidden font-sans">
       <AppHeader authUser={authUser} onLogout={handleLogout} onOpenAuth={() => setShowAuthModal(true)} />
 
-      {/* Unified Split-Pane SaaS Workbench */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Left Pane: AI Architect Chat & Guided Onboarding */}
+      {/* Physical Sheet Hierarchy: Primary Sheet (Chat) + Elevated Folio (Comparison / Blueprint) */}
+      <div className="flex-1 flex min-h-0 overflow-hidden bg-[var(--desk-base)]">
+        {/* Left Pane: Primary Sheet (AI Architect Thread) */}
         <section
-          className={`h-full min-h-0 flex flex-col transition-all duration-300 ease-[var(--ease-spring)] overflow-hidden ${
+          className={`h-full min-h-0 flex flex-col bg-[var(--primary-sheet)] overflow-hidden transition-[width,opacity,transform] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             showChat
               ? showSplit
-                ? 'w-full lg:w-[40%] xl:w-[38%] border-r border-[var(--border-subtle)]'
+                ? 'w-full lg:w-[36%] xl:w-[34%] border-r border-[var(--hairline-border)]'
                 : 'w-full'
               : 'w-0 opacity-0 pointer-events-none'
           }`}
@@ -197,20 +197,20 @@ export default function App() {
           <ChatInterface embeddedInWorkbench={showSplit} />
         </section>
 
-        {/* Right Pane: Live Plain-English Architecture Canvas */}
+        {/* Right Pane: Elevated Folio (Comparison & Blueprint Workspace) */}
         {hasGeneratedResult && (
           <section
-            className={`h-full min-h-0 flex flex-col bg-[var(--surface-base)] transition-all duration-300 ease-[var(--ease-spring)] overflow-hidden ${
+            className={`h-full min-h-0 flex flex-col bg-[var(--elevated-folio)] overflow-hidden transition-[width,opacity,transform] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
               showCanvas
                 ? showSplit
-                  ? 'hidden lg:flex lg:w-[60%] xl:w-[62%]'
-                  : 'flex w-full'
+                  ? 'hidden lg:flex lg:w-[64%] xl:w-[66%] animate-folio-slide shadow-[var(--shadow-folio)]'
+                  : 'flex w-full animate-folio-slide'
                 : 'w-0 opacity-0 pointer-events-none'
             }`}
           >
-            {/* Compact Canvas Sub-Navigation (Underline Tabs) */}
-            <div className="px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)]/50 flex items-center justify-between gap-3 shrink-0">
-              <nav className="flex items-center gap-4 -mb-px">
+            {/* Compact Folio Sub-Navigation (Underline Tabs on Subtle Recess) */}
+            <div className="px-4 sm:px-6 border-b border-[var(--hairline-border)] bg-[var(--subtle-recess)] flex items-center justify-between gap-3 shrink-0">
+              <nav aria-label="Results section" className="flex items-center gap-4 -mb-px">
                 {CANVAS_TABS.map((tab) => {
                   const Icon = tab.icon;
                   const active = activeTab === tab.id;
@@ -221,11 +221,11 @@ export default function App() {
                         onClick={() => setActiveTab(tab.id)}
                         className={`py-2.5 border-b-2 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                           active
-                            ? 'border-[var(--accent-primary)] text-[var(--text-primary)]'
-                            : 'border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                            ? 'border-[var(--signal-emerald)] text-[var(--primary-ink)]'
+                            : 'border-transparent text-[var(--secondary-ink)] hover:text-[var(--primary-ink)]'
                         }`}
                       >
-                        <Icon className="w-3.5 h-3.5" />
+                        <Icon className={`w-3.5 h-3.5 ${active ? 'text-[var(--signal-emerald)]' : ''}`} />
                         <span>{tab.label}</span>
                       </button>
                     </Tooltip>
@@ -237,7 +237,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsStressModalOpen(true)}
-                  className="btn-orbital-secondary h-7 px-2.5 text-[11px] flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="btn-orbital-secondary h-7 px-2.5 text-[11px] flex items-center gap-1.5 cursor-pointer shrink-0 bg-[var(--elevated-folio)]"
                 >
                   <Activity className="w-3 h-3" />
                   <span>{audienceMode === 'builder' ? 'Viral Spike Test' : 'Stress Simulator'}</span>

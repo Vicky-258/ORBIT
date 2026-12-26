@@ -30,7 +30,7 @@ export function CodeBlock({ code, lang = '' }) {
   const displayLang = (lang || 'code').toUpperCase();
 
   return (
-    <div className="my-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-lowest)] overflow-hidden shadow-xs">
+    <div className="my-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-container-lowest)] overflow-hidden">
       {/* Code Block Header */}
       <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--border-subtle)] bg-[var(--surface-container-mid)]/60 text-xs font-mono">
         <span className="flex items-center gap-1.5 text-[var(--text-tertiary)] font-semibold tracking-wider">
@@ -40,7 +40,7 @@ export function CodeBlock({ code, lang = '' }) {
         <button
           type="button"
           onClick={handleCopy}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-md hover:bg-[var(--surface-container-high)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer active:scale-95 text-xs font-medium"
+          className="flex items-center gap-1 px-2.5 py-1 rounded-md hover:bg-[var(--surface-container-high)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer text-xs font-medium"
           title="Copy code snippet"
         >
           {copied ? (
@@ -177,7 +177,7 @@ function renderBlockToken(token, index, isUser = false) {
           key={`block-${index}`}
           className="text-base sm:text-lg font-bold text-[var(--text-primary)] mt-3.5 mb-1.5 tracking-tight flex items-center gap-1.5"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] shrink-0" />
+          <span className="w-1.5 h-1.5 rounded bg-[var(--accent-primary)] shrink-0" />
           <span>{content}</span>
         </h4>
       );
@@ -269,7 +269,7 @@ function renderBlockToken(token, index, isUser = false) {
       return (
         <div
           key={`block-${index}`}
-          className="my-3.5 rounded-xl border border-[var(--border-subtle)] overflow-hidden shadow-xs bg-[var(--surface-container-mid)]/40 overflow-x-auto scrollbar-thin"
+          className="my-3.5 rounded-xl border border-[var(--border-subtle)] overflow-hidden bg-[var(--surface-container-mid)]/40 overflow-x-auto scrollbar-thin"
         >
           <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead>
@@ -408,7 +408,7 @@ export function TypewriterMarkdown({ content, isStreaming = false, onComplete, i
       <MarkdownRenderer content={visibleContent} isUser={isUser} />
       {isStreaming && !isDone && (
         <span
-          className="inline-block w-1.5 h-3.5 ml-1 bg-[var(--accent-primary)] animate-pulse rounded-full align-middle shadow-[0_0_8px_var(--accent-glow)]"
+          className="inline-block w-1.5 h-3.5 ml-1 bg-[var(--accent-primary)] animate-pulse rounded align-middle shadow-[0_0_8px_var(--accent-glow)]"
         />
       )}
     </div>
