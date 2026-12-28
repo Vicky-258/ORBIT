@@ -108,7 +108,7 @@ export default function CloudTierCalibrator({ winner, workload = {} }) {
           {/* 1. Estimated Cost */}
           <div className="py-3.5 sm:pr-4 space-y-1">
             <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-tertiary)]">
-              Estimated Spend
+              Live SKU Tier Pricing
             </div>
             <div className="text-xl font-semibold font-mono tabular-nums text-[var(--text-primary)]">
               {calibration?.calibrated_monthly_cost_usd != null
@@ -116,8 +116,8 @@ export default function CloudTierCalibrator({ winner, workload = {} }) {
                 : '—'}
               <span className="text-xs font-normal text-[var(--text-tertiary)] ml-1">/mo</span>
             </div>
-            <div className="text-xs text-[var(--text-secondary)] truncate">
-              {tier?.notes || 'Loading tier pricing...'}
+            <div className="text-xs text-[var(--text-secondary)] truncate" title="Hero shows SimPy catalog estimate; this calibrator shows live cloud SKU pricing for the selected tier.">
+              {tier?.label ? `${tier.label} SKU (vs. SimPy catalog)` : 'Loading tier pricing...'}
             </div>
           </div>
 

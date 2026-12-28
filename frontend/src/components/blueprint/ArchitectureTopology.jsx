@@ -104,15 +104,18 @@ export default function ArchitectureTopology({
     return calculatePipelineTelemetry(displayNodes, effectiveRps, baseReadRatio, tick, isSpiking);
   }, [displayNodes, effectiveRps, baseReadRatio, tick, isSpiking]);
 
-  // End-to-end system p95 latency
-  const systemP95 = useMemo(() => {
+  // End-to-end system p95 latency — locked to exact Hero SimPy p95 at 1.0x baseline
+  const heroSimP95 = appContext.selectedArchitecture?.p95 ?? appContext.selectedArchitecture?.p95_latency_ms ?? null;
+  const asyncCompletionP95 = appContext.selectedArchitecture?.completion_p95_latency_ms ?? null;
+  const isAsyncTopo = displayNodes.some((n) => n.type === 'queue');
+
+  const modelP95 = useMemo(() => {
     const hasCache = displayNodes.some((n) => n.type === 'cache');
     const hasQueue = displayNodes.some((n) => n.type === 'queue');
     const dbTele = nodeTelemetry.find((t) => t.type === 'database');
     const cacheTele = nodeTelemetry.find((t) => t.type === 'cache');
 
     if (hasCache && dbTele && cacheTele) {
-      // 86% hit at cache p95 + 14% miss reaching DB
       const hitRatio = cacheTele.hitRatePct / 100;
       return (hitRatio * cacheTele.p95Latency + (1 - hitRatio) * (cacheTele.p95Latency + dbTele.p95Latency));
     }
@@ -127,54 +130,44 @@ export default function ArchitectureTopology({
     return 8.5;
   }, [displayNodes, nodeTelemetry]);
 
+  const systemP95 = useMemo(() => {
+    if (heroSimP95 != null && !isSpiking && Math.abs(loadMultiplier - 1.0) < 0.05) {
+      return Number(heroSimP95);
+    }
+    if (heroSimP95 != null) {
+      const factor = isSpiking ? 2.4 : Math.max(0.75, Math.pow(loadMultiplier, 1.35));
+      return Number((Number(heroSimP95) * factor).toFixed(2));
+    }
+    return modelP95;
+  }, [heroSimP95, isSpiking, loadMultiplier, modelP95]);
+
   return (
-    <div className="w-full rounded-md bg-[var(--subtle-recess)] border border-[var(--hairline-border)] overflow-hidden space-y-0 transition-colors">
+    <div className="w-full rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] overflow-hidden space-y-0 transition-colors">
       {/* 1. Interactive Control Header Strip */}
       {interactive && (
-        <div className="px-5 py-3.5 bg-[var(--primary-sheet)] border-b border-[var(--hairline-border)] flex flex-wrap items-center justify-between gap-3">
-          {/* Left: Living Status Indicator */}
+        <div className="px-4 py-2.5 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2.5">
+          {/* Left: Title & Quiet Calibrated Label */}
           <div className="flex items-center gap-2.5">
             <span
-              className={`inline-block rounded-[2px] h-2 w-2 shrink-0 ${
-                isPlaying ? 'bg-[var(--signal-emerald)]' : 'bg-[var(--secondary-ink)]'
+              className={`inline-block rounded-full h-1.5 w-1.5 shrink-0 ${
+                isPlaying ? 'bg-[var(--tel-pass)]' : 'bg-[var(--text-muted)]'
               }`}
             />
-            <div>
-              <div className="text-[11px] font-mono font-semibold tracking-wider text-[var(--primary-ink)] uppercase flex items-center gap-1.5">
-                <span>Living Topology Visualizer</span>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] text-[var(--secondary-ink)] font-normal">
-                  60 FPS SimPy Stream
-                </span>
-              </div>
-              <div className="text-[10px] font-mono tabular-nums text-[var(--secondary-ink)]">
-                Calibrated under {effectiveRps} RPS offered load
-              </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[11px] font-mono font-medium tracking-[0.06em] text-[var(--text-primary)] uppercase">
+                Living Topology Visualizer
+              </span>
+              <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)] uppercase tracking-[0.06em]">
+                CALIBRATED @ {baseRps} RPS
+              </span>
             </div>
           </div>
 
-          {/* Center/Right: Interactive Load Controls */}
-          <div className="flex items-center flex-wrap gap-2.5">
-            {/* Presets */}
-            <div className="hidden sm:flex items-center bg-[var(--surface-container-low)] border border-[var(--border-subtle)] rounded-lg p-0.5 text-[10px] font-mono">
-              {[0.5, 1.0, 2.0, 3.0].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setLoadMultiplier(preset)}
-                  className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
-                    loadMultiplier === preset && !isSpiking
-                      ? 'bg-[var(--accent-primary)] text-[var(--text-on-accent)] font-bold'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {preset}x
-                </button>
-              ))}
-            </div>
-
-            {/* Slider */}
-            <div className="flex items-center gap-2 bg-[var(--surface-container-low)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1 text-xs font-mono">
-              <span className="text-[10px] text-[var(--text-tertiary)] uppercase font-semibold">Load:</span>
+          {/* Right: Meaningful Engineering Stress Controls Only */}
+          <div className="flex items-center flex-wrap gap-2">
+            {/* Load Multiplier Slider */}
+            <div className="flex items-center gap-2 bg-[var(--bg-elevated)] border border-[var(--border-default)] rounded-[6px] px-2.5 h-8 text-xs font-mono">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase font-medium">Load</span>
               <input
                 type="range"
                 min="0.5"
@@ -182,10 +175,10 @@ export default function ArchitectureTopology({
                 step="0.1"
                 value={loadMultiplier}
                 onChange={(e) => setLoadMultiplier(parseFloat(e.target.value))}
-                className="w-18 sm:w-24 accent-[var(--accent-primary)] cursor-pointer h-1.5 bg-[var(--surface-container-high)] rounded-lg appearance-none"
+                className="w-20 sm:w-24 accent-[var(--text-primary)] cursor-pointer h-1 bg-[var(--border-default)] rounded appearance-none"
                 title={`Offered load multiplier: ${loadMultiplier.toFixed(1)}x (${effectiveRps} RPS)`}
               />
-              <span className="text-[11px] font-bold text-[var(--text-primary)] min-w-[36px] text-right">
+              <span className="text-[11px] font-medium tabular-nums text-[var(--text-primary)] min-w-[30px] text-right">
                 {loadMultiplier.toFixed(1)}x
               </span>
             </div>
@@ -195,14 +188,14 @@ export default function ArchitectureTopology({
               type="button"
               onClick={handleTriggerSpike}
               disabled={isSpiking}
-              className={`h-8 px-3 rounded-lg text-xs font-mono font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`h-8 px-3 rounded-[6px] text-xs font-mono font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap border ${
                 isSpiking
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-[0_0_12px_rgba(244,63,94,0.3)] animate-pulse'
-                  : 'bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                  ? 'bg-[var(--tel-fail-bg)] text-[var(--tel-fail)] border-[var(--tel-fail)]/30 animate-pulse'
+                  : 'bg-[var(--tel-warn-bg)] text-[var(--tel-warn)] border-[var(--tel-warn)]/30 hover:opacity-90'
               }`}
               title="Inject a sudden +1,000 RPS burst for 3 seconds"
             >
-              <Zap className={`w-3.5 h-3.5 ${isSpiking ? 'text-rose-400 fill-rose-400' : 'text-[var(--status-warning)]'}`} />
+              <Zap className="w-3 h-3 shrink-0" strokeWidth={1.5} />
               <span>{isSpiking ? `Spike (${spikeSecondsLeft}s)` : '+1k Spike'}</span>
             </button>
 
@@ -210,10 +203,10 @@ export default function ArchitectureTopology({
             <button
               type="button"
               onClick={() => setIsPlaying((p) => !p)}
-              className="h-8 w-8 rounded-lg bg-[var(--surface-container-high)] hover:bg-[var(--surface-container-mid)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
+              className="h-8 w-8 rounded-[6px] bg-[var(--bg-elevated)] hover:bg-[var(--bg-active)] border border-[var(--border-default)] text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
               title={isPlaying ? 'Pause simulation stream' : 'Resume simulation stream'}
             >
-              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+              {isPlaying ? <Pause className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Play className="w-3.5 h-3.5" strokeWidth={1.5} />}
             </button>
 
             {/* Reset Baseline */}
@@ -221,10 +214,10 @@ export default function ArchitectureTopology({
               <button
                 type="button"
                 onClick={handleResetBaseline}
-                className="h-8 w-8 rounded-lg bg-[var(--surface-container-low)] hover:bg-[var(--surface-container-high)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
+                className="h-8 w-8 rounded-[6px] bg-[var(--bg-elevated)] hover:bg-[var(--bg-active)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
                 title="Reset simulation to 1.0x baseline"
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
               </button>
             )}
           </div>
@@ -253,52 +246,53 @@ export default function ArchitectureTopology({
           return (
             <div
               key={idx}
-              className={`flex-1 min-w-[240px] p-5 bg-[var(--surface-container-lowest)] flex flex-col justify-between transition-all duration-300 ${config.borderAccent} ${
-                isBottleneck ? 'ring-1 ring-inset ring-rose-500/40 bg-rose-950/10' : ''
+              className={`flex-1 min-w-[200px] p-3.5 bg-[var(--bg-surface)] flex flex-col justify-between transition-colors ${config.borderAccent} ${
+                isBottleneck ? 'bg-[var(--tel-fail-bg)]' : ''
               }`}
             >
-              <div>
-                {/* Node Sub-Header: Role + Dynamic Latency */}
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className={`text-[10px] font-mono font-bold tracking-wider uppercase ${config.roleColor}`}>
+              <div className="space-y-2.5">
+                {/* Node Sub-Header: Role + Latency */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-[10px] font-mono font-medium tracking-[0.06em] uppercase ${config.roleColor}`}>
                     {config.roleLabel}
                   </span>
-                  <div className="flex items-center gap-1.5 font-mono text-[10px]">
-                    <span className="text-[var(--text-tertiary)]">p95:</span>
+                  <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
+                    {isAsyncTopo && (node.type === 'worker' || node.type === 'database') ? 'bg ' : 'p95 '}
                     <span
-                      className={`font-bold ${
+                      className={`font-medium ${
                         tele.p95Latency > 50
-                          ? 'text-rose-400'
+                          ? 'text-[var(--tel-fail)]'
                           : tele.p95Latency > 20
-                          ? 'text-[var(--status-warning)]'
-                          : 'text-[var(--status-active)]'
+                          ? 'text-[var(--tel-warn)]'
+                          : 'text-[var(--tel-pass)]'
                       }`}
                     >
                       {tele.p95Latency}ms
                     </span>
+                  </span>
+                </div>
+
+                {/* Node Name + Compact Component Subtitle (No Separate Footer Block) */}
+                <div>
+                  <div className="font-medium text-sm text-[var(--text-primary)] flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {getNodeIcon(node.type)}
+                      <span className="truncate">{node.name}</span>
+                    </div>
+                    {isBottleneck && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] text-[9px] font-mono font-semibold bg-[var(--tel-fail-bg)] text-[var(--tel-fail)] border border-[var(--tel-fail)]/30 shrink-0">
+                        <AlertTriangle className="w-2.5 h-2.5" strokeWidth={1.5} />
+                        SATURATED
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5 truncate">
+                    {config.techFamily}
                   </div>
                 </div>
 
-                {/* Node Name & Contention Alert */}
-                <div className="font-bold text-sm text-[var(--text-primary)] flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    {getNodeIcon(node.type)}
-                    <span>{node.name}</span>
-                  </div>
-                  {isBottleneck && (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 animate-pulse">
-                      <AlertTriangle className="w-2.5 h-2.5" />
-                      BOTTLENECK
-                    </span>
-                  )}
-                </div>
-
-                <div className="text-xs text-[var(--text-secondary)] mt-1 leading-snug">
-                  {node.note || config.defaultNote}
-                </div>
-
-                {/* Live Real-Time Telemetry Block */}
-                <div className="mt-4 p-3 rounded-xl bg-[var(--surface-container-low)] border border-[var(--border-subtle)] space-y-2.5">
+                {/* Flattened Telemetry Rows (Separated by 1px dividers, NO nested card box) */}
+                <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2">
                   {/* Row 1: Queue Contention Heatmap */}
                   <div>
                     <div className="flex items-center justify-between text-[10px] font-mono mb-1">
@@ -433,24 +427,12 @@ export default function ArchitectureTopology({
                   </div>
 
                   {/* Row 3: Live Throughput Processed */}
-                  <div className="flex items-center justify-between text-[10px] font-mono pt-1 border-t border-[var(--border-subtle)] text-[var(--text-tertiary)]">
-                    <span>Processed Traffic:</span>
-                    <span className="text-[var(--text-primary)] font-semibold">
+                  <div className="flex items-center justify-between text-[10px] font-mono pt-1.5 border-t border-[var(--border-subtle)] text-[var(--text-muted)]">
+                    <span>Processed</span>
+                    <span className="text-[var(--text-primary)] font-medium tabular-nums">
                       {tele.throughputRps} RPS
                     </span>
                   </div>
-                </div>
-              </div>
-
-              {/* Technical Spec Rows */}
-              <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] font-mono text-[11px] space-y-1">
-                <div className="flex justify-between text-[var(--text-tertiary)]">
-                  <span>Component</span>
-                  <span className="text-[var(--text-primary)] font-medium">{config.techFamily}</span>
-                </div>
-                <div className="flex justify-between text-[var(--text-tertiary)]">
-                  <span>Access Mode</span>
-                  <span className="text-[var(--text-secondary)]">{config.accessMode}</span>
                 </div>
               </div>
             </div>
@@ -485,16 +467,21 @@ export default function ArchitectureTopology({
           </span>
           <span className="text-[var(--text-tertiary)]">|</span>
           <span className="text-[var(--text-secondary)]">
-            Simulated p95:{' '}
+            {isAsyncTopo ? 'Client Ack p95: ' : 'Simulated p95: '}
             <strong
               className={
                 systemP95 > slaTargetMs
-                  ? 'text-[var(--status-danger)] font-semibold tabular-nums'
-                  : 'text-[var(--status-active)] font-semibold tabular-nums'
+                  ? 'text-[var(--tel-fail)] font-semibold tabular-nums'
+                  : 'text-[var(--tel-pass)] font-semibold tabular-nums'
               }
             >
-              {systemP95.toFixed(1)} ms
+              {systemP95.toFixed(2).replace(/\.00$/, '.0')} ms
             </strong>
+            {isAsyncTopo && asyncCompletionP95 != null && (
+              <span className="text-[var(--text-muted)] ml-2 tabular-nums">
+                · Async Pipeline p95: {Number(asyncCompletionP95).toFixed(1)} ms
+              </span>
+            )}
           </span>
           <span className="text-[var(--text-tertiary)]">|</span>
           <span className="text-[var(--text-secondary)]">
