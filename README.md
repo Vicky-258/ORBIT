@@ -4,264 +4,206 @@
 [![React 18](https://img.shields.io/badge/UI-React%2018%20%2B%20Vite-61DAFB.svg)](frontend/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![SimPy](https://img.shields.io/badge/simulation-SimPy%204.1-orange.svg)](https://simpy.readthedocs.io/)
-[![Tests](https://img.shields.io/badge/tests-206%20passed-brightgreen.svg)](tests/)
-[![Architecture](https://img.shields.io/badge/orchestrator-LangGraph-purple.svg)](orbit/agent/orchestrator.py)
+[![Tests](https://img.shields.io/badge/tests-230%2B%20passed-brightgreen.svg)](tests/)
+[![Orchestrator](https://img.shields.io/badge/orchestrator-LangGraph-purple.svg)](orbit/agent/orchestrator.py)
 
-**ORBIT** is an autonomous platform for engineering teams that designs, benchmarks, simulates, and recommends backend system architectures. By unifying **LangGraph agentic reasoning**, **empirical container benchmarks**, and **SimPy request-level discrete-event simulation**, ORBIT translates natural-language system requirements into mathematically validated, evidence-backed architectural decisions.
-
----
-
-## 🌌 What is ORBIT?
-
-| Letter | Principle | Description |
-| :---: | :--- | :--- |
-| **O** | **Orchestrated** | Multi-agent coordination powered by LangGraph, managing stateful investigation cycles, sandboxed Simulation SDK workspaces, and policy gatekeepers. |
-| **R** | **Reasoning** | Autonomous hypothesis generation, ambiguity ranking ($A \ge 0.50$), bounded clarification dialogue, and Pareto trade-off synthesis. |
-| **B** | **Benchmarking** | Calibrated container performance models, empirical PostgreSQL baselines, and synthetic fallback fixtures with cryptographic provenance. |
-| **I** | **Infrastructure** | Multi-tier topologies including Ingress APIs, Redis In-Memory Caches, PostgreSQL RDBMS, Asynchronous Message Queues, Task Workers, and Document Stores. |
-| **T** | **Testing** | SimPy request-level discrete-event simulation modeling CPU core contention, database connection pool exhaustion, and tail latency SLAs. |
+**ORBIT** is an architecture reasoning and discrete-event simulation workbench. It takes natural-language system requirements, evaluates candidate backend topologies using **SimPy request-level queueing simulations**, enforces **epistemic provenance** across a declarative component catalog, and synthesizes evidence-backed architectural recommendations inside a **Telemetry Workbench** UI.
 
 ---
 
-## ⚡ Quick Start: Running the Product Demo
+## Core Capabilities
 
-ORBIT includes an end-to-end demonstration stack with a FastAPI backend and a modular **React 18 + Vite** frontend.
-
-### 1. Launch the Full Stack (Backend + React Frontend)
-
-```bash
-# Starts FastAPI backend (port 8000) and React frontend (port 3000)
-./scripts/run_demo.sh
-```
-
-- Open **http://localhost:3000** in your browser to interact with the ORBIT Architecture Decision Workspace.
-- Interactive REST documentation is live at **http://localhost:8000/docs**.
-- *(Optional legacy interface)*: Run `./scripts/run_demo.sh --streamlit` to launch the Streamlit dashboard on port 8501.
-
-### 2. Run the 3 Canonical Demo Scenarios via CLI
-
-```bash
-# Runs all 3 demonstration scenarios end-to-end with full assertion verification
-./scripts/run_demo.sh --scenarios
-# Or directly:
-.venv/bin/python scripts/run_demo_scenarios.py
-```
-
-The three scenarios exercise distinct architectural trade-offs:
-1. **Scenario 1 (Read-Heavy E-Commerce)**: 500 RPS, 90/10 R/W, p95 $\le$ 100ms, \$250 budget $\rightarrow$ **Architecture B (Cached Reads: API $\rightarrow$ Redis $\rightarrow$ PostgreSQL)** wins.
-2. **Scenario 2 (Write-Heavy Transactional)**: 150 RPS, 40/60 R/W, p95 $\le$ 150ms, \$300 budget $\rightarrow$ **Architecture A (Simple: API $\rightarrow$ PostgreSQL)** wins; cache overhead is unjustified.
-3. **Scenario 3 (Background Worker Processing)**: 300 RPS incoming, async processing, p95 $\le$ 100ms, \$350 budget $\rightarrow$ **Architecture C (Async: API $\rightarrow$ Queue $\rightarrow$ Worker $\rightarrow$ PostgreSQL)** wins for lowest API response latency.
+| Capability | Implementation | What It Does |
+| :--- | :--- | :--- |
+| **LangGraph Orchestrator** | [`orbit/agent/orchestrator.py`](orbit/agent/orchestrator.py) | Manages workload parsing, bounded clarification, candidate generation, registry compatibility checks, SimPy simulation, policy-gated investigation, and grounded synthesis. |
+| **3-Agent Consultant** | [`orbit/agent/consult_agents.py`](orbit/agent/consult_agents.py) | Separates intent tracking (`ContextIntentAgent`), deterministic execution (`SimulationEvidenceAgent`, **0 LLM tokens**), and grounded synthesis (`ArchitectResponderAgent`). |
+| **Live Custom Topology Swaps** | [`orbit/agent/consultant_tools.py`](orbit/agent/consultant_tools.py) | Lets users challenge ORBIT mid-conversation (e.g., *"What if we add a CDN in front of our API?"*) and runs `DynamicSimPyEngine` live without mutating baseline candidates. |
+| **Declarative `ComponentProfile` Catalog** | [`orbit/catalog/component_profiles.py`](orbit/catalog/component_profiles.py) | Single source of truth for **12 infrastructure components**, latency/saturation priors, cost models (`instance`, `per_million_requests`, `per_gb_egress`, `hybrid`), aliases, and provenance tags. |
+| **Discrete-Event Simulation** | [`orbit/simulation/`](orbit/simulation/) | `SimPyEngine` (canonical A–C) and `DynamicSimPyEngine` (arbitrary `TopologyGraph` DAGs, extended D/E, `EDGE` short-circuits, `STORAGE`, async queue drain backlog physics). |
+| **Evaluation Engine V2** | [`orbit/evaluation/`](orbit/evaluation/) | Stage 1 hard SLA feasibility filter + Stage 2 Pareto dominance, graph-derived complexity weights, and optimization profiles (`BALANCED`, `COST_OPTIMIZED`, `PERFORMANCE_OPTIMIZED`, `RELIABILITY_OPTIMIZED`). |
+| **Simulation SDK (13 Tools)** | [`orbit/sdk/`](orbit/sdk/) | Isolated workspaces, branchable experiments, declarative plans, governance gatekeeper, and capability introspection. |
+| **Multi-Provider LLM Routing** | [`orbit/agent/provider.py`](orbit/agent/provider.py) | Per-role routing and failover across Gemini, Groq, Cloudflare Workers AI, OpenAI, and deterministic fallback — with sliding-window RPM/TPM pacing and per-model cooldowns. |
+| **Telemetry Workbench UI** | [`frontend/`](frontend/) | Monochrome zinc chrome with semantic telemetry colors, Geist + Geist Mono (`tabular-nums`), 4-tier luminance hierarchy, single `740px` chat spine, 2×2 clarification grid, and Living Topology Visualizer. |
 
 ---
 
-## 🔬 Core Architectural Innovations
-
-### 1. Dynamic Application Domain & System Archetype Taxonomy
-Users design arbitrary systems (e.g. *"hotel rating app with live map updates"*, *"education platform with user-generated AI videos"*, *"cryptocurrency arbitrage order book"*). Rather than forcing these into a rigid 5-bucket enum, ORBIT decouples the domain from the underlying physics:
-- **Application Domain (`app_type`)**: Open-ended, extracted dynamically from the user's prompt (e.g. `hotel_rating_app_with_maps`).
-- **System Archetype Taxonomy**: Calibrated engineering priors mapping behavioral profiles to simulation baselines:
-  - `READ_HEAVY_INTERACTIVE`: High cache potential ($R/W \ge 80/20$), stringent tail latency SLAs ($p95 \le 100\text{ ms}$).
-  - `DECOUPLED_ASYNC_COMPUTE`: Heavy write or batch workloads ($R/W \le 30/70$), asynchronous queueing topologies.
-  - `TRANSACTIONAL_OLTP`: Strict ACID guarantees ($R/W \approx 50/50$), low latency, no intermediate cache invalidation risk.
-  - `WRITE_HEAVY_INGESTION`: Time-series, analytics, or logging telemetry ($R/W \le 20/80$), write-optimized buffers.
-  - `REALTIME_STREAM_TRACKING`: Geo-location updates, websockets, live IoT tracking ($R/W \le 30/70$).
-
-### 2. Bounded Clarification Dialogue
-When user requirements lack essential operational constraints (e.g. missing RPS, unstated latency targets), ORBIT does **not** make silent, ungrounded assumptions.
-- An **Ambiguity Scoring Engine** ranks uncertain dimensions ($A \ge 0.50$).
-- Generates at most **1 round** of bounded, high-impact multiple-choice questions.
-- User responses seamlessly feed into the second turn to produce mathematically rigorous recommendations.
-
-### 3. Simulation SDK & 13 Composable Tools
-ORBIT Phase 5.3 introduces the **Simulation SDK** (`orbit/sdk/`), exposing 13 composable REST and Python tools for programmatic experimentation:
-- **Workspace Isolation**: Sandboxed workspace management (`create_workspace`, `export_workspace`).
-- **Topology Builder**: Programmatic DAG assembly (`create_topology`, `add_component`, `connect_components`).
-- **Discrete-Event Simulation**: Request-level queueing simulation (`run_simulation`, `run_parameter_sweep`, `compare_topologies`).
-- **Model Registry Inspection**: Introspection of active empirical models (`inspect_model_registry`, `verify_model_coverage`).
-- **Investigation & Governance**: Policy-checked experiment execution (`propose_experiment`, `evaluate_policy`, `execute_benchmark`).
-
-### 4. Rule of Honest Capabilities
-ORBIT enforces strict epistemic honesty across all recommendations:
-- **Epistemic Labeling**: Every metric is tagged with its provenance (`MEASURED_BENCHMARK`, `EMPIRICAL_FIT`, `SIMULATION_DERIVED`, or `AGENT_ASSUMPTION`).
-- **No Fabricated Capabilities**: If a component is unmodeled (e.g. uncalibrated storage engines), the system reports capability boundaries and validation gaps cleanly rather than hallucinating performance.
-
----
-
-## 🏗️ System Architecture & Workflow
+## System Architecture
 
 ```mermaid
 flowchart TD
-    User([User Natural-Language Requirements]) --> Agent[ORBIT Architecture Agent]
-    Agent --> Taxonomy[Dynamic Domain & Archetype Classifier]
-    Taxonomy --> Orch[LangGraph Workflow Orchestrator]
-    
-    Orch --> Gen[Candidate Topology Generator]
-    Gen --> Reg[(SQLite Component Model Registry)]
-    
-    Reg -- "Missing Model?" --> Policy{Investigation Policy Gatekeeper}
-    Policy -- "Authorized" --> Bench[Docker Benchmark Runner / Synthetic Fixtures]
-    Bench --> Trainer[Zero-Leakage Group-Based Model Trainer]
-    Trainer --> Reg
-    
-    Reg --> SimPy[SimPy Discrete-Event Simulation Engine]
-    SimPy --> Metrics[Request Traces, Queues & Latency Percentiles]
-    
-    Metrics --> Filter[Stage 1: Hard SLA Feasibility Filter]
-    Filter --> Pareto[Stage 2: Pareto Dominance & Trade-off Analyzer]
-    Pareto --> Synth[Recommendation Synthesizer]
-    Synth --> Frontend[React 18 Decision Workspace / REST API]
+    User(["User Prompt / Follow-up"]) --> Followup["Bounded Clarification Engine\n(Max 1 domain + infra budget question)"]
+    Followup --> Orch["LangGraph Orchestrator"]
+    Orch --> Gen["Candidate Topology Generator\n(A Simple · B Cached · C Async · D Replicas · E CDN)"]
+    Gen --> Catalog["Declarative ComponentProfile Catalog\n(12 components + provenance)"]
+    Catalog --> Reg[("SQLite ComponentRegistry\n& BlueprintStore")]
+    Reg --> SimPy["SimPy / DynamicSimPyEngine\n(Queue contention, Ack p95 & Bg p95)"]
+    SimPy --> Eval["Evaluation Engine V2\n(SLA Filter + Pareto Dominance)"]
+    Eval --> Synth["Grounded Recommendation\n(Engineer / Builder modes)"]
+    Synth --> UI["React 18 Telemetry Workbench\n(Blueprint · Compare · Technical Proof)"]
+
+    UI -. "Mid-chat challenge\n(e.g. add CDN / swap DB)" .-> C1["ContextIntentAgent"]
+    C1 --> C2["SimulationEvidenceAgent\n(0 LLM tokens · DynamicSimPyEngine)"]
+    C2 --> C3["ArchitectResponderAgent\n(Telemetry table + provenance)"]
 ```
 
 ---
 
-## 📊 Candidate Topologies
+## Component Catalog & Provenance
 
-| Architecture | Topology Path | Typical Monthly Cost | Key Trade-off |
-| :--- | :--- | :---: | :--- |
-| **Architecture A — Direct Simple** | API Gateway $\rightarrow$ PostgreSQL 16 | **\$133.00** | Lowest cost and zero cache invalidation complexity; database CPU saturates under heavy write/read load (>600 RPS). |
-| **Architecture B — Cached Reads** | API Gateway $\rightarrow$ Redis 7 $\rightarrow$ PostgreSQL 16 on miss | **\$176.00** | Sub-millisecond reads (85% cache hits shield DB); added Redis infrastructure cost and cache invalidation complexity. |
-| **Architecture C — Decoupled Async** | API Gateway $\rightarrow$ Queue $\rightarrow$ Worker Pool $\rightarrow$ PostgreSQL 16 | **\$216.00** | Decouples burst write spikes with immediate HTTP 202 acknowledgment; highest operational complexity. |
-| **Architecture M — Document Store** | API Gateway $\rightarrow$ MongoDB 7.0 | **\$127.00** | Used to demonstrate automated missing-model discovery and empirical calibration pipelines. |
+Every simulated component is served dynamically via `GET /api/catalog/components` and merged with active SQLite calibrations in `GET /api/registry/models`. ORBIT strictly labels epistemic provenance:
 
----
+- **`MEASURED_BENCHMARK`** (solid green dot) — Calibrated from real container benchmarks (`pgbench` / `redis-benchmark`).
+- **`SYNTHETIC_FIXTURE`** (hollow amber ring) — Controlled, reproducible synthetic benchmark fixtures (`is_synthetic_fixture=True`).
+- **`ANALYTICAL_ESTIMATE`** (hollow blue ring) — Engineering priors and queueing estimates when no local benchmark runner is active.
 
-## 🚀 Execution Modes
-
-### 1. Offline Deterministic Mode (Default)
-Runs 100% locally with zero external API keys or network dependencies. Natural language parsing and recommendation synthesis use deterministic regex extractors and template engines, backed by reconciled empirical benchmarks.
-
-### 2. LLM-Powered Mode (Optional)
-When API keys (`GEMINI_API_KEY`, `GROQ_API_KEY`, `CF_API_KEY` + `CF_ACCOUNT_ID`, or `OPENAI_API_KEY`) are provided in `.env`:
-- **Per-Agent Multi-Provider Routing (`orbit/agent/provider.py` & `orbit/agent/usage_band.py`)**: Routes fast structured extraction/context tasks (`gemini-3.1-flash-lite` → Groq/Cloudflare) separately from high-reasoning synthesis (`gemini-4-hydrogen` → Gemini Flash / Groq / Cloudflare), with 60s sliding-window RPM/TPM pacing, per-model cooldowns, and truncation auto-continuation.
-- **3-Agent Conversational Consultant (`orbit/agent/consult_agents.py` & `orbit/agent/consultant.py`)**: Decouples `ContextIntentAgent` (intent & constraint tracking), `SimulationEvidenceAgent` (deterministic SimPy / `ComponentRegistry` execution, 0 LLM tokens), and `ArchitectResponderAgent` (grounded synthesis).
-- **Anti-Hallucination Guardrail**: The LLM cannot overturn the mathematically chosen winner or alter quantitative SimPy metrics.
+**Registered Profiles (12):** `api_service`, `async_worker`, `postgres_db`, `postgres_replica`, `redis_cache`, `memcached_cache`, `mongodb_cluster`, `kafka_broker`, `rabbitmq_broker`, `cdn_edge`, `elasticsearch_cluster`, `s3_storage`.
 
 ---
 
-## 🛠️ REST API Reference
+## Candidate Topologies
 
-| Endpoint | Method | Description |
-| :--- | :---: | :--- |
-| `/api/demo/run` | `POST` | Primary demo endpoint returning standardized Sections A–E (`DemoWorkflowResponse`). |
-| `/api/agent/run` | `POST` | Runs the full LangGraph orchestrator with customizable investigation budgets. |
-| `/api/agent/explain` | `POST` | Generates plain-English architectural explanations grounded in simulation metrics. |
-| `/api/agent/consult` | `POST` | Runs the 3-agent interactive consultation pipeline with live SimPy stress-test & benchmark tools. |
-| `/api/simulation/stress-test` | `POST` | Multi-step SimPy What-If concurrency & traffic stress-test endpoint. |
-| `/api/cloud/calibrate` | `POST` | Calibrates AWS/GCP instance SKUs and Little's Law database pool headroom. |
-| `/api/sessions` | `GET` | Lists persisted consultation sessions from SQLite (`orbit/storage/`). |
-| `/api/blueprints` | `GET` | Lists saved shareable architecture blueprints. |
-| `/api/sdk/capabilities` | `GET` | Discovers Simulation SDK capabilities, supported components, and execution modes. |
-| `/api/sdk/workspaces/{id}` | `GET` | Inspects an isolated simulation experimentation workspace. |
-| `/api/workflow/run` | `POST` | Direct execution of candidate simulation and feasibility ranking. |
-| `/api/registry/models` | `GET` | Lists all registered components and their empirical performance models. |
-| `/api/health` | `GET` | Health check endpoint returning engine status and active version. |
+| Architecture | Topology | Highlights |
+| :--- | :--- | :--- |
+| **Arch A — Simple** | `API → PostgreSQL 16` | Lowest cost and operational complexity; DB CPU saturates under high load. |
+| **Arch B — Cached Reads** | `API → Redis 7.2 → PostgreSQL 16` | High read cache hit rate shields Postgres and keeps p95 latency low. |
+| **Arch C — Async Processing** | `API → Queue → Worker → PostgreSQL 16` | Immediate client ack (`Ack p95`); honestly exposes background write queue lag (`Bg p95`) when write arrival exceeds DB drain capacity. |
+| **Arch D — Read Replicas** | `API → Primary + Read Replica` | Extended topology scaling read throughput without cache invalidation. |
+| **Arch E — Edge CDN + Cache** | `CDN → API → Redis → PostgreSQL` | Extended topology offloading public/cacheable reads to edge PoPs. |
 
 ---
 
-## 💻 Development & Testing
+## Telemetry Workbench UI
 
-### Installation
+The React 18 + Vite workspace is built around a **monochrome chrome, chromatic telemetry** design language:
+
+- **Pure Neutral Zinc Surfaces** with `1px` hairline borders, flat surfaces, and zero card drop shadows (Dark & Light modes).
+- **Geist / Inter + Geist Mono** with strict `tabular-nums` alignment across every KPI, table cell, and simulation timer.
+- **4-Tier Dark-Mode Luminance Hierarchy** reserving pure focal white (`#fafafa`) strictly for the Blueprint H1 and 3 Hero KPI figures.
+- **One Solid White CTA Rule** — `Export Spec` is the sole solid white primary button.
+- **Single `740px` Chat Spine** with docked composer, borderless user bubbles, hover timestamps, compact 2×2 clarification grid, and unified recommendation + rationale turns.
+- **Living Topology Visualizer** with `CALIBRATED @ <RPS> RPS` baseline lock, `Load` slider, `+1k Spike` burst trigger, flattened node cards, and a single-row diagnostic footer distinguishing `Ack p95` from `Bg p95`.
+- **Cold-Start UX** — flat inline status bar (`WAKING SIMULATION ENGINE · COLD START`) shown automatically when free-tier hosting takes `>1.5s` to respond.
+
+---
+
+## Quick Start (Local Development)
+
+### 1. Install Dependencies
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-org/orbit.git
-cd orbit
+# Python backend + dev tools (using uv)
+uv sync --dev
 
-# Create virtual environment with Python 3.12
-uv venv --python 3.12 .venv
-source .venv/bin/activate
-
-# Install dependencies in editable mode
-uv pip install -e .
-
-# Install frontend dependencies
+# React frontend
 cd frontend && npm install && cd ..
 ```
 
-### Running the Full Test Suite
+### 2. Run Single-Origin Production Mode (Matches Render)
 
 ```bash
-# Run all unit, integration, and simulation tests (206 passed)
+# Build frontend assets
+npm --prefix frontend run build
+
+# Start FastAPI serving both /api/* and frontend/dist
+ORBIT_SERVE_FRONTEND=true ORBIT_REQUIRE_AUTH=false ORBIT_DEMO_MODE=true \
+  .venv/bin/python -m uvicorn orbit.api.app:app --host 127.0.0.1 --port 8000
+```
+
+- **App:** http://127.0.0.1:8000
+- **API Docs:** http://127.0.0.1:8000/docs
+
+### 3. Run Tests & Frontend Build
+
+```bash
+# Run full non-live test suite
 .venv/bin/pytest -q
-```
 
-### Building the Frontend
-
-```bash
-cd frontend
-npm run build
+# Verify frontend production build
+npm --prefix frontend run build
 ```
 
 ---
 
-## 📁 Repository Structure
+## Deploying to Render
 
-```
+This repository ships ready for single-origin Docker deployment via [`render.yaml`](render.yaml) and [`Dockerfile`](Dockerfile).
+
+1. Push your branch to GitHub (or merge into `main`).
+2. In Render, select **New → Blueprint** and point to this repository — Render automatically reads [`render.yaml`](render.yaml).
+3. Configure optional LLM API keys in the Render dashboard (`sync: false` in `render.yaml`):
+   - `GEMINI_API_KEY`
+   - `GROQ_API_KEY`
+   - `CF_API_KEY` + `CF_ACCOUNT_ID`
+   - `ORBIT_CORS_ORIGINS` (your Render service URL)
+4. Deploy! Render runs the multi-stage Docker build (Node 20 builds `frontend/dist`, Python 3.12-slim serves API + SPA) and monitors `/api/health`.
+
+### Render Free-Tier Defaults (`render.yaml`)
+- `ORBIT_REQUIRE_AUTH="false"` — stateless demo mode (visitors land straight in the workbench with 4 one-click starter blueprints).
+- `ORBIT_DEMO_MODE="true"` — forces safe synthetic benchmarking and bounded simulation durations.
+- `ORBIT_SERVE_FRONTEND="true"` — serves built React SPA and REST API from a single origin.
+- `ORBIT_USER_RPM="15"` — per-user/IP 60-second sliding-window rate limiter.
+- **Note on free-tier disk:** SQLite files under `/app/data` are ephemeral across redeploys on Render's free plan. Docker-in-Docker live benchmarks are unavailable on Render free tier — ORBIT transparently labels synthetic/analytical provenance instead.
+
+### Environment Variables
+
+See [`.env.example`](.env.example) for the complete template. Without any LLM API key configured, ORBIT runs cleanly in **offline deterministic fallback mode** with full SimPy simulation, Pareto evaluation, and custom topology swaps.
+
+---
+
+## REST API Reference
+
+| Endpoint | Method | Description |
+| :--- | :---: | :--- |
+| `/api/demo/run` | `POST` | Primary workflow endpoint returning standardized Sections A–E (`DemoWorkflowResponse`). |
+| `/api/agent/run` | `POST` | Full LangGraph orchestrator run with configurable investigation budgets. |
+| `/api/agent/explain` | `POST` | Recommendation rationale honoring `audience_mode` (`engineer` / `builder`). |
+| `/api/agent/consult` | `POST` | 3-agent interactive consultation with live stress-test & custom topology swaps. |
+| `/api/catalog/components` | `GET` | Live declarative `ComponentProfile` catalog with provenance & cost metadata. |
+| `/api/registry/models` | `GET` | Active fitted performance models registered in SQLite. |
+| `/api/simulation/stress-test` | `POST` | Multi-step SimPy What-If concurrency & traffic stress test with dynamic breaking points. |
+| `/api/cloud/calibrate` | `POST` | AWS/GCP SKU tier pricing and Little's Law DB pool headroom calibration. |
+| `/api/llm/usage-band` | `GET`/`PUT` | Inspect or switch active LLM usage band (`free_guard`, `standard`, `unlimited`). |
+| `/api/blueprints` | `GET`/`POST` | Save and list shareable architecture blueprint snapshots. |
+| `/api/sessions` | `GET`/`PUT`/`DELETE` | User-scoped consultation session persistence. |
+| `/api/sdk/capabilities` | `GET` | Discover Simulation SDK components, models, and operating envelopes. |
+| `/api/health` | `GET` | Health check used by Render. |
+
+---
+
+## Repository Structure
+
+```text
 ORBIT/
-├── pyproject.toml                     # Python package metadata and dependencies
-├── README.md                          # System documentation and operational guide
-├── .env.example                       # Template environment configuration
-├── scripts/
-│   ├── run_demo.sh                    # Unified launcher for API backend and React UI
-│   ├── run_demo_scenarios.py          # Automated verification for the 3 canonical scenarios
-│   └── verify_llm.py                  # Opt-in live LLM connectivity verifier
+├── Dockerfile                         # Multi-stage build (Vite dist + FastAPI)
+├── render.yaml                        # Render blueprint (stateless demo defaults)
+├── pyproject.toml                     # Python package & pytest dev dependencies
+├── .env.example                       # Environment variable template
 ├── orbit/
-│   ├── agent/                         # LangChain & LangGraph agentic reasoning layer
-│   │   ├── orchestrator.py            # LangGraph StateGraph workflow orchestrator
-│   │   ├── architecture_agent.py      # Requirements parser & dynamic domain extractor
-│   │   ├── consult_agents.py          # 3-agent consultation pipeline (Context, Simulation, Responder)
-│   │   ├── consultant.py              # Interactive architecture consultant coordinator
-│   │   ├── consultant_tools.py        # Bounded SimPy stress & benchmark tool suite
-│   │   ├── provider.py                # Multi-provider LLM router & failover chains
-│   │   ├── usage_band.py              # Sliding-window RPM/TPM pacer & per-model cooldowns
-│   │   ├── investigation_planner.py   # Investigation loop and hypothesis evaluator
-│   │   ├── investigation_policy.py    # Deterministic policy gatekeeper
-│   │   ├── recommendation_synthesizer.py # Grounded trade-off explanation synthesizer
-│   │   └── tools.py                   # Typed LangChain tool wrappers
-│   ├── api/                           # FastAPI REST services
-│   │   ├── app.py                     # API service entrypoint
-│   │   └── routes.py                  # API route definitions
-│   ├── benchmark/                     # Empirical container benchmarking
-│   │   ├── docker_runner.py           # Docker pgbench runner with cgroup resource limits
-│   │   ├── synthetic_runner.py        # Seeded synthetic benchmark fixture runner
-│   │   └── e2e_calibration.py         # Multi-tier calibration harness
-│   ├── core/                          # Fundamental schemas, cloud tiers, and system config
-│   │   ├── cloud_tiers.py             # AWS/GCP hardware SKU & Little's Law calibration
-│   │   ├── config.py                  # Pricing, path, and resource defaults
-│   │   ├── demo_response_builder.py   # Standardized DemoWorkflowResponse builder
-│   │   └── schemas.py                 # Core Pydantic data contracts
-│   ├── evaluation/                    # Two-stage feasibility and Pareto decision engine
-│   │   ├── feasibility_filter.py      # Stage 1: Hard SLA feasibility filtering
-│   │   ├── tradeoff_analyzer.py       # Stage 2: Pareto dominance and preference scoring
-│   │   └── recommender.py             # Explainable recommendation builder
-│   ├── followup/                      # Bounded clarification interview engine
-│   ├── modeling/                      # Empirical model fitting and validation
-│   │   └── model_trainer.py           # Zero-leakage group-based model trainer
-│   ├── registry/                      # Persistent SQLite model registry
-│   │   └── component_registry.py      # SQLite model and experiment storage
-│   ├── sdk/                           # Phase 5.3 Simulation SDK
-│   │   ├── interface.py               # 13 composable SDK tool contracts
-│   │   ├── models.py                  # Topology and workspace Pydantic schemas
-│   │   ├── store.py                   # Thread-safe workspace and experiment store
-│   │   └── capabilities.py            # SDK engine discovery metadata
-│   ├── simulation/                    # SimPy discrete-event simulation engine
-│   │   ├── simpy_engine.py            # Static candidate topology simulator
-│   │   ├── dynamic_simpy_engine.py    # Arbitrary SDK topology DAG simulator
-│   │   └── metrics_collector.py       # Tail latency and utilization percentiles
-│   ├── storage/                       # SQLite session & shareable blueprint persistence
-│   └── ui/                            # Streamlit legacy interface
-│       └── streamlit_app.py           # Interactive Streamlit dashboard
-├── frontend/                          # React 18 + Vite frontend
-│   ├── src/
-│   │   ├── features/                  # Slot-based feature architecture
-│   │   ├── components/                # Modular UI components (blueprint, chat, compare, evidence, stress)
-│   │   └── App.jsx                    # Root application component
-│   └── package.json                   # Frontend dependencies
-└── tests/                             # Automated tests (Unit, Integration, Agent, SDK)
+│   ├── agent/                         # LangGraph orchestrator, 3-agent consultant, LLM router
+│   ├── api/                           # FastAPI app, routes, auth & rate limiting
+│   ├── benchmark/                     # Synthetic profile runner & Docker pgbench/redis runner
+│   ├── catalog/                       # ComponentProfile catalog, primitives, archetypes
+│   ├── core/                          # Pydantic schemas, config, cloud tiers, response builder
+│   ├── evaluation/                    # Evaluation Engine V2 (feasibility, complexity, Pareto)
+│   ├── followup/                      # Bounded deterministic clarification engine
+│   ├── generator/                     # Candidate topology generator (A–E + MongoDB demo)
+│   ├── modeling/                      # Group-based held-out ModelTrainer (Ridge / lookup)
+│   ├── registry/                      # SQLite ComponentRegistry
+│   ├── sdk/                           # Simulation SDK (13 tools, governance, workspaces)
+│   ├── simulation/                    # SimPyEngine & DynamicSimPyEngine
+│   └── storage/                       # SQLite BlueprintStore (sessions, blueprints, auth, cache)
+├── frontend/
+│   └── src/
+│       ├── api/                       # REST client & normalizer
+│       ├── context/                   # AppContext (layout, audience mode, active topology)
+│       ├── components/                # Blueprint, Chat, Comparison, Evidence, Stress, Workload
+│       ├── features/                  # Extension feature registry
+│       └── hooks/                     # Shared hooks (e.g., useDialogFocus)
+└── tests/                             # Unit, integration, SDK, routing & catalog tests
 ```
 
 ---
 
-## 📜 License
+## License
 
 ORBIT is open-source software licensed under the **Apache 2.0 License**.
