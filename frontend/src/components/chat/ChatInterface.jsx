@@ -1187,6 +1187,7 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
                   onEditPrompt={handleEditPrompt}
                   onRerunPrompt={handleRerunPrompt}
                   onRegenerate={handleRegenerateResponse}
+                  hideOpenBlueprint={embeddedInWorkbench}
                 />
               ))}
               <div ref={messagesEndRef} className="h-2" />

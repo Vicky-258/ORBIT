@@ -35,11 +35,13 @@ html[data-theme="dark"],
   --border-default:   #27272e;
   --border-strong:    #3f3f49;
 
-  --text-primary:     #f4f4f5;
-  --text-secondary:   #a1a1aa;
-  --text-muted:       #71717a;
+  --text-focal:       #fafafa; /* zinc-50: H1 & Hero KPI numbers ONLY */
+  --text-primary:     #e4e4e7; /* zinc-200: structural headings & node titles */
+  --text-emphasis:    #d4d4d8; /* zinc-300: inline bold & chat subheadings */
+  --text-secondary:   #a1a1aa; /* zinc-400: body copy & descriptions */
+  --text-muted:       #71717a; /* zinc-500: units, timestamps, placeholders */
 
-  /* Primary Action: High-Contrast Monochrome */
+  /* Primary Action: Reserved exclusively for Export Spec */
   --cta-bg:           #f4f4f5;
   --cta-bg-hover:     #ffffff;
   --cta-text:         #09090b;
@@ -108,7 +110,9 @@ html[data-theme="light"],
   --border-default:   #d4d4d8;
   --border-strong:    #a1a1aa;
 
-  --text-primary:     #09090b;
+  --text-focal:       #09090b;
+  --text-primary:     #18181b;
+  --text-emphasis:    #27272a;
   --text-secondary:   #52525b;
   --text-muted:       #71717a;
 
@@ -335,8 +339,8 @@ html.theme-transitioning *::after {
   border-color: var(--border-strong);
 }
 
-/* Monochrome High-Contrast Primary CTA */
-.btn-orbital-primary {
+/* Exclusive Solid White CTA (Export Spec ONLY) */
+.btn-orbital-export {
   background-color: var(--cta-bg);
   color: var(--cta-text);
   border: none;
@@ -347,12 +351,25 @@ html.theme-transitioning *::after {
   transition: background-color 150ms var(--ease-folio);
 }
 
-.btn-orbital-primary:hover:not(:disabled) {
+.btn-orbital-export:hover:not(:disabled) {
   background-color: var(--cta-bg-hover);
 }
 
-.btn-orbital-primary:active:not(:disabled) {
-  opacity: 0.9;
+/* Standard Secondary-Promoted Action (keeps page calm; only Export Spec is solid white) */
+.btn-orbital-primary {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 150ms var(--ease-folio), background-color 150ms var(--ease-folio);
+}
+
+.btn-orbital-primary:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background-color: var(--bg-active);
 }
 
 .btn-orbital-secondary {

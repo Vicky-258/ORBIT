@@ -76,7 +76,7 @@ function renderInlineToken(token, key, isUser = false) {
       return (
         <strong
           key={key}
-          className={`font-bold ${isUser ? 'text-inherit font-extrabold' : 'text-[var(--text-primary)] font-bold'}`}
+          className={`font-medium ${isUser ? 'text-inherit' : 'text-[var(--text-emphasis)]'}`}
         >
           {token.tokens ? token.tokens.map((t, i) => renderInlineToken(t, `${key}-${i}`, isUser)) : token.text}
         </strong>
@@ -154,7 +154,7 @@ function renderBlockToken(token, index, isUser = false) {
         return (
           <h2
             key={`block-${index}`}
-            className="text-base sm:text-lg font-semibold text-[var(--text-primary)] mt-4 mb-2 tracking-[-0.02em]"
+            className="text-base sm:text-lg font-medium text-[var(--text-emphasis)] mt-4 mb-2 tracking-[-0.015em]"
           >
             {content}
           </h2>
@@ -164,7 +164,7 @@ function renderBlockToken(token, index, isUser = false) {
         return (
           <h3
             key={`block-${index}`}
-            className="text-[15px] font-semibold text-[var(--text-primary)] mt-4 mb-1.5 tracking-[-0.015em]"
+            className="text-[15px] font-medium text-[var(--text-emphasis)] mt-4 mb-1.5 tracking-[-0.015em]"
           >
             {content}
           </h3>
@@ -173,7 +173,7 @@ function renderBlockToken(token, index, isUser = false) {
       return (
         <h4
           key={`block-${index}`}
-          className="text-sm font-semibold text-[var(--text-primary)] mt-3 mb-1 tracking-[-0.01em]"
+          className="text-sm font-medium text-[var(--text-emphasis)] mt-3 mb-1 tracking-[-0.01em]"
         >
           {content}
         </h4>
@@ -231,7 +231,7 @@ function renderBlockToken(token, index, isUser = false) {
               <li
                 key={`li-${index}-${itemIdx}`}
                 className={`leading-relaxed ${
-                  isUser ? 'text-inherit font-normal' : 'text-[var(--text-primary)]'
+                  isUser ? 'text-inherit font-normal' : 'text-[var(--text-secondary)]'
                 }`}
               >
                 {itemContent}

@@ -38,6 +38,7 @@ export default function ChatMessage({
   onEditPrompt,
   onRerunPrompt,
   onRegenerate,
+  hideOpenBlueprint = false,
 }) {
   const isUser = message.sender === 'user';
   const [copied, setCopied] = useState(false);
@@ -165,7 +166,7 @@ export default function ChatMessage({
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--tel-pass)] shrink-0" aria-hidden="true" />
                 <span>Recommended Architecture</span>
               </div>
-              <h3 className="text-[15px] sm:text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)] leading-snug">
+              <h3 className="text-[15px] sm:text-base font-medium tracking-[-0.015em] text-[var(--text-primary)] leading-snug">
                 {winningName}
               </h3>
             </div>
@@ -232,11 +233,11 @@ export default function ChatMessage({
           )}
 
           <div className="px-4 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center gap-2 flex-col sm:flex-row">
-            {message.action && (
+            {message.action && !hideOpenBlueprint && (
               <button
                 type="button"
                 onClick={() => onOpenAnalysis && onOpenAnalysis(message.action)}
-                className="btn-orbital-primary flex-1 w-full h-8 px-4 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                className="btn-orbital-secondary flex-1 w-full h-8 px-4 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span>Open Blueprint</span>
                 <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />

@@ -107,7 +107,7 @@ export default function RecommendationHero({ winner, recommendation = {}, worklo
             <button
               type="button"
               onClick={handleCopyBlueprint}
-              className="btn-orbital-primary h-7 px-3 text-[11px] font-medium flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+              className="btn-orbital-secondary h-7 px-3 text-[11px] font-medium flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
               title="Copy structured Blueprint specification for AI coding agent or developer handoff"
             >
               {copiedBlueprint ? (
@@ -125,7 +125,7 @@ export default function RecommendationHero({ winner, recommendation = {}, worklo
           </div>
         </div>
 
-        <h1 className="type-monograph-h1 text-2xl sm:text-[28px] text-[var(--text-primary)]">
+        <h1 className="type-monograph-h1 text-2xl sm:text-[28px] font-semibold text-[var(--text-focal)]">
           {title}
         </h1>
 
@@ -146,7 +146,7 @@ export default function RecommendationHero({ winner, recommendation = {}, worklo
             </Tooltip>
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="type-telemetry-kpi text-2xl text-[var(--text-primary)]">
+            <span className="type-telemetry-kpi text-2xl font-semibold text-[var(--text-focal)]">
               {p95Val != null ? p95Val : '—'}
             </span>
             <span className="text-xs text-[var(--text-tertiary)] font-mono">ms</span>
@@ -171,7 +171,7 @@ export default function RecommendationHero({ winner, recommendation = {}, worklo
             </Tooltip>
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="type-telemetry-kpi text-2xl text-[var(--text-primary)]">
+            <span className="type-telemetry-kpi text-2xl font-semibold text-[var(--text-focal)]">
               {throughputVal != null ? Math.round(throughputVal) : '—'}
             </span>
             <span className="text-xs text-[var(--text-tertiary)] font-mono">
@@ -193,13 +193,13 @@ export default function RecommendationHero({ winner, recommendation = {}, worklo
             </Tooltip>
           </div>
           <div className="flex items-baseline gap-1">
-            <span className="type-telemetry-kpi text-2xl text-[var(--text-primary)]">
+            <span className="type-telemetry-kpi text-2xl font-semibold text-[var(--text-focal)]">
               {costVal != null ? `$${costVal}` : '—'}
             </span>
             <span className="text-xs text-[var(--text-tertiary)] font-mono">/mo</span>
           </div>
           <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between gap-2">
-            <span>{budgetUsd != null ? `User budget: $${budgetUsd}/mo` : 'No budget cap set'}</span>
+            <span className="whitespace-nowrap">{budgetUsd != null ? `Budget: $${budgetUsd}/mo` : 'No budget cap'}</span>
             {budgetCopy && (
               <span className={`font-medium shrink-0 ${isBudgetMet ? 'text-[var(--status-active)]' : 'text-[var(--status-danger)]'}`}>
                 {budgetCopy.headline}

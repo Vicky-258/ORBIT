@@ -350,7 +350,7 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
             <button
               type="button"
               onClick={() => setIsPromptModalOpen(true)}
-              className="btn-orbital-primary h-7 px-3 text-[11px] flex items-center gap-1.5 cursor-pointer"
+              className="btn-orbital-export h-7 px-3 text-[11px] flex items-center gap-1.5 cursor-pointer"
               title="Export Docker Compose, ADR, and AI Coding Spec"
             >
               <Download className="w-3 h-3" />
