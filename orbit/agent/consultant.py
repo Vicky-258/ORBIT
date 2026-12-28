@@ -47,6 +47,16 @@ The user wants you to explain things so that someone with LITTLE OR NO technical
 """
 
 
+ENGINEER_EXPLAIN_PROMPT = """You are ORBIT's Systems Architect telemetry responder.
+
+COMMUNICATION RULES (ENGINEER MODE):
+- Be terse, direct, and metric-backed. Lead with the winning topology and its exact simulated p95, throughput, and cost.
+- STRICTLY NO analogies (do NOT mention coffee shops, bakery counters, drive-thrus, restaurant kitchens, or post offices).
+- STRICTLY NO chatty sign-offs (do NOT write "Feel free to ask any doubts or questions below!").
+- Keep output crisp: 2-4 compact bullet points covering (1) why winner beats alternatives quantitatively, (2) rejected trade-offs, and (3) operational bottleneck / upgrade trigger.
+"""
+
+
 class ArchitectureConsultant:
     """
     Handles interactive architectural consultation and decision explanations.
@@ -72,11 +82,13 @@ class ArchitectureConsultant:
         recommendation: Dict[str, Any],
         workload: Dict[str, Any],
         candidates: List[Dict[str, Any]],
+        audience_mode: str = "engineer",
     ) -> Dict[str, Any]:
         """
-        Generates a user-friendly conversational explanation of the final decision
+        Generates a conversational or terse engineering explanation of the final decision
         to accompany the synthesized architecture card in the chat window.
         """
+        is_engineer = (audience_mode or "engineer").strip().lower() != "builder"
         winning_name = recommendation.get("winner_name") or recommendation.get("winning_architecture_name") or "Recommended Architecture"
         topology = recommendation.get("topology") or "Sync API ➔ Redis Cache ➔ PostgreSQL"
         p95 = recommendation.get("p95_latency_ms") or 7.6
@@ -114,7 +126,7 @@ Please provide a warm, user-friendly architectural explanation directly to the u
 """
 
         messages = [
-            SystemMessage(content=CONSULTANT_SYSTEM_PROMPT),
+            SystemMessage(content=ENGINEER_EXPLAIN_PROMPT if is_engineer else CONSULTANT_SYSTEM_PROMPT),
             HumanMessage(content=prompt),
         ]
 
@@ -133,6 +145,7 @@ Please provide a warm, user-friendly architectural explanation directly to the u
                 is_cached=is_cached,
                 is_async=is_async,
                 candidates=candidates,
+                audience_mode=audience_mode,
             )
 
         # Dynamic suggested queries for the user to explore
@@ -535,10 +548,26 @@ Please provide a warm, user-friendly architectural explanation directly to the u
         is_cached: bool,
         is_async: bool,
         candidates: List[Dict[str, Any]],
+        audience_mode: str = "engineer",
     ) -> str:
-        """Friendly, user-oriented plain English explanation fallback."""
+        """Deterministic explanation honoring Engineer (terse, metric-backed) vs. Builder mode."""
         p95_rounded = round(p95, 1)
         cost_rounded = int(round(cost, 0))
+        is_engineer = (audience_mode or "engineer").strip().lower() != "builder"
+
+        if is_engineer:
+            if is_cached:
+                driver = f"Redis read-aside caching shields PostgreSQL from {read_ratio}% read traffic, holding p95 at {p95_rounded} ms under {qps} req/s."
+            elif is_async:
+                driver = f"Async queue decoupling absorbs {write_ratio}% write bursts and returns API acks in {p95_rounded} ms p95 under {qps} req/s."
+            else:
+                driver = f"Direct PostgreSQL path meets SLA at {p95_rounded} ms p95 under {qps} req/s without cache or broker overhead."
+            return (
+                f"{driver}\n\n"
+                f"- **SLA Margin**: {p95_rounded} ms p95 vs. <{sla} ms target.\n"
+                f"- **Cost**: ${cost_rounded}/mo vs. ${budget}/mo cap.\n"
+                f"- **Topology**: {topology}."
+            )
 
         if is_cached:
             analogy = (

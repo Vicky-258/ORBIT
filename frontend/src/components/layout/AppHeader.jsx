@@ -7,6 +7,7 @@ import {
   Sun,
   Moon,
   Share2,
+  Copy,
   Check,
   Download,
   ChevronDown,
@@ -62,6 +63,7 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
   } = useApp();
 
   const [shareCopied, setShareCopied] = useState(false);
+  const [chatCopied, setChatCopied] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [bandMenuOpen, setBandMenuOpen] = useState(false);
   const bandRef = useRef(null);
@@ -314,9 +316,27 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
           <>
             <button
               type="button"
+              onClick={() => {
+                window.dispatchEvent(new CustomEvent('orbit:copy-chat'));
+                setChatCopied(true);
+                setTimeout(() => setChatCopied(false), 1800);
+              }}
+              className="h-7 px-2 rounded-[6px] border border-transparent hover:border-[var(--border-default)] hover:bg-[var(--bg-elevated)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hidden sm:flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              title="Copy conversation transcript as Markdown"
+            >
+              {chatCopied ? (
+                <Check className="w-3.5 h-3.5 text-[var(--tel-pass)]" strokeWidth={1.5} />
+              ) : (
+                <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+              )}
+              <span className="hidden lg:inline">{chatCopied ? 'Copied' : 'Copy Chat'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleShare}
               disabled={isSharing || !response}
-              className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hidden sm:flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hidden sm:flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               title="Copy shareable link"
             >
               {shareCopied ? (

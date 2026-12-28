@@ -82,7 +82,7 @@ export default function ChatInput({
   const hasText = Boolean(value && value.trim().length > 0);
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 pb-4 pt-2 select-none">
+    <div className="w-full max-w-[740px] mx-auto px-4 py-3 select-none">
       {/* Unified Input Container */}
       <div className="relative flex flex-col rounded-lg border border-[var(--hairline-border)] bg-[var(--elevated-folio)] focus-within:border-[var(--border-muted)] transition-colors duration-150 overflow-visible">
 

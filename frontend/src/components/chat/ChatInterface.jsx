@@ -185,6 +185,7 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
     refreshUsageBand,
     applyUpdatedSimulation,
     setHasGeneratedResult,
+    audienceMode,
   } = useApp();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
@@ -578,6 +579,14 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
       console.warn('Failed to copy session transcript:', err);
     }
   };
+
+  useEffect(() => {
+    const onCopyChat = () => {
+      handleCopyTranscript();
+    };
+    window.addEventListener('orbit:copy-chat', onCopyChat);
+    return () => window.removeEventListener('orbit:copy-chat', onCopyChat);
+  });
 
   const handleSendMessage = async (customText = null, overrideMessages = null) => {
     const text = (customText !== null ? customText : inputValue).trim();
@@ -1045,12 +1054,34 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
         })),
       };
 
-      // 1. Synthesized Architecture Decision Card
+      // 1. Fetch explanation respecting active Engineer / Builder mode and merge into ONE single turn
+      let explanation = '';
+      let suggestedQueries = [];
+      try {
+        const explainRes = await explainArchitectureDecision({
+          recommendation: {
+            winner_name: winningName,
+            topology,
+            p95_latency_ms: winnerP95,
+            cost_usd_month: winnerCost,
+          },
+          workload: normalized.workload || {},
+          candidates: decisionContext.candidates,
+          audienceMode,
+        });
+        explanation = explainRes.explanation || '';
+        suggestedQueries = explainRes.suggested_queries || [];
+      } catch (err) {
+        console.warn('Explain decision notice:', err);
+      }
+
       const botResponse = {
         id: `rec_${Date.now()}`,
         sender: 'assistant',
         type: 'recommendation',
-        content: `I've evaluated candidate topologies in the SimPy discrete-event simulation engine for your workload:`,
+        content: '',
+        explanation,
+        suggestedQueries,
         recommendationData: {
           winningName,
           summary,
@@ -1067,34 +1098,6 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
         timestamp: new Date().toISOString(),
       };
 
-      // 2. Fetch User-Friendly Conversational Explanation & Initial Doubts
-      let explanationMsg = null;
-      try {
-        const explainRes = await explainArchitectureDecision({
-          recommendation: {
-            winner_name: winningName,
-            topology,
-            p95_latency_ms: winnerP95,
-            cost_usd_month: winnerCost,
-          },
-          workload: normalized.workload || {},
-          candidates: decisionContext.candidates,
-        });
-
-        explanationMsg = {
-          id: `explain_${Date.now() + 1}`,
-          sender: 'assistant',
-          type: 'consultation',
-          roleLabel: 'ORBIT Systems Architect',
-          content: explainRes.explanation,
-          suggestedQueries: explainRes.suggested_queries || [],
-          isStreaming: true,
-          timestamp: new Date().toISOString(),
-        };
-      } catch (err) {
-        console.warn('Explain decision notice:', err);
-      }
-
       setConversations((prev) =>
         prev.map((c) =>
           c.id === convId
@@ -1102,9 +1105,7 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
                 ...c,
                 activeDecisionContext: decisionContext,
                 normalizedResponse: normalized,
-                messages: explanationMsg
-                  ? [...c.messages, botResponse, explanationMsg]
-                  : [...c.messages, botResponse],
+                messages: [...c.messages, botResponse],
               }
             : c
         )
@@ -1161,56 +1162,16 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
       />
 
       {/* Main Conversational Primary Sheet */}
-      <main className="flex-1 flex flex-col h-full min-w-0 bg-[var(--primary-sheet)] relative overflow-hidden">
-        {/* Minimal Utility Strip (Sidebar Expand & Copy Chat — no duplicate title) */}
-        {(sidebarCollapsed || messages.length > 0) && (
-          <div className="h-9 border-b border-[var(--hairline-border)] bg-[var(--primary-sheet)] px-3 sm:px-4 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2 min-w-0">
-              {sidebarCollapsed && (
-                <button
-                  type="button"
-                  onClick={() => setSidebarCollapsed(false)}
-                  title="Show saved projects"
-                  className="p-1 rounded text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] hover:bg-[var(--subtle-recess)] transition-colors cursor-pointer flex items-center gap-1.5 text-[11px] font-medium"
-                >
-                  <PanelLeft className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Projects</span>
-                </button>
-              )}
-            </div>
-
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={handleCopyTranscript}
-                title="Copy conversation transcript as Markdown"
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--subtle-recess)] hover:bg-[var(--elevated-folio)] border border-[var(--hairline-border)] text-[11px] font-mono text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] transition-colors cursor-pointer"
-              >
-                {sessionCopied ? (
-                  <>
-                    <Check className="w-3 h-3 text-[var(--signal-emerald)]" />
-                    <span className="text-[var(--signal-emerald)] font-medium">Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" />
-                    <span className="hidden sm:inline">Copy Chat</span>
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Scrollable Message List or Welcome Screen */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-6 scrollbar-thin scrollbar-thumb-[var(--border-muted)] flex flex-col">
+      <main className="flex-1 flex flex-col h-full min-h-0 min-w-0 bg-[var(--bg-canvas)] relative overflow-hidden">
+        {/* Scrollable Message List or Welcome Screen (Single Vertical Spine: max-w-[740px]) */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-6 scrollbar-thin scrollbar-thumb-[var(--border-default)] flex flex-col">
           {messages.length === 0 ? (
             <WelcomeScreen
               onSelectPrompt={(p) => handleSendMessage(p)}
               onCustomizePrompt={(p) => setInputValue(p)}
             />
           ) : (
-            <div className="max-w-3xl w-full mx-auto flex-1 flex flex-col justify-start space-y-6 pb-6">
+            <div className="max-w-[740px] w-full mx-auto flex-1 flex flex-col justify-start space-y-6 pb-8">
               {messages.map((msg) => (
                 <ChatMessage
                   key={msg.id}

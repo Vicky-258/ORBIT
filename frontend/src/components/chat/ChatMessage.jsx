@@ -105,173 +105,184 @@ export default function ChatMessage({
     );
   }
 
-  // 2. Question / Clarification Type: Full-width orbital decision card
+  // 2. Question / Clarification Type: Aligned directly to vertical spine (no left gutter)
   if (message.type === 'question') {
     return (
-      <div className="w-full py-3 space-y-3 font-sans">
-        {message.content && (
-          <div className="flex items-start gap-3">
-            <div className="w-7 h-7 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] flex items-center justify-center shrink-0 mt-0.5">
-              <OrbitLogo size={16} className="w-4 h-4" />
-            </div>
-            <p className="text-sm text-[var(--text-primary)] leading-relaxed pt-0.5 font-medium">
-              {message.content}
-            </p>
-          </div>
-        )}
-
-        <div className="pl-10">
-          <FollowupClarification
-            clarification={message.clarificationPayload}
-            suggestedActions={message.suggestedActions || []}
-            selectedOptionId={message.selectedOptionId}
-            isSubmitting={message.isSubmitting}
-            onSelectOption={(qId, optId) =>
-              onSelectFollowupOption && onSelectFollowupOption(message.id, qId, optId)
-            }
-            onSubmitFreeText={(txt) =>
-              onSubmitFollowupFreeText &&
-              onSubmitFollowupFreeText(message.id, message.clarificationPayload?.requirement_id, txt)
-            }
-            onTriggerSuggestedAction={(act) =>
-              onTriggerSuggestedAction && onTriggerSuggestedAction(act)
-            }
-          />
+      <div className="group w-full py-2 space-y-2.5 font-sans">
+        <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-secondary)]">
+          <OrbitLogo size={14} className="w-3.5 h-3.5 shrink-0" />
+          <span>ORBIT Systems Architect</span>
         </div>
+        {message.content && (
+          <p className="text-sm text-[var(--text-primary)] leading-[22px] font-medium">
+            {message.content}
+          </p>
+        )}
+        <FollowupClarification
+          clarification={message.clarificationPayload}
+          suggestedActions={message.suggestedActions || []}
+          selectedOptionId={message.selectedOptionId}
+          isSubmitting={message.isSubmitting}
+          onSelectOption={(qId, optId) =>
+            onSelectFollowupOption && onSelectFollowupOption(message.id, qId, optId)
+          }
+          onSubmitFreeText={(txt) =>
+            onSubmitFollowupFreeText &&
+            onSubmitFollowupFreeText(message.id, message.clarificationPayload?.requirement_id, txt)
+          }
+          onTriggerSuggestedAction={(act) =>
+            onTriggerSuggestedAction && onTriggerSuggestedAction(act)
+          }
+        />
       </div>
     );
   }
 
-  // 3. Recommendation Type: Full-width synthesized blueprint card
+  // 3. Recommendation Type: Unified single assistant turn (card + rationale + follow-up probes)
   if (message.type === 'recommendation' && message.recommendationData) {
     const { winningName, summary, metrics } = message.recommendationData;
+    const rationaleContent = message.explanation || '';
     return (
-      <div className="w-full py-3 space-y-3 font-sans">
-        {message.content && (
-          <div className="flex items-start gap-3">
-            <div className="w-7 h-7 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] flex items-center justify-center shrink-0 mt-0.5">
-              <OrbitLogo size={16} className="w-4 h-4" />
-            </div>
-            <p className="text-sm text-[var(--text-primary)] leading-relaxed pt-0.5 font-medium">
-              {message.content}
-            </p>
+      <div className="group w-full py-2 space-y-3 font-sans">
+        {/* Single Inline Header */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-secondary)]">
+            <OrbitLogo size={14} className="w-3.5 h-3.5 shrink-0" />
+            <span>ORBIT Systems Architect</span>
           </div>
-        )}
+          <span className="text-[11px] font-mono text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity">
+            {message.timestamp
+              ? new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : ''}
+          </span>
+        </div>
 
-        <div className="pl-10 w-full max-w-3xl lg:max-w-4xl">
-          <div className="rounded-md border border-[var(--hairline-border)] bg-[var(--elevated-folio)] overflow-hidden">
-            {/* Header with Copy Blueprint Button */}
-            <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-[var(--hairline-border)] bg-[var(--accent-tint)]/50">
-              <div>
-                <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--signal-emerald)] mb-1 font-semibold">
-                  <Award className="w-3.5 h-3.5" />
-                  <span>Recommended Architecture</span>
-                </div>
-                <h3 className="type-monograph-h2 text-lg sm:text-xl text-[var(--primary-ink)]">
-                  {winningName}
-                </h3>
+        {/* Summary Card (Locked to exact vertical spine, no pl-10 gutter) */}
+        <div className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--tel-pass)] mb-1 font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--tel-pass)] shrink-0" aria-hidden="true" />
+                <span>Recommended Architecture</span>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const text = [
-                      `# Recommended Architecture: ${winningName}`,
-                      `p95 Latency: ${metrics?.p95_latency_ms || 9.7} ms`,
-                      `Throughput: ${metrics?.throughput_achieved_rps || 150} RPS`,
-                      `Estimated Monthly Cost: $${metrics?.estimated_monthly_cost_usd || 133}`,
-                      '',
-                      summary,
-                    ].join('\n');
-                    handleCopy(text);
-                  }}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--elevated-folio)] hover:bg-[var(--subtle-recess)] border border-[var(--hairline-border)] hover:border-[var(--border-muted)] text-[10px] font-mono text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] transition-colors cursor-pointer"
-                  title="Copy architecture summary as Markdown"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-3 h-3 text-[var(--signal-emerald)]" />
-                      <span className="text-[var(--signal-emerald)]">Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3 h-3" />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
+              <h3 className="text-[15px] sm:text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)] leading-snug">
+                {winningName}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const text = [
+                  `# Recommended Architecture: ${winningName}`,
+                  `p95 Latency: ${metrics?.p95_latency_ms || 9.7} ms`,
+                  `Throughput: ${metrics?.throughput_achieved_rps || 150} RPS`,
+                  `Estimated Monthly Cost: $${metrics?.estimated_monthly_cost_usd || 133}`,
+                  '',
+                  rationaleContent || summary,
+                ].join('\n');
+                handleCopy(text);
+              }}
+              className="btn-orbital-secondary h-7 px-2.5 text-[11px] flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+              title="Copy architecture summary as Markdown"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3 h-3 text-[var(--tel-pass)]" strokeWidth={1.5} />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3 h-3" strokeWidth={1.5} />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {metrics && (
+            <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="px-3 sm:px-4 py-3 text-center space-y-0.5">
+                <div className="text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
+                  p95 Latency
+                </div>
+                <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--tel-pass)] inline-flex items-baseline justify-center gap-1">
+                  <span>{metrics.p95_latency_ms}</span>
+                  <span className="font-mono text-xs font-normal text-[var(--text-muted)]">ms</span>
+                </div>
+              </div>
+              <div className="px-3 sm:px-4 py-3 text-center space-y-0.5">
+                <div className="text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
+                  Throughput
+                </div>
+                <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1">
+                  <span>{metrics.throughput_achieved_rps}</span>
+                  <span className="font-mono text-xs font-normal text-[var(--text-muted)]">req/s</span>
+                </div>
+              </div>
+              <div className="px-3 sm:px-4 py-3 text-center space-y-0.5">
+                <div className="text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
+                  Monthly Cost
+                </div>
+                <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1">
+                  <span>${metrics.estimated_monthly_cost_usd}</span>
+                  <span className="font-mono text-xs font-normal text-[var(--text-muted)]">/mo</span>
+                </div>
               </div>
             </div>
+          )}
 
-            {/* Discrete-Event Simulation Metrics Grid */}
-            {metrics && (
-              <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-                <div className="px-4 py-3 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
-                    <Clock className="w-3 h-3" strokeWidth={1.5} />
-                    <span>p95 Latency</span>
-                  </div>
-                  <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--tel-pass)] inline-flex items-baseline justify-center gap-1">
-                    <span>{metrics.p95_latency_ms}</span>
-                    <span className="font-mono text-xs font-normal text-[var(--text-muted)]">ms</span>
-                  </div>
-                </div>
-                <div className="px-4 py-3 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
-                    <TrendingUp className="w-3 h-3" strokeWidth={1.5} />
-                    <span>Throughput</span>
-                  </div>
-                  <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1">
-                    <span>{metrics.throughput_achieved_rps}</span>
-                    <span className="font-mono text-xs font-normal text-[var(--text-muted)]">req/s</span>
-                  </div>
-                </div>
-                <div className="px-4 py-3 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
-                    <DollarSign className="w-3 h-3" strokeWidth={1.5} />
-                    <span>Monthly Cost</span>
-                  </div>
-                  <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1">
-                    <span>${metrics.estimated_monthly_cost_usd}</span>
-                    <span className="font-mono text-xs font-normal text-[var(--text-muted)]">/mo</span>
-                  </div>
-                </div>
-              </div>
+          <div className="px-4 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center gap-2 flex-col sm:flex-row">
+            {message.action && (
+              <button
+                type="button"
+                onClick={() => onOpenAnalysis && onOpenAnalysis(message.action)}
+                className="btn-orbital-primary flex-1 w-full h-8 px-4 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>Open Blueprint</span>
+                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
             )}
 
-            {/* Primary Action Row: Blueprint + What-If Stress Tester */}
-            <div className="px-4 py-3 border-t border-[var(--hairline-border)] bg-[var(--primary-sheet)] flex items-center gap-2.5 flex-col sm:flex-row">
-              {message.action && (
-                <button
-                  type="button"
-                  onClick={() => onOpenAnalysis && onOpenAnalysis(message.action)}
-                  className="btn-orbital-primary flex-1 w-full h-9 px-4 text-xs flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>Open Blueprint</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-              )}
-
-              {onOpenStressTest && (
-                <button
-                  type="button"
-                  onClick={onOpenStressTest}
-                  className="btn-orbital-secondary flex-1 w-full h-9 px-4 text-xs flex items-center justify-center gap-2 cursor-pointer"
-                  title="Simulate traffic spikes"
-                >
-                  <Activity className="w-3.5 h-3.5" />
-                  <span>Test Traffic Spike</span>
-                </button>
-              )}
-            </div>
+            {onOpenStressTest && (
+              <button
+                type="button"
+                onClick={onOpenStressTest}
+                className="btn-orbital-secondary flex-1 w-full h-8 px-4 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                title="Simulate traffic spikes"
+              >
+                <Activity className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Test Traffic Spike</span>
+              </button>
+            )}
           </div>
         </div>
 
-        <span className="text-[10px] font-mono text-[var(--text-tertiary)] pl-10 block">
-          {message.timestamp
-            ? new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            : ''}
-        </span>
+        {rationaleContent && (
+          <div className="text-sm text-[var(--text-secondary)]">
+            <MarkdownRenderer content={rationaleContent} isUser={false} />
+          </div>
+        )}
+
+        {message.suggestedQueries && message.suggestedQueries.length > 0 && (
+          <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+            <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-[0.08em] block font-medium">
+              Follow-up probes
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {message.suggestedQueries.map((query, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => onSelectOption && onSelectOption(query)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-xs font-normal text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer text-left"
+                >
+                  <MessageSquare className="w-3 h-3 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+                  <span>{query}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -340,9 +351,7 @@ export default function ChatMessage({
               )}
             </div>
 
-            <span className="text-[10px] font-mono text-[var(--text-tertiary)]">
-              {roleLabel}
-            </span>
+            <span className="hidden" />
           </div>
 
           {/* Pinned Architecture Context Chip (if attached to user prompt) */}
@@ -404,51 +413,42 @@ export default function ChatMessage({
             </div>
           ) : (
             <div
-              className="w-fit max-w-full rounded-md px-4 py-2.5 bg-[var(--subtle-recess)] border border-[var(--hairline-border)] font-normal transition-colors selection:bg-[var(--accent-tint)] text-[14px] sm:text-[15px] leading-relaxed text-[var(--primary-ink)] text-left break-words"
+              className="w-fit max-w-full rounded-lg px-4 py-2.5 bg-[var(--bg-elevated)] font-normal transition-colors text-sm leading-[22px] text-[var(--text-primary)] text-left break-words"
             >
               <MarkdownRenderer content={message.content} isUser={true} />
             </div>
           )}
 
-          {/* Timestamp */}
-          <span className="text-[10px] font-mono text-[var(--text-tertiary)] px-1">
+          {/* Timestamp (hover-only) */}
+          <span className="text-[11px] font-mono text-[var(--text-muted)] px-1 opacity-0 group-hover:opacity-100 transition-opacity">
             {message.timestamp
               ? new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               : ''}
           </span>
-        </div>
-
-        {/* User Avatar */}
-        <div className="w-7 h-7 rounded bg-[var(--subtle-recess)] border border-[var(--hairline-border)] text-[var(--secondary-ink)] flex items-center justify-center shrink-0 mt-0.5">
-          <User className="w-3.5 h-3.5" />
         </div>
       </div>
     );
   }
 
   // ---------------------------------------------------------------------------
-  // ASSISTANT MESSAGE (Borderless Editorial Layout on Primary Sheet)
+  // ASSISTANT MESSAGE (Inline Emblem on Header Row, Zero Left Gutter)
   // ---------------------------------------------------------------------------
   return (
-    <div className="group w-full py-2 flex gap-3 font-sans justify-start">
-      {/* Unified ORBIT Architect Emblem */}
-      <div
-        className={`w-7 h-7 rounded border flex items-center justify-center shrink-0 mt-0.5 ${
-          isError
-            ? 'bg-[var(--status-danger)]/10 border-[var(--status-danger)]/30 text-[var(--status-danger)]'
-            : 'bg-[var(--subtle-recess)] border-[var(--hairline-border)] text-[var(--signal-emerald)]'
-        }`}
-      >
-        {isError ? <AlertTriangle className="w-3.5 h-3.5" /> : <OrbitLogo size={16} className="w-4 h-4" />}
-      </div>
-
-      <div className="flex flex-col gap-1.5 max-w-[96%] sm:max-w-[92%] items-start">
-        {/* Header Row: Role Label + Assistant Action Bar */}
-        <div className="flex items-center justify-between gap-3 w-full px-1">
-          <span className="text-[10px] font-mono text-[var(--secondary-ink)] flex items-center gap-1.5">
+    <div className="group w-full py-2 flex flex-col gap-1.5 font-sans">
+      <div className="flex flex-col gap-1.5 w-full">
+        {/* Header Row: Inline ORBIT Emblem + Role Label + Hover Timestamp + Action Bar */}
+        <div className="flex items-center justify-between gap-3 w-full">
+          <span className="text-[11px] font-mono text-[var(--text-secondary)] flex items-center gap-1.5">
+            {isError ? (
+              <AlertTriangle className="w-3.5 h-3.5 text-[var(--tel-fail)] shrink-0" strokeWidth={1.5} />
+            ) : (
+              <OrbitLogo size={14} className="w-3.5 h-3.5 shrink-0" />
+            )}
             <span>{roleLabel}</span>
-            {!isError && (
-              <span className="w-1.5 h-1.5 rounded-[2px] bg-[var(--signal-emerald)]" />
+            {message.timestamp && (
+              <span className="text-[11px] font-mono text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity ml-1">
+                {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
             )}
           </span>
 
