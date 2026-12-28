@@ -96,10 +96,10 @@ function renderInlineToken(token, key, isUser = false) {
       return (
         <code
           key={key}
-          className={`font-mono text-[12px] sm:text-[13px] px-1.5 py-0.5 rounded border ${
+          className={`font-mono text-[12px] px-1 py-[1px] rounded-[4px] ${
             isUser
-              ? 'bg-black/15 text-inherit border-black/10'
-              : 'bg-[var(--surface-container-high)] text-[var(--text-primary)] border-[var(--border-subtle)]'
+              ? 'bg-black/15 text-inherit'
+              : 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
           }`}
         >
           {token.text}
@@ -187,8 +187,8 @@ function renderBlockToken(token, index, isUser = false) {
       return (
         <p
           key={`block-${index}`}
-          className={`text-[15px] sm:text-base leading-relaxed sm:leading-7 my-2.5 ${
-            isUser ? 'text-inherit font-normal' : 'text-[var(--text-primary)]'
+          className={`text-sm leading-[22px] my-2 ${
+            isUser ? 'text-inherit font-normal' : 'text-[var(--text-secondary)]'
           }`}
         >
           {children}
@@ -266,16 +266,16 @@ function renderBlockToken(token, index, isUser = false) {
       return (
         <div
           key={`block-${index}`}
-          className="my-3.5 rounded-xl border border-[var(--border-subtle)] overflow-hidden bg-[var(--surface-container-mid)]/40 overflow-x-auto scrollbar-thin"
+          className="my-3 rounded-[6px] border border-[var(--border-default)] overflow-hidden bg-[var(--bg-surface)] overflow-x-auto scrollbar-thin"
         >
-          <table className="w-full text-left text-xs sm:text-sm border-collapse">
+          <table className="w-full text-left text-xs border-collapse font-mono tabular-nums">
             <thead>
-              <tr className="bg-[var(--surface-container-high)] border-b border-[var(--border-subtle)]">
+              <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-default)]">
                 {headerCols.map((col, colIdx) => (
                   <th
                     key={`th-${index}-${colIdx}`}
                     style={{ textAlign: align[colIdx] || 'left' }}
-                    className="px-4 py-2.5 font-mono font-semibold uppercase tracking-wider text-[var(--text-primary)] text-xs"
+                    className="px-3 py-2 font-mono font-medium uppercase tracking-[0.06em] text-[var(--text-muted)] text-[10px]"
                   >
                     {col.tokens
                       ? col.tokens.map((t, i) => renderInlineToken(t, `th-${index}-${colIdx}-${i}`, isUser))
@@ -284,17 +284,17 @@ function renderBlockToken(token, index, isUser = false) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]/50">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {rows.map((row, rowIdx) => (
                 <tr
                   key={`tr-${index}-${rowIdx}`}
-                  className="hover:bg-[var(--surface-container-high)]/40 transition-colors"
+                  className="hover:bg-[var(--bg-elevated)]/60 transition-colors"
                 >
                   {row.map((cell, cellIdx) => (
                     <td
                       key={`td-${index}-${rowIdx}-${cellIdx}`}
                       style={{ textAlign: align[cellIdx] || 'left' }}
-                      className="px-4 py-2.5 text-xs sm:text-sm font-sans text-[var(--text-secondary)]"
+                      className="px-3 py-2 text-xs text-[var(--text-primary)]"
                     >
                       {cell.tokens
                         ? cell.tokens.map((t, i) =>

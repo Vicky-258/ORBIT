@@ -1203,14 +1203,14 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
         )}
 
         {/* Scrollable Message List or Welcome Screen */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 scrollbar-thin scrollbar-thumb-[var(--border-muted)] flex flex-col">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-6 scrollbar-thin scrollbar-thumb-[var(--border-muted)] flex flex-col">
           {messages.length === 0 ? (
             <WelcomeScreen
               onSelectPrompt={(p) => handleSendMessage(p)}
               onCustomizePrompt={(p) => setInputValue(p)}
             />
           ) : (
-            <div className="max-w-4xl xl:max-w-5xl w-full mx-auto flex-1 flex flex-col justify-start space-y-6 sm:space-y-7 pb-14 sm:pb-16">
+            <div className="max-w-3xl w-full mx-auto flex-1 flex flex-col justify-start space-y-6 pb-6">
               {messages.map((msg) => (
                 <ChatMessage
                   key={msg.id}
@@ -1234,16 +1234,18 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
         </div>
 
         {/* Docked Composer Bar */}
-        <ChatInput
-          value={inputValue}
-          onChange={setInputValue}
-          onSubmit={() => handleSendMessage()}
-          disabled={isProcessing}
-          onSelectQuickPrompt={(p) => handleSendMessage(p)}
-          onRecallLastPrompt={handleRecallLastPrompt}
-          pinnedContext={pinnedContext}
-          onClearPinnedContext={() => setPinnedContext(null)}
-        />
+        <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+          <ChatInput
+            value={inputValue}
+            onChange={setInputValue}
+            onSubmit={() => handleSendMessage()}
+            disabled={isProcessing}
+            onSelectQuickPrompt={(p) => handleSendMessage(p)}
+            onRecallLastPrompt={handleRecallLastPrompt}
+            pinnedContext={pinnedContext}
+            onClearPinnedContext={() => setPinnedContext(null)}
+          />
+        </div>
       </main>
     </div>
   );

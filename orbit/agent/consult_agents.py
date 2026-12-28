@@ -571,31 +571,19 @@ class ArchitectResponderAgent:
         else:
             reason_lead = "Live AI reasoning is currently in deterministic fallback mode"
 
-        lines = [
-            f"{reason_lead}, so here is the direct quantitative summary for **{active.get('name')}** (`{active.get('topology')}`):",
-            f"- **Current Baseline**: `{active.get('qps')} RPS`, `p95 ~{active.get('p95_latency_ms')} ms` (SLA `< {active.get('p95_sla_ms')} ms`), estimated cost `${active.get('cost_usd_month')}/mo`.",
+        rows = [
+            f"| Baseline ({active.get('name')}) | {active.get('qps')} req/s | — | {active.get('p95_latency_ms')} ms | ${active.get('cost_usd_month')}/mo |",
         ]
+        note_lines: List[str] = []
+
         if evidence.target_architecture:
             t = evidence.target_architecture
             is_same = (t.get("id") and t.get("id") == active.get("id")) or (
                 t.get("name") and t.get("name") == active.get("name")
             )
-            if is_same:
-                alts = [
-                    c for c in evidence.candidates
-                    if (c.get("id") or c.get("name")) != (active.get("id") or active.get("name"))
-                ]
-                if alts:
-                    alt_str = ", ".join(
-                        f"**{a.get('name')}** (`p95 ~{a.get('p95_ms')} ms`, `${a.get('cost_usd')}/mo`)"
-                        for a in alts[:2]
-                    )
-                    lines.append(
-                        f"- **Note**: **{active.get('name')}** is the currently selected architecture. Compared alternatives: {alt_str}."
-                    )
-            else:
-                lines.append(
-                    f"- **Requested Alternative ({t.get('name')})**: `p95 ~{t.get('p95_ms')} ms`, `${t.get('cost_usd')}/mo` (`{t.get('topology')}`)."
+            if not is_same:
+                rows.append(
+                    f"| Alternative ({t.get('name')}) | — | — | {t.get('p95_ms')} ms | ${t.get('cost_usd')}/mo |"
                 )
         if evidence.updated_simulation:
             sim = evidence.updated_simulation
@@ -603,19 +591,30 @@ class ArchitectResponderAgent:
             sim_winner = sim.get("winner") or {}
             sim_p95 = sim_winner.get("p95_latency_ms") or sim.get("p95_latency_ms")
             if sim.get("tool") == "simulate_custom_topology" or sim.get("swapped_component"):
-                swapped = sim.get("swapped_component") or "custom component"
+                swapped = sim.get("swapped_component") or "Custom Stack"
                 prov = sim.get("provenance") or evidence.execution_determinism
-                lines.append(
-                    f"- **Live Custom Topology Result** (`{evidence.execution_determinism}` at `{sim_qps} RPS`): "
-                    f"Tested **{swapped}** → `p95 ~{sim_p95} ms` (`p50 ~{sim.get('p50_latency_ms')} ms`, provenance: `{prov}`)."
+                rows.append(
+                    f"| Custom ({swapped}) | {sim_qps} req/s | {sim.get('p50_latency_ms')} ms | {sim_p95} ms | {prov} |"
+                )
+                note_lines.append(
+                    f"Simulated in deterministic virtual time (`{evidence.execution_determinism}`). "
+                    f"External hop priors (e.g., edge PoP RTT) can add latency compared to local in-memory cache hits."
                 )
             else:
                 winner_label = sim.get("winner_name") or sim.get("winner_id") or active.get("name") or "Selected Architecture"
-                lines.append(
-                    f"- **Live SimPy Stress Test Result** (`{evidence.execution_determinism}` at `{sim_qps} RPS`): "
-                    f"Winner `{winner_label}` at `p95 ~{sim_p95} ms`."
+                rows.append(
+                    f"| Stress ({winner_label}) | {sim_qps} req/s | — | {sim_p95} ms | SIMPY |"
                 )
         if evidence.limitations:
-            lines.append(f"- **Environment Limitation**: {'; '.join(evidence.limitations)}")
-        lines.append("\nPlease retry in a few seconds for full natural-language synthesis.")
-        return "\n".join(lines)
+            note_lines.append(f"Limitation: {'; '.join(evidence.limitations)}")
+
+        lead = f"**{active.get('name')}** — direct quantitative summary ({reason_lead.lower()}):"
+        table = "\n".join([
+            "| Configuration | Throughput | p50 | p95 | Cost / Provenance |",
+            "| :--- | :--- | :--- | :--- | :--- |",
+            *rows,
+        ])
+        parts = [lead, "", table]
+        if note_lines:
+            parts.extend(["", *note_lines])
+        return "\n".join(parts)

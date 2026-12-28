@@ -504,8 +504,30 @@ export default function ChatMessage({
             <div>
               {/* Quiet verification summary strip when live simulation updated */}
               {message.updatedSimulation && (
-                <div className="mb-2.5 inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--accent-tint)] border border-[var(--signal-emerald)]/25 text-[11px] font-mono text-[var(--signal-emerald)]">
-                  <span>Live Blueprint Updated</span>
+                <div className="mb-3 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0 text-[11px] font-mono text-[var(--text-secondary)]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--tel-pass)] shrink-0" aria-hidden="true" />
+                    <span className="text-[var(--text-primary)] font-medium truncate">
+                      {message.updatedSimulation.swapped_component
+                        ? `Custom topology evaluated · ${message.updatedSimulation.swapped_component}`
+                        : 'Simulation updated'}
+                    </span>
+                    {message.updatedSimulation.p95_latency_ms != null && (
+                      <span className="hidden sm:inline text-[var(--text-muted)] whitespace-nowrap">
+                        p95 {message.updatedSimulation.p95_latency_ms} ms
+                      </span>
+                    )}
+                  </div>
+                  {onOpenAnalysis && !message.isStreaming && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenAnalysis({ view: 'results' })}
+                      className="btn-orbital-secondary h-7 px-2.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                    >
+                      <span>Open Results</span>
+                      <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -522,52 +544,38 @@ export default function ChatMessage({
                   <div className={`relative ${shouldCollapseResponse && !showFullResponse ? 'max-h-[27rem] overflow-hidden' : ''}`}>
                     <MarkdownRenderer content={message.content} isUser={false} />
                     {shouldCollapseResponse && !showFullResponse && (
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[var(--primary-sheet)] to-transparent" />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[var(--bg-surface)] to-transparent" />
                     )}
                   </div>
                   {shouldCollapseResponse && (
                     <button
                       type="button"
                       onClick={() => setShowFullResponse((visible) => !visible)}
-                      className="mt-2 text-xs font-medium text-[var(--signal-emerald)] hover:text-[var(--signal-emerald-hover)] cursor-pointer"
+                      className="mt-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
                       {showFullResponse ? 'Show shorter explanation' : 'Read full explanation'}
                     </button>
                   )}
                 </>
               )}
-
-              {/* Optional Quick Workspace Link when agent ran a live simulation */}
-              {message.updatedSimulation && onOpenAnalysis && !message.isStreaming && (
-                <div className="mt-3 pt-3 border-t border-[var(--hairline-border)] flex items-center justify-end">
-                  <button
-                    type="button"
-                    onClick={() => onOpenAnalysis({ view: 'results' })}
-                    className="btn-orbital-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs cursor-pointer"
-                  >
-                    <span>Open Blueprint Workspace</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
             </div>
           )}
 
           {/* Interactive Suggested Doubts & Query Chips */}
           {message.suggestedQueries && message.suggestedQueries.length > 0 && !message.isTyping && !message.isStreaming && (
-            <div className="mt-4 pt-3 border-t border-[var(--hairline-border)] space-y-2 animate-fadeIn">
-              <span className="text-[10px] font-mono text-[var(--secondary-ink)] uppercase tracking-wider block font-semibold">
-                Explore doubts &amp; trade-offs:
+            <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] space-y-2 animate-fadeIn">
+              <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-[0.08em] block font-medium">
+                Follow-up probes
               </span>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {message.suggestedQueries.map((query, i) => (
                   <button
                     key={i}
                     type="button"
                     onClick={() => onSelectOption && onSelectOption(query)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[var(--hairline-border)] bg-[var(--subtle-recess)] hover:border-[var(--signal-emerald)] text-xs font-medium text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] transition-colors cursor-pointer text-left"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-xs font-normal text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer text-left"
                   >
-                    <MessageSquare className="w-3.5 h-3.5 text-[var(--signal-emerald)] shrink-0" />
+                    <MessageSquare className="w-3 h-3 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
                     <span>{query}</span>
                   </button>
                 ))}

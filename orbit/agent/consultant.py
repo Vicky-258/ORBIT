@@ -698,10 +698,10 @@ Please provide a warm, user-friendly architectural explanation directly to the u
             ]
         elif is_cached:
             return [
-                "Can you explain how the cache works using an analogy?",
-                "What happens if our traffic doubles?",
-                "How do we prevent stale data in the cache?",
-                "How can we keep our monthly cloud bill as low as possible?",
+                "Break down cache hit vs. miss p95 latency at 2x load",
+                "Compare against direct PostgreSQL without Redis",
+                "Model write-surge cache invalidation churn",
+                "Estimate monthly cost delta across cloud tiers",
             ]
         else:
             return [
