@@ -33,6 +33,16 @@ from orbit.catalog.primitives import (
     list_primitives,
     validate_primitive_connection,
 )
+from orbit.catalog.component_profiles import (
+    ModelProvenance,
+    CostModelType,
+    ComponentProfile,
+    COMPONENT_PROFILE_CATALOG,
+    resolve_component_profile,
+    list_component_profiles,
+    get_allowed_benchmark_components,
+    estimate_component_monthly_cost,
+)
 
 __all__ = [
     "ArchetypeID",
@@ -59,4 +69,12 @@ __all__ = [
     "get_primitive",
     "list_primitives",
     "validate_primitive_connection",
+    "ModelProvenance",
+    "CostModelType",
+    "ComponentProfile",
+    "COMPONENT_PROFILE_CATALOG",
+    "resolve_component_profile",
+    "list_component_profiles",
+    "get_allowed_benchmark_components",
+    "estimate_component_monthly_cost",
 ]

@@ -135,6 +135,14 @@ def list_models() -> List[ModelRecord]:
     return registry.list_models()
 
 
+@router.get("/catalog/components")
+def list_catalog_components() -> Dict[str, Any]:
+    """List declarative ComponentProfile catalog with provenance & cost metadata."""
+    from orbit.catalog.component_profiles import list_component_profiles
+    profiles = [p.model_dump() for p in list_component_profiles()]
+    return {"components": profiles, "count": len(profiles)}
+
+
 @router.get("/registry/experiments")
 def list_experiments(
     component_name: Optional[str] = None,
@@ -707,7 +715,10 @@ def stress_test_simulation(req: StressTestRequest) -> Dict[str, Any]:
         elif cand_graph and any("cache" in k for k in cand_graph.components):
             failure_mode = "Cache Invalidation Overhead & DB Connection Exhaustion"
         else:
-            failure_mode = f"{res.bottleneck_component.upper()} Saturation & Lock Contention"
+            from orbit.catalog.component_profiles import resolve_component_profile
+            bn_comp = cand_graph.components.get(res.bottleneck_component.lower()) if cand_graph else None
+            bn_profile = resolve_component_profile(bn_comp.name) if bn_comp else None
+            failure_mode = bn_profile.failure_mode if bn_profile else f"{res.bottleneck_component.upper()} Saturation & Lock Contention"
 
         breaking_points[cand_id] = bp
         candidate_summaries.append({

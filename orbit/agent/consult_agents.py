@@ -26,6 +26,7 @@ class ConsultPlan(BaseModel):
         "compare_candidates",
         "stress_test",
         "benchmark_component",
+        "custom_topology",
         "switch_architecture",
         "general_doubt",
     ] = Field(default="general_doubt", description="Primary user intent for this turn")
@@ -197,20 +198,28 @@ class ContextIntentAgent:
         if m_qps:
             target_qps = float(m_qps.group(1))
 
-        # Detect component benchmark
+        # Detect component swap / custom stack requests
+        from orbit.catalog.component_profiles import resolve_component_profile
         comp_name = None
-        for comp in ("mongodb", "mongo", "kafka", "dynamodb", "redis", "postgres", "postgresql", "cdn", "rabbitmq"):
+        for comp in ("mongodb", "mongo", "kafka", "rabbitmq", "memcached", "redis", "postgres", "postgresql", "cdn", "elasticsearch", "opensearch", "s3", "replica"):
             if re.search(rf"\b{comp}\b", ql):
-                comp_name = "mongodb" if comp == "mongo" else ("postgresql" if comp == "postgres" else comp)
+                prof = resolve_component_profile(comp)
+                comp_name = prof.profile_id if prof else comp
                 break
 
-        needs_sim = bool(mult or target_qps or ("spike" in ql and "traffic" in ql) or ("stress" in ql))
+        is_swap_or_custom = bool(
+            comp_name
+            and any(k in ql for k in ("swap", "replace", "add ", "put ", "with a ", "instead of", "custom stack", "try adding"))
+        )
+        needs_sim = bool(mult or target_qps or ("spike" in ql and "traffic" in ql) or ("stress" in ql) or is_swap_or_custom)
         intent: str = "general_doubt"
         if preferred_id:
             intent = "switch_architecture"
+        elif is_swap_or_custom:
+            intent = "custom_topology"
         elif needs_sim:
             intent = "stress_test"
-        elif comp_name and any(k in ql for k in ("benchmark", "instead", "replace", "what about", "use ", "test", "switch", "try", "can we")):
+        elif comp_name and any(k in ql for k in ("benchmark", "what about", "use ", "test", "switch", "try", "can we")):
             intent = "benchmark_component"
             needs_sim = True
         elif target_id or any(k in ql for k in ("why not", "compare", "vs", "versus", "alternative")):
@@ -348,6 +357,71 @@ class SimulationEvidenceAgent:
             if sim_res.get("status") == "ok" or sim_res.get("candidates"):
                 updated_simulation = sim_res
                 determinism = "DETERMINISTIC_VIRTUAL_TIME"
+        elif plan.needs_simulation and plan.intent == "custom_topology" and plan.component_name:
+            from orbit.catalog.component_profiles import resolve_component_profile
+            from orbit.core.schemas import ComponentType
+            prof = resolve_component_profile(plan.component_name)
+            if prof is not None:
+                type_to_cat = {
+                    ComponentType.API: "ingress",
+                    ComponentType.CACHE: "cache",
+                    ComponentType.DATABASE: "database",
+                    ComponentType.QUEUE: "queue",
+                    ComponentType.WORKER: "compute",
+                    ComponentType.STORAGE: "storage",
+                    ComponentType.EDGE: "edge",
+                    ComponentType.SEARCH: "database",
+                }
+                comp_nodes = [
+                    {"id": "api", "category": "ingress", "model_name": "api_service", "version": "fastapi:0.110", "cpu_cores": 2.0, "memory_mb": 1024, "concurrency_limit": 32}
+                ]
+                swapped_node = {
+                    "id": prof.profile_id,
+                    "category": type_to_cat.get(prof.category, "database"),
+                    "model_name": prof.profile_id,
+                    "version": prof.default_version,
+                    "cpu_cores": prof.default_cpu_cores,
+                    "memory_mb": prof.default_memory_mb,
+                    "concurrency_limit": prof.default_concurrency,
+                    "parameters": {"hit_rate": prof.default_hit_rate} if prof.default_hit_rate is not None else {},
+                }
+                if prof.category == ComponentType.EDGE:
+                    comp_nodes = [swapped_node] + comp_nodes + [
+                        {"id": "db", "category": "database", "model_name": "postgres_db", "version": "postgres:16-alpine", "cpu_cores": 2.0, "memory_mb": 2048, "concurrency_limit": 25}
+                    ]
+                    r_path = [prof.profile_id, "api", "db"]
+                    w_path = [prof.profile_id, "api", "db"]
+                elif prof.category == ComponentType.CACHE:
+                    comp_nodes.append(swapped_node)
+                    comp_nodes.append({"id": "db", "category": "database", "model_name": "postgres_db", "version": "postgres:16-alpine", "cpu_cores": 2.0, "memory_mb": 2048, "concurrency_limit": 25})
+                    r_path = ["api", prof.profile_id, "db"]
+                    w_path = ["api", "db"]
+                else:
+                    comp_nodes.append(swapped_node)
+                    r_path = ["api", prof.profile_id]
+                    w_path = ["api", prof.profile_id]
+
+                dyn_res = tool_suite.simulate_custom_topology(
+                    components=comp_nodes,
+                    read_path=r_path,
+                    write_path=w_path,
+                    qps=base_qps,
+                    read_ratio=base_rr,
+                )
+                dyn_res["provenance"] = prof.provenance.value
+                dyn_res["swapped_component"] = prof.display_name
+                tool_traces.append(
+                    {
+                        "tool": "simulate_custom_topology",
+                        "args": {"component": prof.profile_id, "qps": base_qps, "read_ratio": base_rr},
+                        "status": dyn_res.get("status", "ok"),
+                        "provenance": prof.provenance.value,
+                        "result": dyn_res,
+                    }
+                )
+                if dyn_res.get("status") == "executed":
+                    updated_simulation = dyn_res
+                    determinism = "DETERMINISTIC_VIRTUAL_TIME"
         elif plan.needs_simulation and plan.component_name:
             bench_res = tool_suite.check_and_benchmark_component(
                 component_name=plan.component_name,

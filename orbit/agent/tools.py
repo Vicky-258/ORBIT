@@ -23,14 +23,9 @@ from orbit.modeling.model_trainer import ModelTrainer
 from orbit.simulation.simpy_engine import SimPyEngine
 from orbit.evaluation.recommender import ArchitectureRecommender
 
-ALLOWED_BENCHMARK_COMPONENTS = {
-    "postgres_db",
-    "redis_cache",
-    "mongodb_cluster",
-    "kafka_broker",
-    "cdn_edge",
-    "postgres_replica",
-}
+from orbit.catalog.component_profiles import get_allowed_benchmark_components
+
+ALLOWED_BENCHMARK_COMPONENTS = get_allowed_benchmark_components()
 
 
 @tool("validate_workload")

@@ -711,28 +711,32 @@ class DynamicSimPyEngine:
             if async_completion_latencies_ms is not None and "arrival_s" in item:
                 async_completion_latencies_ms.append((env.now - item["arrival_s"]) * 1000.0)
 
-    def _calculate_topology_cost(self, topology: TopologyGraph) -> float:
-        """Computes aggregate monthly infrastructure cost from node sizing."""
+    def _calculate_topology_cost(self, topology: TopologyGraph, offered_rps: float = 0.0) -> float:
+        """Computes aggregate monthly infrastructure cost from ComponentProfile catalog."""
+        from orbit.catalog.component_profiles import estimate_component_monthly_cost
+        from orbit.core.schemas import ComponentType
+
+        cat_to_type = {
+            ComponentCategory.INGRESS: ComponentType.API,
+            ComponentCategory.CACHE: ComponentType.CACHE,
+            ComponentCategory.DATABASE: ComponentType.DATABASE,
+            ComponentCategory.QUEUE: ComponentType.QUEUE,
+            ComponentCategory.COMPUTE: ComponentType.WORKER,
+            ComponentCategory.STORAGE: ComponentType.STORAGE,
+            ComponentCategory.EDGE: ComponentType.EDGE,
+        }
         total = 0.0
         for node in topology.components:
             if node.monthly_cost_override_usd is not None:
                 total += node.monthly_cost_override_usd
                 continue
-
-            # Standard cloud compute rate heuristics ($24/vCPU, $4/GB RAM)
-            comp_cost = (node.cpu_cores * 24.0) + ((node.memory_mb / 1024.0) * 4.0)
-            if node.category == ComponentCategory.DATABASE:
-                comp_cost += 35.0  # Managed DB license/storage baseline
-            elif node.category == ComponentCategory.CACHE:
-                comp_cost += 15.0  # Managed in-memory cache fee
-            elif node.category == ComponentCategory.QUEUE:
-                comp_cost += 25.0  # Managed broker fee
-            elif node.category == ComponentCategory.STORAGE:
-                comp_cost += 10.0  # Object storage baseline
-            elif node.category == ComponentCategory.EDGE:
-                comp_cost += 20.0  # Managed CDN baseline
-            total += comp_cost
-
+            total += estimate_component_monthly_cost(
+                name_or_alias=node.model_name,
+                cpu_cores=node.cpu_cores,
+                memory_mb=node.memory_mb,
+                offered_rps=offered_rps,
+                component_type=cat_to_type.get(node.category),
+            )
         return round(total, 2)
 
     def _identify_bottleneck(self, utilizations: Dict[str, float], topology: TopologyGraph) -> str:

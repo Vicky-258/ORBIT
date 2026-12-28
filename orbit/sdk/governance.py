@@ -99,27 +99,17 @@ class SimulationGovernanceEngine:
             errors.append(f"Write path must start with ingress node '{topology.ingress_node_id}', found '{topology.write_path[0]}'.")
 
         # 3. Component Model Registry Verification (Rule of Honest Capabilities)
+        from orbit.catalog.component_profiles import resolve_component_profile
         for comp in topology.components:
-            # Map generic/standard names to registry models
-            lookup_name = comp.model_name
-            lookup_ver = comp.version or "latest"
-
-            # Allow fallback alias mapping for common architecture names
-            if lookup_name in ("api", "fastapi", "api_gateway", "fastapi_api"):
-                lookup_name = "api_gateway"
-                lookup_ver = "fastapi:0.110"
-            elif lookup_name in ("postgres", "postgresql", "postgres_db"):
-                lookup_name = "postgres_db"
-                lookup_ver = "postgres:16-alpine"
-            elif lookup_name in ("redis", "redis_cache"):
-                lookup_name = "redis_cache"
-                lookup_ver = "redis:7.2-alpine"
-            elif lookup_name in ("kafka", "kafka_queue", "redis_queue"):
-                lookup_name = "kafka_queue"
-                lookup_ver = "kafka:3.6-alpine"
-            elif lookup_name in ("worker", "async_worker", "celery"):
-                lookup_name = "async_worker"
-                lookup_ver = "celery:5.3"
+            profile = resolve_component_profile(comp.model_name)
+            if profile is not None:
+                lookup_name = profile.profile_id
+                lookup_ver = comp.version if (comp.version and comp.version != "latest") else profile.default_version
+                is_builtin = profile.builtin_without_registry_model
+            else:
+                lookup_name = comp.model_name
+                lookup_ver = comp.version or "latest"
+                is_builtin = False
 
             # Verify in registry
             if workload:
@@ -129,7 +119,7 @@ class SimulationGovernanceEngine:
                 model = self.registry.get_model(lookup_name, lookup_ver)
                 compat_status = "VALIDATED" if model else "MISSING"
 
-            if not model and lookup_name not in ("api_gateway", "kafka_queue", "async_worker"):
+            if not model and not is_builtin:
                 # Strict: Component lacks a simulation model
                 errors.append(
                     f"Component '{comp.id}' (model: '{comp.model_name}', version: '{comp.version}') "
