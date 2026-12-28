@@ -440,70 +440,72 @@ export default function ArchitectureTopology({
         })}
       </div>
 
-      {/* 4. Cause-and-Effect Diagnostic Summary Bar */}
-      <div className="px-5 py-3 bg-[var(--surface-container-low)] flex flex-wrap items-center justify-between gap-3 text-xs font-mono border-t border-[var(--border-subtle)]">
-        <div className="flex items-center flex-wrap gap-3">
+      {/* 4. Single-Row Cause-and-Effect Diagnostic Summary Bar */}
+      <div className="px-4 py-2.5 bg-[var(--bg-elevated)] flex items-center justify-between gap-3 text-[11px] font-mono border-t border-[var(--border-subtle)] overflow-x-auto whitespace-nowrap">
+        <div className="flex items-center gap-2.5 shrink-0">
           <span className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
             <span
-              className={`w-2 h-2 rounded ${
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                 systemP95 > slaTargetMs
-                  ? 'bg-[var(--status-danger)]'
+                  ? 'bg-[var(--tel-fail)]'
                   : isPlaying
-                  ? 'bg-[var(--status-active)]'
-                  : 'bg-[var(--text-tertiary)]'
+                  ? 'bg-[var(--tel-pass)]'
+                  : 'bg-[var(--text-muted)]'
               }`}
             />
             <span>
               {systemP95 > slaTargetMs
-                ? `SLA Breach at ${effectiveRps} RPS`
+                ? `SLA Breach (${slaTargetMs}ms)`
                 : isPlaying
-                ? `Within SLA (${slaTargetMs}ms) · Simulated`
-                : 'Simulation paused'}
+                ? `Within SLA (${slaTargetMs}ms)`
+                : 'Paused'}
             </span>
           </span>
-          <span className="text-[var(--text-tertiary)]">|</span>
+          <span className="text-[var(--border-strong)]">·</span>
           <span className="text-[var(--text-secondary)]">
-            Load: <strong className="text-[var(--text-primary)] tabular-nums">{effectiveRps} RPS</strong>
+            Load <span className="text-[var(--text-primary)] tabular-nums">{effectiveRps} RPS</span>
           </span>
-          <span className="text-[var(--text-tertiary)]">|</span>
+          <span className="text-[var(--border-strong)]">·</span>
           <span className="text-[var(--text-secondary)]">
-            {isAsyncTopo ? 'Client Ack p95: ' : 'Simulated p95: '}
-            <strong
+            {isAsyncTopo ? 'Ack p95 ' : 'p95 '}
+            <span
               className={
                 systemP95 > slaTargetMs
-                  ? 'text-[var(--tel-fail)] font-semibold tabular-nums'
-                  : 'text-[var(--tel-pass)] font-semibold tabular-nums'
+                  ? 'text-[var(--tel-fail)] font-medium tabular-nums'
+                  : 'text-[var(--tel-pass)] font-medium tabular-nums'
               }
             >
-              {systemP95.toFixed(2).replace(/\.00$/, '.0')} ms
-            </strong>
+              {systemP95.toFixed(2).replace(/\.00$/, '.0')}ms
+            </span>
             {isAsyncTopo && asyncCompletionP95 != null && (
-              <span className="text-[var(--text-muted)] ml-2 tabular-nums">
-                · Async Pipeline p95: {Number(asyncCompletionP95).toFixed(1)} ms
+              <span
+                className="text-[var(--text-muted)] ml-2 tabular-nums cursor-help underline decoration-dotted underline-offset-2"
+                title="End-to-end async queue wait + worker/DB write p95. Grows when write arrival rate exceeds DB core write capacity."
+              >
+                Bg p95{' '}
+                <span className={asyncCompletionP95 > 250 ? 'text-[var(--tel-warn)]' : 'text-[var(--text-secondary)]'}>
+                  {Number(asyncCompletionP95).toFixed(0)}ms
+                </span>
               </span>
             )}
           </span>
-          <span className="text-[var(--text-tertiary)]">|</span>
-          <span className="text-[var(--text-secondary)]">
-            {(() => {
-              const sorted = displayNodes
-                .map((n, idx) => ({ name: n.name, tele: nodeTelemetry[idx] || {} }))
-                .sort((a, b) => (b.tele.saturationPct || 0) - (a.tele.saturationPct || 0));
-              const top = sorted[0];
-              if (!top) return 'Balanced';
-              const hasCache = displayNodes.some((n) => n.type === 'cache');
-              return top.tele.saturationPct > 80
-                ? `Bottleneck: ${top.name} (${top.tele.saturationPct}% saturated → queue delay)`
-                : hasCache
-                ? `Bottleneck: ${top.name} (${top.tele.saturationPct}%) · Cache shields DB`
-                : `Bottleneck: ${top.name} (${top.tele.saturationPct}%)`;
-            })()}
-          </span>
         </div>
 
-        <div className="text-[11px] text-[var(--text-tertiary)]">
-          Target: &lt; {slaTargetMs}ms SLA
-        </div>
+        <span className="text-[var(--text-secondary)] shrink-0">
+          {(() => {
+            const sorted = displayNodes
+              .map((n, idx) => ({ name: n.name, tele: nodeTelemetry[idx] || {} }))
+              .sort((a, b) => (b.tele.saturationPct || 0) - (a.tele.saturationPct || 0));
+            const top = sorted[0];
+            if (!top) return 'Balanced';
+            const hasCache = displayNodes.some((n) => n.type === 'cache');
+            return top.tele.saturationPct > 80
+              ? `Bottleneck: ${top.name} (${top.tele.saturationPct}%)`
+              : hasCache
+              ? `Bottleneck: ${top.name} (${top.tele.saturationPct}%) · Cached`
+              : `Bottleneck: ${top.name} (${top.tele.saturationPct}%)`;
+          })()}
+        </span>
       </div>
     </div>
   );
