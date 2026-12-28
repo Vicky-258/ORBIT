@@ -599,12 +599,22 @@ class ArchitectResponderAgent:
                 )
         if evidence.updated_simulation:
             sim = evidence.updated_simulation
-            sim_qps = sim.get("effective_qps") or sim.get("qps") or active.get("qps")
+            sim_qps = sim.get("effective_qps") or sim.get("qps") or sim.get("achieved_rps") or active.get("qps")
             sim_winner = sim.get("winner") or {}
             sim_p95 = sim_winner.get("p95_latency_ms") or sim.get("p95_latency_ms")
-            lines.append(
-                f"- **Live SimPy Stress Test Result** (`{evidence.execution_determinism}` at `{sim_qps} RPS`): Winner `{sim.get('winner_name') or sim.get('winner_id')}` at `p95 ~{sim_p95} ms`."
-            )
+            if sim.get("tool") == "simulate_custom_topology" or sim.get("swapped_component"):
+                swapped = sim.get("swapped_component") or "custom component"
+                prov = sim.get("provenance") or evidence.execution_determinism
+                lines.append(
+                    f"- **Live Custom Topology Result** (`{evidence.execution_determinism}` at `{sim_qps} RPS`): "
+                    f"Tested **{swapped}** → `p95 ~{sim_p95} ms` (`p50 ~{sim.get('p50_latency_ms')} ms`, provenance: `{prov}`)."
+                )
+            else:
+                winner_label = sim.get("winner_name") or sim.get("winner_id") or active.get("name") or "Selected Architecture"
+                lines.append(
+                    f"- **Live SimPy Stress Test Result** (`{evidence.execution_determinism}` at `{sim_qps} RPS`): "
+                    f"Winner `{winner_label}` at `p95 ~{sim_p95} ms`."
+                )
         if evidence.limitations:
             lines.append(f"- **Environment Limitation**: {'; '.join(evidence.limitations)}")
         lines.append("\nPlease retry in a few seconds for full natural-language synthesis.")

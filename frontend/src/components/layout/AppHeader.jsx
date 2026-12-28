@@ -107,17 +107,17 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
   };
 
   return (
-    <header className="h-12 border-b border-[var(--hairline-border)] bg-[var(--primary-sheet)] px-4 flex items-center justify-between gap-3 shrink-0 z-30">
+    <header className="h-12 border-b border-[var(--hairline-border)] bg-[var(--primary-sheet)] px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-30 overflow-hidden">
       {/* Left: Brand & Project Title */}
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
         <button
           type="button"
           onClick={goToChat}
-          className="flex items-center gap-2 shrink-0 cursor-pointer"
+          className="flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer"
           title="ORBIT Home"
         >
-          <OrbitLogo size={18} className="w-4.5 h-4.5" />
-          <span className="font-semibold text-xs tracking-[0.06em] text-[var(--text-primary)]">
+          <OrbitLogo size={18} className="w-4.5 h-4.5 shrink-0" />
+          <span className={`font-semibold text-xs tracking-[0.06em] text-[var(--text-primary)] ${hasGeneratedResult ? 'hidden sm:inline' : ''}`}>
             ORBIT
           </span>
         </button>
@@ -171,7 +171,7 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
           </div>
         )}
 
-        <div className="inline-flex items-center rounded border border-[var(--hairline-border)] bg-[var(--subtle-recess)] p-0.5">
+        <div className="hidden sm:inline-flex items-center rounded border border-[var(--hairline-border)] bg-[var(--subtle-recess)] p-0.5">
           <Tooltip content="Plain-English outcomes, user capacity, and monthly cost">
             <button
               type="button"
@@ -202,8 +202,8 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
       </div>
 
       {/* Right: AI Plan, Theme, Share, Export */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        <div className="relative" ref={bandRef}>
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <div className="relative hidden sm:block" ref={bandRef}>
           <button
             type="button"
             onClick={() => {
@@ -350,7 +350,7 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
           <button
             type="button"
             onClick={onOpenAuth}
-            className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-7 px-2.5 rounded-md border border-[var(--border-subtle)] hover:border-[var(--border-muted)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hidden sm:flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             Sign In
           </button>

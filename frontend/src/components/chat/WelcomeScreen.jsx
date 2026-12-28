@@ -152,10 +152,10 @@ export default function WelcomeScreen({ onSelectPrompt, onCustomizePrompt = null
           <button
             type="button"
             onClick={handleQuickEstimate}
-            className="btn-orbital-primary h-9 px-3.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+            className="btn-orbital-primary h-9 px-3.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>Design Backend</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
           </button>
         </div>
       </div>
