@@ -79,41 +79,35 @@ export default function RecommendationHero({ winner, recommendation = {}, worklo
     <section className="animate-orbit-enter pb-6 border-b border-[var(--hairline-border)] space-y-5">
       {/* 1. Provenance Metadata + Title + User Requirements + Copy Blueprint CTA */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[var(--secondary-ink)]">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--accent-tint)] border border-[var(--signal-emerald)]/25 text-[var(--signal-emerald)] font-medium">
-              <span className="w-1.5 h-1.5 rounded-[2px] bg-[var(--signal-emerald)]" />
-              {isRecommended ? 'Recommended · SimPy Simulated' : `Selected (${selectedArchitectureId}) · SimPy Simulated`}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[var(--tel-pass-bg)] border border-[var(--tel-pass)]/25 text-[var(--tel-pass)] font-medium whitespace-nowrap shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--tel-pass)]" />
+              {isRecommended ? 'Recommended · SimPy' : `Selected (${selectedArchitectureId})`}
             </span>
             {confidencePct != null && (
               <>
-                <span>·</span>
-                <span className="tabular-nums">{confidencePct}% model fit</span>
-              </>
-            )}
-            {!isBuilder && (
-              <>
-                <span>·</span>
-                <span>{topology}</span>
+                <span className="shrink-0">·</span>
+                <span className="tabular-nums whitespace-nowrap shrink-0">{confidencePct}% fit</span>
               </>
             )}
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-3 shrink-0">
             {/* Explicit User Requirements Strip */}
-            <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums text-[var(--secondary-ink)]">
+            <div className="hidden md:flex items-center gap-2 text-[11px] font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
               <span className="uppercase opacity-75">Req:</span>
               <span>{qps != null ? `${qps} RPS` : '—'}</span>
               <span>·</span>
-              <span>{slaMs != null ? `<${slaMs}ms SLA` : '—'}</span>
+              <span>{slaMs != null ? `<${slaMs}ms` : '—'}</span>
               <span>·</span>
-              <span>{budgetUsd != null ? `$${budgetUsd}/mo cap` : 'No budget cap'}</span>
+              <span>{budgetUsd != null ? `$${budgetUsd}/mo` : 'Uncapped'}</span>
             </div>
 
             <button
               type="button"
               onClick={handleCopyBlueprint}
-              className="btn-orbital-primary h-7 px-3 text-[11px] font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="btn-orbital-primary h-7 px-3 text-[11px] font-medium flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
               title="Copy structured Blueprint specification for AI coding agent or developer handoff"
             >
               {copiedBlueprint ? (

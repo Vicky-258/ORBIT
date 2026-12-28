@@ -237,11 +237,11 @@ export default function App() {
                         onClick={() => setActiveTab(tab.id)}
                         className={`py-2.5 border-b-2 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                           active
-                            ? 'border-[var(--signal-emerald)] text-[var(--primary-ink)]'
-                            : 'border-transparent text-[var(--secondary-ink)] hover:text-[var(--primary-ink)]'
+                            ? 'border-[var(--text-primary)] text-[var(--text-primary)]'
+                            : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                       >
-                        <Icon className={`w-3.5 h-3.5 ${active ? 'text-[var(--signal-emerald)]' : ''}`} />
+                        <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
                         <span>{tab.label}</span>
                       </button>
                     </Tooltip>

@@ -156,13 +156,15 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
                   <button
                     type="button"
                     onClick={() => setWorkspaceLayout(item.id)}
-                    className={`${item.desktopOnly ? 'hidden lg:flex' : 'flex'} px-2 sm:px-2.5 py-1 rounded text-[11px] font-medium items-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`${item.desktopOnly ? 'hidden lg:flex' : 'flex'} px-2 sm:px-2.5 py-1 rounded-[5px] text-[11px] font-medium items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'bg-[var(--elevated-folio)] text-[var(--primary-ink)] border border-[var(--hairline-border)]'
-                        : 'text-[var(--secondary-ink)] hover:text-[var(--primary-ink)] border border-transparent'
+                        ? 'bg-[var(--bg-active)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+                        : item.id === 'chat' && workspaceLayout === 'split'
+                        ? 'bg-[var(--bg-active)] lg:bg-transparent text-[var(--text-primary)] lg:text-[var(--text-secondary)] border border-[var(--border-strong)] lg:border-transparent'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                     }`}
                   >
-                    <Icon className={`w-3 h-3 ${active ? 'text-[var(--signal-emerald)]' : ''}`} />
+                    <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
                     <span>{item.label}</span>
                   </button>
                 </Tooltip>
@@ -171,15 +173,15 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
           </div>
         )}
 
-        <div className="hidden sm:inline-flex items-center rounded border border-[var(--hairline-border)] bg-[var(--subtle-recess)] p-0.5">
+        <div className="hidden sm:inline-flex items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-elevated)] p-0.5">
           <Tooltip content="Plain-English outcomes, user capacity, and monthly cost">
             <button
               type="button"
               onClick={() => setAudienceMode('builder')}
-              className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[5px] text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap border ${
                 audienceMode === 'builder'
-                  ? 'bg-[var(--elevated-folio)] text-[var(--primary-ink)]'
-                  : 'text-[var(--secondary-ink)] hover:text-[var(--primary-ink)]'
+                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)] border-[var(--border-strong)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-transparent'
               }`}
             >
               Builder
@@ -189,10 +191,10 @@ export default function AppHeader({ authUser = null, onLogout = null, onOpenAuth
             <button
               type="button"
               onClick={() => setAudienceMode('engineer')}
-              className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[5px] text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap border ${
                 audienceMode === 'engineer'
-                  ? 'bg-[var(--elevated-folio)] text-[var(--primary-ink)]'
-                  : 'text-[var(--secondary-ink)] hover:text-[var(--primary-ink)]'
+                  ? 'bg-[var(--bg-active)] text-[var(--text-primary)] border-[var(--border-strong)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-transparent'
               }`}
             >
               Engineer

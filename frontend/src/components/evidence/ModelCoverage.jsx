@@ -148,7 +148,7 @@ export default function ModelCoverage() {
               <th className="py-3 px-4 font-semibold">Component &amp; Version</th>
               <th className="py-3 px-4 font-semibold">Provenance</th>
               <th className="py-3 px-4 font-semibold">Operating Range / Prior</th>
-              <th className="py-3 px-4 font-semibold">Fit / Pricing</th>
+              <th className="py-3 px-4 font-semibold whitespace-nowrap">Fit / Pricing</th>
               <th className="py-3 px-4 font-semibold">Behavior Notes</th>
             </tr>
           </thead>

@@ -218,6 +218,15 @@ export function AppProvider({ children }) {
     if (!updatedSim) return;
     setResponse((prev) => {
       if (!prev) return prev;
+      // Custom topology swaps evaluate a standalone DAG without replacing baseline A/B/C candidates.
+      const hasCandidateList = Array.isArray(updatedSim.candidates) && updatedSim.candidates.length > 0;
+      if (updatedSim.tool === 'simulate_custom_topology' || (!hasCandidateList && !updatedSim.winner_id)) {
+        return {
+          ...prev,
+          custom_simulation: updatedSim,
+        };
+      }
+
       const simWinner = updatedSim.winner || {};
       const nextWinnerId = updatedSim.winner_id || prev.recommendation?.winner_id;
       const nextWinnerName = updatedSim.winner_name || prev.recommendation?.winner_name;
@@ -227,7 +236,7 @@ export function AppProvider({ children }) {
       const nextQps = updatedSim.effective_qps ?? prev.workload?.qps;
 
       const simCandById = new Map((updatedSim.candidates || []).map((sc) => [sc.id, sc]));
-      const updatedCandidates = (prev.candidates || []).map((c, idx) => {
+      const updatedCandidates = (prev.candidates || []).map((c) => {
         const sc = simCandById.get(c.id);
         if (sc) {
           return {
@@ -241,8 +250,7 @@ export function AppProvider({ children }) {
             dbCpu: sc.db_utilization_pct ?? c.dbCpu,
           };
         }
-        const isWinner = c.id === nextWinnerId || idx === 0;
-        if (!isWinner) return c;
+        if (c.id !== nextWinnerId) return c;
         return {
           ...c,
           p95: nextP95 ?? c.p95,
