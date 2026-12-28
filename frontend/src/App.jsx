@@ -133,15 +133,18 @@ export default function App() {
   // Optional auth gate for public POC deployments (ORBIT_REQUIRE_AUTH=true)
   if (!authChecked) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-[var(--surface-base)]">
-        <LoadingState
-          message={isColdStarting ? 'Waking up simulation engine...' : 'Loading ORBIT workspace...'}
-          subtitle={
-            isColdStarting
-              ? 'Free-tier hosting spins down after inactivity. This usually takes 20–40 seconds on the first visit.'
-              : 'Connecting to the ORBIT API and hydrating component catalog.'
-          }
-        />
+      <div className="h-screen w-screen flex items-center justify-center bg-[var(--bg-canvas)] px-4">
+        {isColdStarting ? (
+          <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[11px] font-mono tracking-[0.06em] text-[var(--text-secondary)]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--tel-warn)] animate-pulse shrink-0" aria-hidden="true" />
+            <span>WAKING SIMULATION ENGINE · COLD START</span>
+          </div>
+        ) : (
+          <LoadingState
+            message="Initializing workspace..."
+            subtitle="Connecting to the ORBIT API and hydrating component catalog."
+          />
+        )}
       </div>
     );
   }

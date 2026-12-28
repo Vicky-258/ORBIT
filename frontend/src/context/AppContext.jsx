@@ -162,12 +162,12 @@ export function AppProvider({ children }) {
     };
   }, [response, workloadInputs]);
 
-  // SaaS Audience Mode ('builder' = plain-English default, 'engineer' = technical metrics)
+  // SaaS Audience Mode ('engineer' = default telemetry view, 'builder' = plain-English summary)
   const [audienceMode, setAudienceMode] = useState(() => {
     try {
-      return localStorage.getItem('orbit_audience_mode') || 'builder';
+      return localStorage.getItem('orbit_audience_mode') || 'engineer';
     } catch {
-      return 'builder';
+      return 'engineer';
     }
   });
 

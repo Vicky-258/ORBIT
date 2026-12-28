@@ -200,42 +200,40 @@ export default function ChatMessage({
                     </>
                   )}
                 </button>
-                <span className="text-[10px] font-mono px-2.5 py-1 rounded bg-[var(--accent-tint)] text-[var(--signal-emerald)] border border-[var(--signal-emerald)]/25 shrink-0 font-semibold">
-                  RECOMMENDED
-                </span>
               </div>
             </div>
 
             {/* Discrete-Event Simulation Metrics Grid */}
             {metrics && (
-              <div className="grid grid-cols-3 divide-x divide-[var(--hairline-border)] bg-[var(--subtle-recess)]">
+              <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                 <div className="px-4 py-3 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--secondary-ink)] font-semibold">
-                    <Clock className="w-3 h-3 text-[var(--signal-emerald)]" />
+                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
+                    <Clock className="w-3 h-3" strokeWidth={1.5} />
                     <span>p95 Latency</span>
                   </div>
-                  <div className="type-telemetry-kpi text-lg sm:text-xl text-[var(--signal-emerald)]">
-                    {metrics.p95_latency_ms}
-                    <span className="font-sans text-xs font-normal text-[var(--secondary-ink)] ml-0.5">ms</span>
+                  <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--tel-pass)] inline-flex items-baseline justify-center gap-1">
+                    <span>{metrics.p95_latency_ms}</span>
+                    <span className="font-mono text-xs font-normal text-[var(--text-muted)]">ms</span>
                   </div>
                 </div>
                 <div className="px-4 py-3 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--secondary-ink)] font-semibold">
-                    <TrendingUp className="w-3 h-3 text-[var(--secondary-ink)]" />
+                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
+                    <TrendingUp className="w-3 h-3" strokeWidth={1.5} />
                     <span>Throughput</span>
                   </div>
-                  <div className="type-telemetry-kpi text-lg sm:text-xl text-[var(--primary-ink)]">
-                    {metrics.throughput_achieved_rps}
-                    <span className="font-sans text-xs font-normal text-[var(--secondary-ink)] ml-0.5">RPS</span>
+                  <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1">
+                    <span>{metrics.throughput_achieved_rps}</span>
+                    <span className="font-mono text-xs font-normal text-[var(--text-muted)]">req/s</span>
                   </div>
                 </div>
                 <div className="px-4 py-3 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--secondary-ink)] font-semibold">
-                    <DollarSign className="w-3 h-3 text-[var(--secondary-ink)]" />
+                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
+                    <DollarSign className="w-3 h-3" strokeWidth={1.5} />
                     <span>Monthly Cost</span>
                   </div>
-                  <div className="type-telemetry-kpi text-lg sm:text-xl text-[var(--primary-ink)]">
-                    ${metrics.estimated_monthly_cost_usd}
+                  <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1">
+                    <span>${metrics.estimated_monthly_cost_usd}</span>
+                    <span className="font-mono text-xs font-normal text-[var(--text-muted)]">/mo</span>
                   </div>
                 </div>
               </div>

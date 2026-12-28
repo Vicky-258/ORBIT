@@ -5,32 +5,31 @@ import { ShieldCheck, FlaskConical, Calculator, Loader2 } from 'lucide-react';
 const PROVENANCE_META = {
   MEASURED_BENCHMARK: {
     label: 'MEASURED BENCHMARK',
-    icon: ShieldCheck,
+    dotClass: 'bg-[var(--tel-pass)]',
     className:
-      'bg-[var(--accent-tint)] text-[var(--signal-emerald)] border-[var(--signal-emerald)]/30',
+      'bg-[var(--tel-pass-bg)] text-[var(--tel-pass)] border-[var(--tel-pass)]/25',
   },
   SYNTHETIC_FIXTURE: {
     label: 'SYNTHETIC FIXTURE',
-    icon: FlaskConical,
+    dotClass: 'border-[1.5px] border-[var(--tel-warn)] bg-transparent',
     className:
-      'bg-[var(--amber-tint,rgba(217,119,6,0.12))] text-[var(--status-warning,#d97706)] border-[var(--status-warning,#d97706)]/30',
+      'bg-[var(--tel-warn-bg)] text-[var(--tel-warn)] border-[var(--tel-warn)]/25',
   },
   ANALYTICAL_ESTIMATE: {
     label: 'ANALYTICAL ESTIMATE',
-    icon: Calculator,
+    dotClass: 'border-[1.5px] border-[var(--tel-info)] bg-transparent',
     className:
-      'bg-[var(--subtle-recess)] text-[var(--secondary-ink)] border-[var(--hairline-border)]',
+      'bg-[var(--tel-info-bg)] text-[var(--tel-info)] border-[var(--tel-info)]/25',
   },
 };
 
 function ProvenanceBadge({ provenance }) {
   const meta = PROVENANCE_META[provenance] || PROVENANCE_META.ANALYTICAL_ESTIMATE;
-  const Icon = meta.icon;
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-mono font-semibold whitespace-nowrap ${meta.className}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] border text-[10px] leading-3 font-mono font-semibold tracking-[0.06em] whitespace-nowrap ${meta.className}`}
     >
-      <Icon className="w-3 h-3" />
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${meta.dotClass}`} aria-hidden="true" />
       <span>{meta.label}</span>
     </span>
   );

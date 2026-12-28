@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { marked } from 'marked';
-import { Sparkles, Copy, Check, ExternalLink, FileCode } from 'lucide-react';
+import { Copy, Check, ExternalLink, FileCode } from 'lucide-react';
 
 /**
  * Interactive Code Block with language badge and one-click copy
@@ -154,10 +154,9 @@ function renderBlockToken(token, index, isUser = false) {
         return (
           <h2
             key={`block-${index}`}
-            className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] mt-5 mb-2.5 tracking-tight flex items-center gap-2"
+            className="text-base sm:text-lg font-semibold text-[var(--text-primary)] mt-4 mb-2 tracking-[-0.02em]"
           >
-            <Sparkles className="w-5 h-5 text-[var(--accent-primary)] shrink-0" />
-            <span>{content}</span>
+            {content}
           </h2>
         );
       }
@@ -165,20 +164,18 @@ function renderBlockToken(token, index, isUser = false) {
         return (
           <h3
             key={`block-${index}`}
-            className="text-lg sm:text-xl font-bold text-[var(--text-primary)] mt-4.5 mb-2 tracking-tight flex items-center gap-2"
+            className="text-[15px] font-semibold text-[var(--text-primary)] mt-4 mb-1.5 tracking-[-0.015em]"
           >
-            <Sparkles className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
-            <span>{content}</span>
+            {content}
           </h3>
         );
       }
       return (
         <h4
           key={`block-${index}`}
-          className="text-base sm:text-lg font-bold text-[var(--text-primary)] mt-3.5 mb-1.5 tracking-tight flex items-center gap-1.5"
+          className="text-sm font-semibold text-[var(--text-primary)] mt-3 mb-1 tracking-[-0.01em]"
         >
-          <span className="w-1.5 h-1.5 rounded bg-[var(--accent-primary)] shrink-0" />
-          <span>{content}</span>
+          {content}
         </h4>
       );
     }
@@ -207,10 +204,10 @@ function renderBlockToken(token, index, isUser = false) {
         <ListTag
           key={`block-${index}`}
           start={token.start || 1}
-          className={`my-2.5 pl-6 space-y-2 text-[15px] sm:text-base leading-relaxed sm:leading-7 ${
+          className={`my-2.5 pl-5 space-y-1.5 text-sm leading-[22px] ${
             isOrdered
-              ? 'list-decimal marker:font-mono marker:font-bold marker:text-[var(--accent-primary)]'
-              : 'list-disc marker:text-[var(--accent-primary)]'
+              ? 'list-decimal marker:font-mono marker:font-medium marker:text-[var(--text-muted)]'
+              : 'list-disc marker:text-[var(--text-muted)]'
           }`}
         >
           {token.items.map((item, itemIdx) => {
