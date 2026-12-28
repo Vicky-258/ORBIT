@@ -1,87 +1,177 @@
-import React from 'react';
-import StatusBadge from '../shared/StatusBadge';
-import { Database, ShieldCheck, AlertCircle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { listCatalogComponents, listRegistryModels } from '../../api/client';
+import { ShieldCheck, FlaskConical, Calculator, Loader2 } from 'lucide-react';
+
+const PROVENANCE_META = {
+  MEASURED_BENCHMARK: {
+    label: 'MEASURED BENCHMARK',
+    icon: ShieldCheck,
+    className:
+      'bg-[var(--accent-tint)] text-[var(--signal-emerald)] border-[var(--signal-emerald)]/30',
+  },
+  SYNTHETIC_FIXTURE: {
+    label: 'SYNTHETIC FIXTURE',
+    icon: FlaskConical,
+    className:
+      'bg-[var(--amber-tint,rgba(217,119,6,0.12))] text-[var(--status-warning,#d97706)] border-[var(--status-warning,#d97706)]/30',
+  },
+  ANALYTICAL_ESTIMATE: {
+    label: 'ANALYTICAL ESTIMATE',
+    icon: Calculator,
+    className:
+      'bg-[var(--subtle-recess)] text-[var(--secondary-ink)] border-[var(--hairline-border)]',
+  },
+};
+
+function ProvenanceBadge({ provenance }) {
+  const meta = PROVENANCE_META[provenance] || PROVENANCE_META.ANALYTICAL_ESTIMATE;
+  const Icon = meta.icon;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-mono font-semibold whitespace-nowrap ${meta.className}`}
+    >
+      <Icon className="w-3 h-3" />
+      <span>{meta.label}</span>
+    </span>
+  );
+}
 
 export default function ModelCoverage() {
-  const coverageData = [
-    {
-      component: 'postgres_db (PostgreSQL 16-alpine)',
-      modelType: 'piecewise_ridge + lookup_interpolation',
-      status: 'OBSERVED',
-      range: 'QPS: [100 - 650], Concurrency: [1 - 64], SF2',
-      r2: '0.940 - 0.986',
-      notes: 'Fully calibrated against 12 live benchmark trials on isolated Linux cgroups.',
+  const [components, setComponents] = useState([]);
+  const [registryModels, setRegistryModels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([listCatalogComponents(), listRegistryModels()])
+      .then(([catRes, regRes]) => {
+        if (!active) return;
+        const catItems = catRes.status === 'fulfilled' ? catRes.value?.components || [] : [];
+        const regItems = regRes.status === 'fulfilled' && Array.isArray(regRes.value) ? regRes.value : [];
+        setComponents(catItems);
+        setRegistryModels(regItems);
+        if (catRes.status === 'rejected' && regRes.status === 'rejected') {
+          setError('Could not load live component catalog from backend.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const registryByName = new Map();
+  registryModels.forEach((m) => {
+    if (m?.component_name) {
+      registryByName.set(m.component_name.toLowerCase(), m);
+    }
+  });
+
+  const rows = components.map((comp) => {
+    const reg = registryByName.get(comp.profile_id.toLowerCase());
+    const provenance = reg
+      ? reg.is_synthetic_fixture
+        ? 'SYNTHETIC_FIXTURE'
+        : 'MEASURED_BENCHMARK'
+      : comp.provenance || 'ANALYTICAL_ESTIMATE';
+
+    const range = reg
+      ? `RPS: [${Math.round(reg.min_supported_rps)} – ${Math.round(reg.max_supported_rps)}], Conc: [${reg.min_supported_concurrency} – ${reg.max_supported_concurrency}]`
+      : `Prior Sat: ~${Math.round(comp.saturation_rps)} RPS, Read: ${comp.base_read_ms}ms / Write: ${comp.base_write_ms}ms`;
+
+    const metric = reg && reg.r2_score != null ? `R² = ${Number(reg.r2_score).toFixed(3)}` : comp.cost_model.toUpperCase();
+    return {
+      id: comp.profile_id,
+      displayName: comp.display_name,
+      version: reg?.version || comp.default_version,
+      category: comp.category,
+      provenance,
+      range,
+      metric,
+      notes: comp.description || comp.failure_mode,
+      hasRegistryModel: Boolean(reg),
+    };
+  });
+
+  const counts = rows.reduce(
+    (acc, r) => {
+      acc[r.provenance] = (acc[r.provenance] || 0) + 1;
+      return acc;
     },
-    {
-      component: 'redis_cache (Redis 7.2-alpine)',
-      modelType: 'sub-millisecond empirical microbenchmark',
-      status: 'OBSERVED',
-      range: 'QPS: [100 - 5000], Concurrency: [1 - 128]',
-      r2: 'Calibrated Point Estimate (~0.65ms)',
-      notes: 'In-memory service demand model; sub-millisecond tail latency bounds.',
-    },
-    {
-      component: 'kafka_queue + worker',
-      modelType: 'discrete-event queueing model',
-      status: 'OBSERVED',
-      range: 'QPS: [100 - 1500], Worker Threads: [2 - 8]',
-      r2: 'M/M/k Poisson Arrival Simulation',
-      notes: 'Calibrated enqueue latency with background asynchronous worker batching.',
-    },
-    {
-      component: 'postgres_db (Traffic > 650 RPS)',
-      modelType: 'piecewise_ridge extrapolation',
-      status: 'INTERPOLATED',
-      range: 'QPS: [650 - 800]',
-      r2: 'Heuristic Ridge Regression',
-      notes: 'Model interpolates CPU contention beyond measured 650 RPS boundary.',
-    },
-    {
-      component: 'mongodb_unregistered (Uncalibrated)',
-      modelType: 'none',
-      status: 'INSUFFICIENT_EVIDENCE',
-      range: 'Unsupported / Unregistered',
-      r2: 'N/A',
-      notes: 'Missing baseline trial measurements; excluded from feasible recommendations.',
-    },
-  ];
+    { MEASURED_BENCHMARK: 0, SYNTHETIC_FIXTURE: 0, ANALYTICAL_ESTIMATE: 0 }
+  );
+
+  if (loading) {
+    return (
+      <div className="p-8 flex items-center justify-center gap-2 text-xs text-[var(--secondary-ink)]">
+        <Loader2 className="w-4 h-4 animate-spin text-[var(--signal-emerald)]" />
+        <span>Loading live component catalog &amp; provenance metadata...</span>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 text-xs font-sans">
-      <div className="p-5 rounded-md bg-[var(--surface-container-lowest)] border border-[var(--border-subtle)] text-[var(--text-secondary)] space-y-1.5">
-        <span className="font-bold text-[var(--text-primary)]">Empirical Model Operating Ranges</span>
-        <p className="text-[var(--text-secondary)] leading-relaxed">
-          The table below indicates the validated boundaries for each empirical performance model registered in SQLite. Operating within the <strong className="text-[var(--status-active)] font-semibold">OBSERVED</strong> range guarantees high fidelity.
+      <div className="p-4 rounded-md bg-[var(--subtle-recess)] border border-[var(--hairline-border)] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold text-[var(--primary-ink)]">
+            Live Component Catalog &amp; Epistemic Provenance ({rows.length} components)
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <ProvenanceBadge provenance="MEASURED_BENCHMARK" />
+            <span className="font-mono text-[11px] text-[var(--secondary-ink)]">{counts.MEASURED_BENCHMARK}</span>
+            <ProvenanceBadge provenance="SYNTHETIC_FIXTURE" />
+            <span className="font-mono text-[11px] text-[var(--secondary-ink)]">{counts.SYNTHETIC_FIXTURE}</span>
+            <ProvenanceBadge provenance="ANALYTICAL_ESTIMATE" />
+            <span className="font-mono text-[11px] text-[var(--secondary-ink)]">{counts.ANALYTICAL_ESTIMATE}</span>
+          </div>
+        </div>
+        <p className="text-[var(--secondary-ink)] leading-relaxed">
+          Every component simulated by ORBIT is served dynamically from{' '}
+          <code className="font-mono text-[11px]">/api/catalog/components</code> and merged with active{' '}
+          <code className="font-mono text-[11px]">ComponentRegistry</code> calibrations.
         </p>
       </div>
 
-      <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-container-lowest)] overflow-hidden">
-        <table className="w-full text-left">
+      {error && (
+        <div className="p-3 rounded border border-red-500/30 bg-red-500/10 text-red-400 text-xs">
+          {error}
+        </div>
+      )}
+
+      <div className="rounded-md border border-[var(--hairline-border)] bg-[var(--elevated-folio)] overflow-x-auto">
+        <table className="w-full text-left min-w-[700px]">
           <thead>
-            <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-container-low)] text-[var(--text-secondary)] font-mono">
+            <tr className="border-b border-[var(--hairline-border)] bg-[var(--subtle-recess)] text-[var(--secondary-ink)] font-mono text-[11px]">
               <th className="py-3 px-4 font-semibold">Component &amp; Version</th>
-              <th className="py-3 px-4 font-semibold">Coverage Status</th>
-              <th className="py-3 px-4 font-semibold">Validated Operating Range</th>
-              <th className="py-3 px-4 font-semibold">Fit Metric (R²)</th>
-              <th className="py-3 px-4 font-semibold">Validation Notes</th>
+              <th className="py-3 px-4 font-semibold">Provenance</th>
+              <th className="py-3 px-4 font-semibold">Operating Range / Prior</th>
+              <th className="py-3 px-4 font-semibold">Fit / Pricing</th>
+              <th className="py-3 px-4 font-semibold">Behavior Notes</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)]">
-            {coverageData.map((row, idx) => (
-              <tr key={idx} className="hover:bg-[var(--surface-container-high)]/30 transition-colors">
-                <td className="py-3 px-4 font-semibold text-[var(--text-primary)] font-mono text-[11px]">
-                  {row.component}
+          <tbody className="divide-y divide-[var(--hairline-border)]">
+            {rows.map((row) => (
+              <tr key={row.id} className="hover:bg-[var(--subtle-recess)]/60 transition-colors">
+                <td className="py-3 px-4">
+                  <div className="font-semibold text-[var(--primary-ink)]">{row.displayName}</div>
+                  <div className="font-mono text-[10px] text-[var(--secondary-ink)]">
+                    {row.id} · {row.version} · {row.category}
+                  </div>
                 </td>
                 <td className="py-3 px-4">
-                  <StatusBadge status={row.status} type="evidence" />
+                  <ProvenanceBadge provenance={row.provenance} />
                 </td>
-                <td className="py-3 px-4 font-mono text-[var(--text-tertiary)] text-[11px]">
+                <td className="py-3 px-4 font-mono text-[var(--secondary-ink)] text-[11px]">
                   {row.range}
                 </td>
-                <td className="py-3 px-4 font-mono text-[var(--text-secondary)] text-[11px]">
-                  {row.r2}
+                <td className="py-3 px-4 font-mono text-[var(--secondary-ink)] text-[11px]">
+                  {row.metric}
                 </td>
-                <td className="py-3 px-4 text-[var(--text-secondary)] text-xs">
+                <td className="py-3 px-4 text-[var(--secondary-ink)] text-xs leading-relaxed">
                   {row.notes}
                 </td>
               </tr>

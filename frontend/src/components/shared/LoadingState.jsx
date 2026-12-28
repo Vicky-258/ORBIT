@@ -1,6 +1,9 @@
 import React from 'react';
 
-export default function LoadingState({ message = 'Simulating Candidate Architectures...' }) {
+export default function LoadingState({
+  message = 'Simulating Candidate Architectures...',
+  subtitle = 'Executing discrete-event queueing simulations with SimPy, calculating p95 latencies, and evaluating constraints.',
+}) {
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-5 select-none">
       {/* Playful Vellum & Emerald Architectural Queueing Schematic */}
@@ -124,7 +127,7 @@ export default function LoadingState({ message = 'Simulating Candidate Architect
           {message}
         </h3>
         <p className="text-xs text-[var(--secondary-ink)] max-w-md leading-relaxed">
-          Executing discrete-event queueing simulations with SimPy, calculating p95 latencies, and evaluating constraints.
+          {subtitle}
         </p>
       </div>
     </div>

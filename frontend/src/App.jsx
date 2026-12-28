@@ -54,12 +54,16 @@ export default function App() {
   } = useApp();
 
   const [authChecked, setAuthChecked] = useState(false);
+  const [isColdStarting, setIsColdStarting] = useState(false);
   const [requireAuth, setRequireAuth] = useState(false);
   const [authUser, setAuthUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   useEffect(() => {
     let active = true;
+    const coldTimer = setTimeout(() => {
+      if (active) setIsColdStarting(true);
+    }, 1500);
     Promise.all([getAuthConfig(), authMe()])
       .then(([cfg, user]) => {
         if (!active) return;
@@ -71,10 +75,12 @@ export default function App() {
         if (active) setRequireAuth(false);
       })
       .finally(() => {
+        clearTimeout(coldTimer);
         if (active) setAuthChecked(true);
       });
     return () => {
       active = false;
+      clearTimeout(coldTimer);
     };
   }, []);
 
@@ -128,7 +134,14 @@ export default function App() {
   if (!authChecked) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-[var(--surface-base)]">
-        <LoadingState message="Loading ORBIT workspace..." />
+        <LoadingState
+          message={isColdStarting ? 'Waking up simulation engine...' : 'Loading ORBIT workspace...'}
+          subtitle={
+            isColdStarting
+              ? 'Free-tier hosting spins down after inactivity. This usually takes 20–40 seconds on the first visit.'
+              : 'Connecting to the ORBIT API and hydrating component catalog.'
+          }
+        />
       </div>
     );
   }

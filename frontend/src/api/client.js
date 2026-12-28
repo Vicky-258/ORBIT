@@ -119,6 +119,14 @@ export async function listRegistryModels() {
   return await response.json();
 }
 
+export async function listCatalogComponents() {
+  const response = await apiFetch('/catalog/components');
+  if (!response.ok) {
+    throw new Error(`Failed to fetch catalog components: ${response.status}`);
+  }
+  return await response.json();
+}
+
 export async function listCandidates() {
   const response = await apiFetch('/candidates?include_async=true&include_unsupported=false');
   if (!response.ok) {
