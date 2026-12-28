@@ -391,8 +391,15 @@ class DynamicSimPyEngine:
                         max_rps=p["max_rps"],
                         rmse=p["rmse"],
                     )
-                    pred_r, _, _ = reg.predict_service_time_ms("read", concurrency=4, offered_rps=workload.request_rate_rps)
-                    pred_w, _, _ = reg.predict_service_time_ms("write", concurrency=4, offered_rps=workload.request_rate_rps)
+                    est_conc = max(
+                        int(p.get("min_concurrency", 1)),
+                        min(
+                            int(p.get("max_concurrency", 32)),
+                            max(1, int(round(workload.request_rate_rps * 0.01))),
+                        ),
+                    )
+                    pred_r, _, _ = reg.predict_service_time_ms("read", concurrency=est_conc, offered_rps=workload.request_rate_rps)
+                    pred_w, _, _ = reg.predict_service_time_ms("write", concurrency=est_conc, offered_rps=workload.request_rate_rps)
                     demands[node.id] = {"read_ms": max(0.5, pred_r), "write_ms": max(1.0, pred_w)}
                 elif model:
                     p = model.fitted_parameters
@@ -441,6 +448,37 @@ class DynamicSimPyEngine:
                 else:
                     warnings.append(f"Uncalibrated QUEUE node '{node.model_name}:{node.version}' (status={status}); using fallback baseline.")
                     demands[node.id] = {"enqueue_ms": 0.70, "dequeue_ms": 0.80}
+
+            elif cat == ComponentCategory.EDGE:
+                status, model, warns = self.registry.check_compatibility(node.model_name, node.version, workload)
+                warnings.extend(warns)
+                if model:
+                    p = model.fitted_parameters
+                    demands[node.id] = {
+                        "edge_hit_ms": float(p.get("edge_hit_latency_ms", p.get("base_hit_latency_ms", 12.0))),
+                        "edge_miss_ms": float(p.get("edge_miss_overhead_ms", 2.0)),
+                        "edge_hit_rate": float(node.parameters.get("hit_rate", p.get("default_hit_rate", 0.70))),
+                    }
+                else:
+                    warnings.append(f"Uncalibrated EDGE node '{node.model_name}:{node.version}' (status={status}); applying analytical baseline.")
+                    demands[node.id] = {
+                        "edge_hit_ms": 12.0,
+                        "edge_miss_ms": 2.0,
+                        "edge_hit_rate": float(node.parameters.get("hit_rate", 0.70)),
+                    }
+
+            elif cat == ComponentCategory.STORAGE:
+                status, model, warns = self.registry.check_compatibility(node.model_name, node.version, workload)
+                warnings.extend(warns)
+                if model:
+                    p = model.fitted_parameters
+                    demands[node.id] = {
+                        "read_ms": float(p.get("base_read_service_ms", 20.0)),
+                        "write_ms": float(p.get("base_write_service_ms", 35.0)),
+                    }
+                else:
+                    warnings.append(f"Uncalibrated STORAGE node '{node.model_name}:{node.version}' (status={status}); applying analytical baseline.")
+                    demands[node.id] = {"read_ms": 20.0, "write_ms": 35.0}
 
             else:
                 status, model, warns = self.registry.check_compatibility(node.model_name, node.version, workload)
@@ -509,14 +547,36 @@ class DynamicSimPyEngine:
             with res.request() as comp_req:
                 yield comp_req
 
-                # Cache Behavior (Short-circuit on hit for reads)
+                # Edge / CDN Behavior (Outer PoP short-circuit for cacheable reads)
+                if node.category == ComponentCategory.EDGE and is_read:
+                    edge_dem = service_demands.get(node_id, {})
+                    edge_hit_rate = float(edge_dem.get("edge_hit_rate", 0.70))
+                    is_edge_hit = rng.random() < edge_hit_rate
+                    collector.record_cache_access(is_edge_hit)
+                    if is_edge_hit:
+                        is_cache_hit = True
+                        edge_ms = float(edge_dem.get("edge_hit_ms", 12.0))
+                        edge_s = max(0.0005, (edge_ms * rng.uniform(0.80, 1.25)) / 1000.0)
+                        yield env.timeout(edge_s)
+                        collector.record_busy_time(node_id, edge_s)
+                        break
+                    else:
+                        miss_ms = float(edge_dem.get("edge_miss_ms", 2.0))
+                        miss_s = max(0.0002, (miss_ms * rng.uniform(0.85, 1.20)) / 1000.0)
+                        yield env.timeout(miss_s)
+                        collector.record_busy_time(node_id, miss_s)
+                        prev_node_id = node_id
+                        path_idx += 1
+                        continue
+
+                # Cache Behavior (Short-circuit on hit for reads, using resolved registry latency)
                 if node.category == ComponentCategory.CACHE and is_read:
                     hit_rate = workload.cache_assumed_hit_rate
                     is_cache_hit = rng.random() < hit_rate
                     collector.record_cache_access(is_cache_hit)
 
-                    # Lookup latency in Redis (~0.65ms)
-                    lookup_s = rng.uniform(0.0004, 0.0008)
+                    base_lookup_ms = float(service_demands.get(node_id, {}).get("lookup_ms", 0.65))
+                    lookup_s = max(0.0001, (base_lookup_ms * rng.uniform(0.80, 1.20)) / 1000.0)
                     yield env.timeout(lookup_s)
                     collector.record_busy_time(node_id, lookup_s)
 
@@ -529,7 +589,7 @@ class DynamicSimPyEngine:
                         path_idx += 1
                         continue
 
-                # Database & Compute Processing
+                # Database & Storage Processing
                 if node.category == ComponentCategory.DATABASE:
                     demand_ms = service_demands.get(node_id, {}).get("read_ms" if is_read else "write_ms", 3.0)
                     # Exponential or log-normal variance in query execution
@@ -545,6 +605,18 @@ class DynamicSimPyEngine:
                         yield env.timeout(actual_demand_s)
                     collector.record_busy_time(node_id, actual_demand_s)
 
+                elif node.category == ComponentCategory.STORAGE:
+                    storage_ms = service_demands.get(node_id, {}).get("read_ms" if is_read else "write_ms", 20.0)
+                    storage_s = max(0.001, (storage_ms * rng.uniform(0.75, 1.35)) / 1000.0)
+                    yield env.timeout(storage_s)
+                    collector.record_busy_time(node_id, storage_s)
+
+                elif node.category == ComponentCategory.QUEUE:
+                    q_ms = service_demands.get(node_id, {}).get("enqueue_ms", 0.70)
+                    q_s = max(0.0002, (q_ms * rng.uniform(0.85, 1.25)) / 1000.0)
+                    yield env.timeout(q_s)
+                    collector.record_busy_time(node_id, q_s)
+
                 elif node.category == ComponentCategory.INGRESS:
                     # Ingress JSON serialization / routing overhead
                     api_overhead_s = rng.uniform(0.0002, 0.0005)
@@ -556,9 +628,16 @@ class DynamicSimPyEngine:
                     yield env.timeout(comp_s)
                     collector.record_busy_time(node_id, comp_s)
 
+                elif node.category == ComponentCategory.CACHE and not is_read:
+                    write_ms = float(service_demands.get(node_id, {}).get("write_ms", 0.75))
+                    w_s = max(0.0001, (write_ms * rng.uniform(0.85, 1.20)) / 1000.0)
+                    yield env.timeout(w_s)
+                    collector.record_busy_time(node_id, w_s)
+
                 else:
                     # Default generic node delay
-                    gen_s = 0.0010
+                    gen_ms = float(service_demands.get(node_id, {}).get("default_ms", 1.0))
+                    gen_s = max(0.0002, gen_ms / 1000.0)
                     yield env.timeout(gen_s)
                     collector.record_busy_time(node_id, gen_s)
 
@@ -601,14 +680,25 @@ class DynamicSimPyEngine:
             item = yield queue_store.get()
             rem_path = item.get("remaining_path", [])
 
-            # Execute remaining writes down to DB
+            # Account for queue dequeue overhead if source edge came from a queue node
+            src_id = queue_key.split("->", 1)[0] if "->" in queue_key else ""
+            if src_id and src_id in service_demands and "dequeue_ms" in service_demands[src_id]:
+                dq_s = max(0.0001, service_demands[src_id]["dequeue_ms"] / 1000.0)
+                yield env.timeout(dq_s)
+                collector.record_busy_time(src_id, dq_s)
+
+            # Execute remaining writes down to DB / storage
             for n_id in rem_path:
                 if n_id not in resources:
                     continue
                 with resources[n_id].request() as comp_req:
                     yield comp_req
-                    db_write_ms = service_demands.get(n_id, {}).get("write_ms", 6.0)
-                    w_s = max(0.001, rng.expovariate(1.0 / (db_write_ms / 1000.0)))
+                    if n_id == target_node.id and target_node.category == ComponentCategory.COMPUTE:
+                        worker_ms = service_demands.get(n_id, {}).get("process_ms", 1.2)
+                        w_s = max(0.0003, (worker_ms * rng.uniform(0.85, 1.25)) / 1000.0)
+                    else:
+                        db_write_ms = service_demands.get(n_id, {}).get("write_ms", 6.0)
+                        w_s = max(0.001, rng.expovariate(1.0 / (db_write_ms / 1000.0)))
 
                     if n_id in cpu_resources:
                         with cpu_resources[n_id].request() as cpu_req:
@@ -637,6 +727,10 @@ class DynamicSimPyEngine:
                 comp_cost += 15.0  # Managed in-memory cache fee
             elif node.category == ComponentCategory.QUEUE:
                 comp_cost += 25.0  # Managed broker fee
+            elif node.category == ComponentCategory.STORAGE:
+                comp_cost += 10.0  # Object storage baseline
+            elif node.category == ComponentCategory.EDGE:
+                comp_cost += 20.0  # Managed CDN baseline
             total += comp_cost
 
         return round(total, 2)

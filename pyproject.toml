@@ -41,3 +41,8 @@ markers = [
 where = ["."]
 include = ["orbit*"]
 exclude = ["tests*", "data*", "frontend*"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

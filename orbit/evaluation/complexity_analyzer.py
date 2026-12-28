@@ -15,6 +15,9 @@ COMPONENT_COMPLEXITY_WEIGHTS: Dict[ComponentType, float] = {
     ComponentType.CACHE: 0.30,
     ComponentType.QUEUE: 0.40,
     ComponentType.WORKER: 0.35,
+    ComponentType.STORAGE: 0.20,
+    ComponentType.EDGE: 0.25,
+    ComponentType.SEARCH: 0.35,
 }
 
 

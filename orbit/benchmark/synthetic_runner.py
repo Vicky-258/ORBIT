@@ -49,22 +49,48 @@ class SyntheticBenchmarkRunner(BenchmarkRunner):
         experiments: List[ExperimentRecord] = []
         now = datetime.now(timezone.utc).isoformat()
 
-        # Component parameter profile
-        if "postgres" in component_name.lower():
+        # Component parameter profile (synthetic analytical priors; always flagged is_synthetic_fixture=True)
+        cn_lower = component_name.lower()
+        if "replica" in cn_lower:
+            base_read_ms = 2.9
+            base_write_ms = 6.5
+            sat_rps = 1100.0
+            env_fp = "fixture:simulated-replica-4cpu-4096mb"
+        elif "postgres" in cn_lower:
             base_read_ms = 2.6
             base_write_ms = 6.2
             sat_rps = 600.0
             env_fp = "fixture:simulated-2cpu-2048mb"
-        elif "redis" in component_name.lower():
+        elif "redis" in cn_lower or "memcache" in cn_lower:
             base_read_ms = 0.5
             base_write_ms = 0.8
             sat_rps = 7500.0
             env_fp = "fixture:simulated-1cpu-1024mb"
-        elif "mongo" in component_name.lower():
+        elif "mongo" in cn_lower:
             base_read_ms = 3.2
             base_write_ms = 4.8
             sat_rps = 520.0
             env_fp = "fixture:simulated-2cpu-2048mb"
+        elif "kafka" in cn_lower:
+            base_read_ms = 1.2
+            base_write_ms = 1.8
+            sat_rps = 6000.0
+            env_fp = "fixture:simulated-kafka-2cpu-4096mb"
+        elif "cdn" in cn_lower or "edge" in cn_lower:
+            base_read_ms = 12.0
+            base_write_ms = 18.0
+            sat_rps = 15000.0
+            env_fp = "fixture:simulated-edge-pop"
+        elif "elastic" in cn_lower or "opensearch" in cn_lower or "search" in cn_lower:
+            base_read_ms = 8.5
+            base_write_ms = 14.0
+            sat_rps = 900.0
+            env_fp = "fixture:simulated-search-4cpu-8192mb"
+        elif "s3" in cn_lower or "storage" in cn_lower or "blob" in cn_lower:
+            base_read_ms = 22.0
+            base_write_ms = 38.0
+            sat_rps = 1200.0
+            env_fp = "fixture:simulated-object-storage"
         else:
             base_read_ms = 4.0
             base_write_ms = 8.0

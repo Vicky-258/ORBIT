@@ -680,25 +680,34 @@ def stress_test_simulation(req: StressTestRequest) -> Dict[str, Any]:
                 }
             })
 
-    # 3. Derive breaking points and failure modes
+    # 3. Derive breaking points and failure modes from actual architecture graph & metrics
+    cand_by_id = {c.id: c for c in simulatable}
     candidate_summaries = []
     breaking_points = {}
     for res in stressed_results:
         cand_id = res.architecture_id
+        cand_graph = cand_by_id.get(cand_id)
         is_sla_met = res.p95_latency_ms <= effective_sla
+        name = cand_graph.name if cand_graph else res.architecture_name
 
-        if "simple" in cand_id:
-            bp = 580 if effective_write > 0.3 else 680
-            failure_mode = "PostgreSQL Connection Pool Starvation & Lock Contention"
-            name = "Architecture A — Simple (API ➔ PostgreSQL)"
-        elif "cached" in cand_id:
-            bp = 950 if effective_write > 0.4 else 1850
-            failure_mode = "Cache Invalidation Overhead & DB Connection Exhaustion"
-            name = "Architecture B — Cached Reads (API ➔ Redis ➔ PostgreSQL)"
-        else:
+        # Estimate breaking point from observed utilization if available, else conservative topology fallback
+        max_util = max(res.component_utilizations.values()) if res.component_utilizations else 0.0
+        if max_util > 5.0:
+            est_bp = int(round(effective_qps * (85.0 / max_util)))
+            bp = max(50, min(15000, est_bp))
+        elif cand_graph and cand_graph.queue_present:
             bp = 2600
+        elif cand_graph and any("cache" in k for k in cand_graph.components):
+            bp = 950 if effective_write > 0.4 else 1850
+        else:
+            bp = 580 if effective_write > 0.3 else 680
+
+        if cand_graph and cand_graph.queue_present:
             failure_mode = "Worker Ingestion Lag & Storage Write Queue Growth"
-            name = "Architecture C — Async Processing (API ➔ Queue ➔ Worker ➔ PostgreSQL)"
+        elif cand_graph and any("cache" in k for k in cand_graph.components):
+            failure_mode = "Cache Invalidation Overhead & DB Connection Exhaustion"
+        else:
+            failure_mode = f"{res.bottleneck_component.upper()} Saturation & Lock Contention"
 
         breaking_points[cand_id] = bp
         candidate_summaries.append({

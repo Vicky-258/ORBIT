@@ -30,6 +30,23 @@ class SimPyEngine:
         duration_seconds: float = 10.0,
         random_seed: int = 42,
     ) -> SimulationResult:
+        # Delegate extended / custom architectures to DynamicSimPyEngine so they are
+        # never silently simulated as API-only overhead.
+        if architecture.id not in (
+            "arch_a_simple",
+            "arch_mongo_unregistered",
+            "arch_b_cached",
+            "arch_c_async",
+        ):
+            from orbit.sdk.models import TopologyGraph
+            topology = TopologyGraph.from_architecture_graph(architecture)
+            return self.simulate_topology(
+                topology=topology,
+                workload=workload,
+                duration_seconds=duration_seconds,
+                random_seed=random_seed,
+            )
+
         rng = random.Random(random_seed)
         env = simpy.Environment()
         collector = SimulationMetricsCollector(simulation_duration_s=duration_seconds)
@@ -57,8 +74,15 @@ class SimPyEngine:
                     max_rps=db_params["max_rps"],
                     rmse=db_params["rmse"],
                 )
-                pred_r, _, _ = reg_m.predict_service_time_ms("read", concurrency=4, offered_rps=workload.request_rate_rps)
-                pred_w, _, _ = reg_m.predict_service_time_ms("write", concurrency=4, offered_rps=workload.request_rate_rps)
+                est_conc = max(
+                    int(db_params.get("min_concurrency", 1)),
+                    min(
+                        int(db_params.get("max_concurrency", 32)),
+                        max(1, int(round(workload.request_rate_rps * 0.01))),
+                    ),
+                )
+                pred_r, _, _ = reg_m.predict_service_time_ms("read", concurrency=est_conc, offered_rps=workload.request_rate_rps)
+                pred_w, _, _ = reg_m.predict_service_time_ms("write", concurrency=est_conc, offered_rps=workload.request_rate_rps)
                 pg_base_read_ms = max(0.5, pred_r)
                 pg_base_write_ms = max(1.0, pred_w)
             else:

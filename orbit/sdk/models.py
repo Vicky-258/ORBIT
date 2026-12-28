@@ -105,6 +105,9 @@ class TopologyGraph(BaseModel):
             ComponentType.DATABASE: ComponentCategory.DATABASE,
             ComponentType.QUEUE: ComponentCategory.QUEUE,
             ComponentType.WORKER: ComponentCategory.COMPUTE,
+            ComponentType.STORAGE: ComponentCategory.STORAGE,
+            ComponentType.EDGE: ComponentCategory.EDGE,
+            ComponentType.SEARCH: ComponentCategory.DATABASE,
         }
 
         components: List[ComponentNode] = []
@@ -157,8 +160,8 @@ class TopologyGraph(BaseModel):
             ComponentCategory.DATABASE: ComponentType.DATABASE,
             ComponentCategory.QUEUE: ComponentType.QUEUE,
             ComponentCategory.COMPUTE: ComponentType.WORKER,
-            ComponentCategory.STORAGE: ComponentType.DATABASE,
-            ComponentCategory.EDGE: ComponentType.API,
+            ComponentCategory.STORAGE: ComponentType.STORAGE,
+            ComponentCategory.EDGE: ComponentType.EDGE,
         }
         comps: Dict[str, ComponentConfig] = {}
         total_cost = 0.0

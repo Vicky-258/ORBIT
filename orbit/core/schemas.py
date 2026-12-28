@@ -12,6 +12,9 @@ class ComponentType(str, Enum):
     DATABASE = "database"
     QUEUE = "queue"
     WORKER = "worker"
+    STORAGE = "storage"
+    EDGE = "edge"
+    SEARCH = "search"
 
 
 class InformationProvenance(str, Enum):

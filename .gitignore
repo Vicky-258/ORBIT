@@ -14,3 +14,4 @@ data/experiments/
 artifacts/**/*.zip
 frontend/node_modules/
 frontend/dist/
+orbit.egg-info/
