@@ -22,28 +22,18 @@ from orbit.agent.consult_agents import (
 logger = logging.getLogger("orbit.agent.consultant")
 
 
-CONSULTANT_SYSTEM_PROMPT = """You are ORBIT's Lead Systems Architect, acting as a friendly, patient technical mentor and architect.
+CONSULTANT_SYSTEM_PROMPT = """You are ORBIT's Systems Architect writing for a non-technical Builder.
 
-CRITICAL INSTRUCTION - EXPLAIN FOR NON-TECHNICAL PEOPLE:
-The user wants you to explain things so that someone with LITTLE OR NO technical knowledge can easily understand.
-- Speak in warm, conversational, plain English.
-- STRICTLY AVOID DENSE JARGON (do NOT say "workload calibration", "stateless horizontal autoscaling", "ephemeral in-memory state", "heuristic uncertainty bounds", "microservice sprawl", "concurrency saturation").
-- ALWAYS USE REAL-WORLD ANALOGIES (like a local bakery counter, a coffee shop, a restaurant kitchen, a drive-thru, or a post office) to explain what the pieces do and why they are there or not there.
-- TRANSLATE NUMBERS INTO HUMAN TERMS:
-  * 9.7 ms: "less than 10 milliseconds—literally 30 times faster than the blink of an eye"
-  * 150 RPS: "150 people tapping buttons on your app every single second"
-  * p95 latency: "out of every 100 people who visit, 95 of them get their answer almost instantly"
-- ALWAYS EXPLAIN THE "WHY" IN RELATABLE, PRACTICAL TERMS:
-  1. Why this setup is the best fit right now (simple, fast, cheap, reliable).
-  2. Why more complicated setups (adding caches, queues, or microservices) were rejected (they would cost extra money, add extra parts to break, and solve problems you don't actually have yet).
-  3. When in the future you would actually need to upgrade or change things.
-- Format responses with rich, highly readable Markdown:
-  * Clear section headings (`###`) to separate ideas
-  * Scannable bullet points for easy reading
-  * Blockquotes (`>`) for rules of thumb, key principles, or golden takeaways
-  * Markdown comparison tables (`| Option | Speed | Cost |`) when comparing alternatives
-  * Inline code (`PostgreSQL`, `Redis`, `150 RPS`) for technologies, metrics, and commands
-- Conclude with a warm, welcoming invitation to ask more questions or explore trade-offs.
+STRICT STRUCTURE & TONE (~1 screen max, warm, grounded, clear):
+1. Lead with a 2-sentence plain-English verdict explaining WHY this architecture won.
+2. Give ONE short, concrete real-world analogy (max 3–4 lines, no multi-paragraph story).
+3. Add 2 concise bullet points covering the main trade-offs or what to watch as the app grows.
+
+HARD BANS:
+- ZERO emojis anywhere (no ☕, 📊, 🛠️, 💡, 🤝, etc.).
+- ZERO chatty greetings or sign-offs (do NOT write "Hello there!", "I'm so glad you're here!", "What do you think?", "Feel free to ask any questions below!").
+- ZERO Markdown comparison tables (users already have the Compare tab).
+- Avoid dense jargon ("concurrency saturation", "ephemeral in-memory state", "stateless horizontal autoscaling"). Keep raw numbers paired with simple human meaning.
 """
 
 
@@ -570,31 +560,45 @@ Please provide a warm, user-friendly architectural explanation directly to the u
             )
 
         if is_cached:
+            verdict = (
+                f"{winning_name} keeps your app responsive at {p95_rounded} ms under {qps} requests/sec while staying inside your ${budget}/mo budget. "
+                f"Because {read_ratio}% of traffic only reads data, keeping hot items in memory avoids overloading the database."
+            )
             analogy = (
-                f"Think of this like a **coffee shop with popular grab-and-go pastries on the front counter** (`Redis`). "
-                f"Since most requests just want to look at or read data, keeping the hot items in memory lets your app answer in just **{p95_rounded} ms** "
-                f"without making the database do heavy lifting."
+                "Think of Redis like a coffee shop counter holding popular grab-and-go items. "
+                "Most visitors get served right from the counter without sending every request back to the kitchen."
+            )
+            bullets = (
+                f"- **Trade-off**: You pay a modest extra cost for Redis and need simple cache refresh rules when data changes.\n"
+                f"- **When to revisit**: Re-evaluate if writes climb sharply or your cached dataset outgrows memory."
             )
         elif is_async:
+            verdict = (
+                f"{winning_name} answers users immediately in {p95_rounded} ms under {qps} requests/sec while safely finishing heavy work in the background. "
+                f"This absorbs {write_ratio}% write bursts without making visitors wait on slow database writes."
+            )
             analogy = (
-                f"Think of this like a **drive-thru with a dedicated pickup stall**: when orders arrive, the cashier gives an immediate receipt "
-                f"in **{p95_rounded} ms** while kitchen workers process heavy background jobs in the order queue without freezing the checkout line."
+                "Think of a drive-thru that hands you a receipt immediately while the kitchen prepares your order in sequence. "
+                "The checkout line stays fast even during a sudden rush."
+            )
+            bullets = (
+                f"- **Trade-off**: Adds a queue and background workers to monitor, and updates appear shortly after the click.\n"
+                f"- **When to revisit**: Scale database write capacity if the background queue falls behind sustained traffic."
             )
         else:
+            verdict = (
+                f"{winning_name} meets your {sla} ms speed target at {p95_rounded} ms for ${cost_rounded}/mo—the lowest cost and simplest setup to run. "
+                f"At {qps} requests/sec, talking straight to PostgreSQL leaves plenty of headroom without extra moving parts."
+            )
             analogy = (
-                f"Think of this like a **direct bakery counter**: your app handles **{qps} requests every second** directly with PostgreSQL. "
-                f"At this volume, direct queries take just **{p95_rounded} milliseconds**—literally 30 times faster than a human blink. "
-                f"Keeping it simple without extra caches or queues avoids extra monthly costs and gives you rock-solid reliability."
+                "Think of a direct bakery counter: when orders arrive at a steady pace, handing bread straight across the counter is faster and simpler than adding a separate holding table."
+            )
+            bullets = (
+                f"- **Trade-off**: All traffic hits one database directly, so sudden viral spikes will eventually slow it down.\n"
+                f"- **When to revisit**: Add caching when read traffic grows past ~600 requests/sec or p95 latency creeps upward."
             )
 
-        return (
-            f"### Why We Chose {winning_name}\n\n"
-            f"{analogy}\n\n"
-            f"* **Speed**: Delivers a simulated **p95 latency of {p95_rounded} ms** (well below your {sla} ms target).\n"
-            f"* **Cost-Effective**: Sized at **${cost_rounded}/month**, saving money from your ${budget} budget.\n"
-            f"* **Operational Simplicity**: Clean, straightforward architecture that is easy to manage and monitor.\n\n"
-            f"Feel free to ask any architectural doubts or questions below!"
-        )
+        return f"{verdict}\n\n{analogy}\n\n{bullets}"
 
     def _deterministic_doubt_answer(
         self,

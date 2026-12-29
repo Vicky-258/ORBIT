@@ -40,6 +40,8 @@ export default function ChatMessage({
   onRegenerate,
   hideOpenBlueprint = false,
   isLastAssistant = true,
+  audienceMode = 'engineer',
+  budgetUsd = null,
 }) {
   const isUser = message.sender === 'user';
   const [copied, setCopied] = useState(false);
@@ -202,37 +204,99 @@ export default function ChatMessage({
             </button>
           </div>
 
-          {metrics && (
-            <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] bg-[var(--bg-surface)]">
-              <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
-                <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
-                  p95 Latency
+          {metrics && (() => {
+            const isBuilder = audienceMode === 'builder';
+            const p95Num = Number(metrics.p95_latency_ms ?? 0);
+            const rpsNum = Math.round(Number(metrics.throughput_achieved_rps ?? 0));
+            const costNum = Math.round(Number(metrics.estimated_monthly_cost_usd ?? 0));
+            const speedLabel = p95Num <= 15 ? 'Instant' : p95Num <= 50 ? 'Fast' : 'Moderate';
+            const estDailyUsersK = Math.max(1, Math.round((rpsNum * 100) / 1000));
+            const budgetDelta = budgetUsd != null ? Math.round(Number(budgetUsd) - costNum) : null;
+
+            if (isBuilder) {
+              return (
+                <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                  <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
+                      Speed
+                    </div>
+                    <div className="text-lg sm:text-[22px] font-semibold text-[var(--tel-pass)] whitespace-nowrap">
+                      {speedLabel}
+                    </div>
+                    <div className="text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
+                      {p95Num.toFixed(1)} ms p95
+                    </div>
+                  </div>
+                  <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
+                      Capacity
+                    </div>
+                    <div className="text-lg sm:text-[22px] font-semibold text-[var(--text-focal)] whitespace-nowrap">
+                      ~{estDailyUsersK}k<span className="text-xs font-normal text-[var(--text-muted)] ml-1">users/day</span>
+                    </div>
+                    <div className="text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
+                      {rpsNum} RPS
+                    </div>
+                  </div>
+                  <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
+                      Est. Cost
+                    </div>
+                    <div className="text-lg sm:text-[22px] font-semibold text-[var(--text-focal)] whitespace-nowrap">
+                      ${costNum}<span className="text-xs font-mono font-normal text-[var(--text-muted)] ml-1">/mo</span>
+                    </div>
+                    <div
+                      className={`text-xs font-mono tabular-nums whitespace-nowrap ${
+                        budgetDelta == null
+                          ? 'text-[var(--text-muted)]'
+                          : budgetDelta >= 0
+                          ? 'text-[var(--tel-pass)]'
+                          : 'text-[var(--tel-fail)]'
+                      }`}
+                    >
+                      {budgetDelta == null
+                        ? 'Estimated'
+                        : budgetDelta >= 0
+                        ? `$${budgetDelta} under budget`
+                        : `$${Math.abs(budgetDelta)} over budget`}
+                    </div>
+                  </div>
                 </div>
-                <div className="type-telemetry-kpi text-lg sm:text-[22px] text-[var(--tel-pass)] inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
-                  <span>{metrics.p95_latency_ms}</span>
-                  <span className="font-mono text-[11px] font-normal text-[var(--text-muted)]">ms</span>
+              );
+            }
+
+            return (
+              <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
+                  <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
+                    p95 Latency
+                  </div>
+                  <div className="type-telemetry-kpi text-lg sm:text-[22px] text-[var(--tel-pass)] inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
+                    <span>{metrics.p95_latency_ms}</span>
+                    <span className="font-mono text-[11px] font-normal text-[var(--text-muted)]">ms</span>
+                  </div>
+                </div>
+                <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
+                  <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
+                    Throughput
+                  </div>
+                  <div className="type-telemetry-kpi text-lg sm:text-[22px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
+                    <span>{metrics.throughput_achieved_rps != null ? Math.round(metrics.throughput_achieved_rps) : '—'}</span>
+                    <span className="font-mono text-[11px] font-normal text-[var(--text-muted)]">RPS</span>
+                  </div>
+                </div>
+                <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
+                  <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
+                    Monthly Cost
+                  </div>
+                  <div className="type-telemetry-kpi text-lg sm:text-[22px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
+                    <span>${metrics.estimated_monthly_cost_usd}</span>
+                    <span className="font-mono text-[11px] font-normal text-[var(--text-muted)]">/mo</span>
+                  </div>
                 </div>
               </div>
-              <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
-                <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
-                  Throughput
-                </div>
-                <div className="type-telemetry-kpi text-lg sm:text-[22px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
-                  <span>{metrics.throughput_achieved_rps != null ? Math.round(metrics.throughput_achieved_rps) : '—'}</span>
-                  <span className="font-mono text-[11px] font-normal text-[var(--text-muted)]">RPS</span>
-                </div>
-              </div>
-              <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
-                <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
-                  Monthly Cost
-                </div>
-                <div className="type-telemetry-kpi text-lg sm:text-[22px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
-                  <span>${metrics.estimated_monthly_cost_usd}</span>
-                  <span className="font-mono text-[11px] font-normal text-[var(--text-muted)]">/mo</span>
-                </div>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className="px-4 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center gap-2 flex-col sm:flex-row">
             {message.action && !hideOpenBlueprint && (

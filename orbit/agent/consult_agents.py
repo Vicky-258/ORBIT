@@ -201,7 +201,7 @@ class ContextIntentAgent:
         # Detect component swap / custom stack requests
         from orbit.catalog.component_profiles import resolve_component_profile
         comp_name = None
-        for comp in ("mongodb", "mongo", "kafka", "rabbitmq", "memcached", "redis", "postgres", "postgresql", "cdn", "elasticsearch", "opensearch", "s3", "replica"):
+        for comp in ("mongodb", "mongo", "kafka", "rabbitmq", "memcached", "redis", "postgres", "postgresql", "cdn", "elasticsearch", "opensearch", "s3", "replica", "dynamodb"):
             if re.search(rf"\b{comp}\b", ql):
                 prof = resolve_component_profile(comp)
                 comp_name = prof.profile_id if prof else comp
@@ -615,7 +615,7 @@ class ArchitectResponderAgent:
                     f"| Stress ({winner_short}) | {sim_qps_fmt} req/s | — | {sim_p95} ms | SimPy |"
                 )
         if evidence.limitations:
-            note_lines.append(f"Limitation: {'; '.join(evidence.limitations)}")
+            note_lines.append(f"Environment Limitation: {'; '.join(evidence.limitations)}")
 
         lead_reason = reason_lead.replace("Live AI", "live AI")
         lead_reason = lead_reason[0].lower() + lead_reason[1:] if lead_reason and not lead_reason.startswith("AI") else lead_reason

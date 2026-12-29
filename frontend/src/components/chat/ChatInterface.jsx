@@ -188,6 +188,8 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
     audienceMode,
   } = useApp();
 
+  const [showPaperTrail, setShowPaperTrail] = useState(false);
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (embeddedInWorkbench) return true;
     if (typeof window !== 'undefined' && window.innerWidth < 768) return true;
@@ -1172,30 +1174,87 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
             />
           ) : (
             <div className="max-w-[880px] w-full mx-auto flex-1 flex flex-col justify-start space-y-5 pb-8">
-              {messages.map((msg, idx) => {
-                const isLastAssistant =
-                  msg.sender === 'assistant' &&
-                  !messages.slice(idx + 1).some((m) => m.sender === 'assistant' && m.type !== 'status');
-                return (
-                <ChatMessage
-                  key={msg.id}
-                  message={msg}
-                  isLastAssistant={isLastAssistant}
-                  onSelectOption={(opt) => handleSendMessage(opt)}
-                  onSelectFollowupOption={handleSelectFollowupOption}
-                  onSubmitFollowupFreeText={handleSubmitFollowupFreeText}
-                  onTriggerSuggestedAction={handleTriggerSuggestedAction}
-                  onOpenAnalysis={() => goToResults()}
-                  onRetry={(retryPrompt) => handleSendMessage(retryPrompt)}
-                  onStreamComplete={handleStreamComplete}
-                  onOpenStressTest={() => setIsStressModalOpen(true)}
-                  onEditPrompt={handleEditPrompt}
-                  onRerunPrompt={handleRerunPrompt}
-                  onRegenerate={handleRegenerateResponse}
-                  hideOpenBlueprint={embeddedInWorkbench}
-                />
-                );
-              })}
+              {(() => {
+                const recIndex = messages.findIndex((m) => m.type === 'recommendation');
+                const trailMsgs =
+                  recIndex > 0
+                    ? messages
+                        .slice(0, recIndex)
+                        .filter((m) => m.type === 'question' || (m.type === 'status' && m.statusComplete))
+                    : [];
+                const trailIds = new Set(trailMsgs.map((m) => m.id));
+                const clarCount = trailMsgs.filter((m) => m.type === 'question').length;
+                const statusMsg = trailMsgs.find((m) => m.type === 'status');
+                const topoCount = statusMsg?.topologiesCount || response?.candidates?.length || 3;
+                const trailRps = statusMsg?.qps || activeWorkload?.qps || 500;
+
+                return messages.map((msg, idx) => {
+                  const isLastAssistant =
+                    msg.sender === 'assistant' &&
+                    !messages.slice(idx + 1).some((m) => m.sender === 'assistant' && m.type !== 'status');
+
+                  if (trailIds.has(msg.id)) {
+                    return null;
+                  }
+
+                  const renderMsg = (m) => (
+                    <ChatMessage
+                      key={m.id}
+                      message={m}
+                      isLastAssistant={isLastAssistant && m.id === msg.id}
+                      audienceMode={audienceMode}
+                      budgetUsd={activeWorkload?.budget_usd ?? null}
+                      onSelectOption={(opt) => handleSendMessage(opt)}
+                      onSelectFollowupOption={handleSelectFollowupOption}
+                      onSubmitFollowupFreeText={handleSubmitFollowupFreeText}
+                      onTriggerSuggestedAction={handleTriggerSuggestedAction}
+                      onOpenAnalysis={() => goToResults()}
+                      onRetry={(retryPrompt) => handleSendMessage(retryPrompt)}
+                      onStreamComplete={handleStreamComplete}
+                      onOpenStressTest={() => setIsStressModalOpen(true)}
+                      onEditPrompt={handleEditPrompt}
+                      onRerunPrompt={handleRerunPrompt}
+                      onRegenerate={handleRegenerateResponse}
+                      hideOpenBlueprint={embeddedInWorkbench}
+                    />
+                  );
+
+                  if (msg.type === 'recommendation' && idx === recIndex && trailMsgs.length > 0) {
+                    return (
+                      <div key={msg.id} className="space-y-3">
+                        {/* Single Quiet Expandable Pre-Answer Paper Trail Row */}
+                        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setShowPaperTrail((v) => !v)}
+                            className="w-full px-3.5 py-2 flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+                          >
+                            <span className="flex items-center gap-2 min-w-0 truncate">
+                              <Check className="w-3.5 h-3.5 text-[var(--tel-pass)] shrink-0" strokeWidth={1.75} />
+                              <span className="truncate">
+                                Simulated {topoCount} topologies
+                                {clarCount > 0 ? ` · ${clarCount} clarification${clarCount > 1 ? 's' : ''}` : ''}
+                                {` · ${trailRps} RPS`}
+                              </span>
+                            </span>
+                            <span className="text-[var(--text-muted)] shrink-0 whitespace-nowrap">
+                              {showPaperTrail ? 'Hide trace ▴' : 'View trace ▾'}
+                            </span>
+                          </button>
+                          {showPaperTrail && (
+                            <div className="px-3.5 pb-3 pt-2 border-t border-[var(--border-subtle)] space-y-2 bg-[var(--bg-canvas)]">
+                              {trailMsgs.map((tm) => renderMsg(tm))}
+                            </div>
+                          )}
+                        </div>
+                        {renderMsg(msg)}
+                      </div>
+                    );
+                  }
+
+                  return renderMsg(msg);
+                });
+              })()}
               <div ref={messagesEndRef} className="h-2" />
             </div>
           )}
