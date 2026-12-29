@@ -120,7 +120,16 @@ Please provide a warm, user-friendly architectural explanation directly to the u
             HumanMessage(content=prompt),
         ]
 
-        explanation_text = self._invoke_with_failover(messages)
+        explanation_text = None
+        if isinstance(self.provider_mgr, LLMProviderManager) and self.provider_mgr.is_llm_available():
+            explanation_text, _ = self.provider_mgr.invoke_with_fallback(
+                messages,
+                role="responder",
+                max_tokens=1024,
+                auto_continue=True,
+            )
+        if not explanation_text:
+            explanation_text = self._invoke_with_failover(messages, max_tokens=1024)
         if not explanation_text:
             explanation_text = self._deterministic_explanation(
                 winning_name=winning_name,
