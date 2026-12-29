@@ -90,10 +90,10 @@ export default function ChatMessage({
     setIsEditing(false);
   };
 
-  // 1. Status Type: Multi-phase ambient telemetry track
+  // 1. Status Type: Multi-phase ambient telemetry track (flush with vertical spine)
   if (message.type === 'status') {
     return (
-      <div className="w-full py-2 px-1">
+      <div className="w-full py-1">
         <AgentStatusIndicator
           currentStepIndex={message.statusStepIndex ?? 0}
           isComplete={message.statusComplete ?? false}
@@ -115,7 +115,7 @@ export default function ChatMessage({
           <span>ORBIT Systems Architect</span>
         </div>
         {message.content && (
-          <p className="text-sm text-[var(--text-primary)] leading-[22px] font-medium">
+          <p className="text-sm text-[var(--text-secondary)] leading-[22px] font-normal">
             {message.content}
           </p>
         )}
@@ -202,31 +202,31 @@ export default function ChatMessage({
 
           {metrics && (
             <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] bg-[var(--bg-surface)]">
-              <div className="px-3 sm:px-4 py-3 text-center space-y-0.5">
-                <div className="text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
+              <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
+                <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
                   p95 Latency
                 </div>
-                <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--tel-pass)] inline-flex items-baseline justify-center gap-1">
+                <div className="type-telemetry-kpi text-lg sm:text-[22px] text-[var(--tel-pass)] inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
                   <span>{metrics.p95_latency_ms}</span>
-                  <span className="font-mono text-xs font-normal text-[var(--text-muted)]">ms</span>
+                  <span className="font-mono text-[11px] font-normal text-[var(--text-muted)]">ms</span>
                 </div>
               </div>
-              <div className="px-3 sm:px-4 py-3 text-center space-y-0.5">
-                <div className="text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
+              <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
+                <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
                   Throughput
                 </div>
-                <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1">
-                  <span>{metrics.throughput_achieved_rps}</span>
-                  <span className="font-mono text-xs font-normal text-[var(--text-muted)]">req/s</span>
+                <div className="type-telemetry-kpi text-lg sm:text-[22px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
+                  <span>{metrics.throughput_achieved_rps != null ? Math.round(metrics.throughput_achieved_rps) : '—'}</span>
+                  <span className="font-mono text-[11px] font-normal text-[var(--text-muted)]">RPS</span>
                 </div>
               </div>
-              <div className="px-3 sm:px-4 py-3 text-center space-y-0.5">
-                <div className="text-[10px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)] font-medium">
+              <div className="px-2 sm:px-3 py-3 text-center space-y-0.5 min-w-0">
+                <div className="text-[10px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)] font-medium whitespace-nowrap">
                   Monthly Cost
                 </div>
-                <div className="type-telemetry-kpi text-[22px] sm:text-[26px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1">
+                <div className="type-telemetry-kpi text-lg sm:text-[22px] text-[var(--text-primary)] inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
                   <span>${metrics.estimated_monthly_cost_usd}</span>
-                  <span className="font-mono text-xs font-normal text-[var(--text-muted)]">/mo</span>
+                  <span className="font-mono text-[11px] font-normal text-[var(--text-muted)]">/mo</span>
                 </div>
               </div>
             </div>
@@ -505,17 +505,15 @@ export default function ChatMessage({
             <div>
               {/* Quiet verification summary strip when live simulation updated */}
               {message.updatedSimulation && (
-                <div className="mb-3 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 flex items-center justify-between gap-3">
+                <div className="mb-3 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0 text-[11px] font-mono text-[var(--text-secondary)]">
                     <span className="w-1.5 h-1.5 rounded-full bg-[var(--tel-pass)] shrink-0" aria-hidden="true" />
                     <span className="text-[var(--text-primary)] font-medium truncate">
-                      {message.updatedSimulation.swapped_component
-                        ? `Custom topology evaluated · ${message.updatedSimulation.swapped_component}`
-                        : 'Simulation updated'}
+                      {message.updatedSimulation.swapped_component || 'Updated'}
                     </span>
                     {message.updatedSimulation.p95_latency_ms != null && (
-                      <span className="hidden sm:inline text-[var(--text-muted)] whitespace-nowrap">
-                        p95 {message.updatedSimulation.p95_latency_ms} ms
+                      <span className="text-[var(--text-muted)] whitespace-nowrap shrink-0">
+                        p95 {message.updatedSimulation.p95_latency_ms}ms
                       </span>
                     )}
                   </div>
@@ -523,9 +521,9 @@ export default function ChatMessage({
                     <button
                       type="button"
                       onClick={() => onOpenAnalysis({ view: 'results' })}
-                      className="btn-orbital-secondary h-7 px-2.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                      className="btn-orbital-secondary h-7 px-2.5 text-[11px] inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
                     >
-                      <span>Open Results</span>
+                      <span>Results</span>
                       <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
                     </button>
                   )}

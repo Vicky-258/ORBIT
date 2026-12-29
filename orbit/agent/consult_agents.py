@@ -571,8 +571,15 @@ class ArchitectResponderAgent:
         else:
             reason_lead = "Live AI reasoning is currently in deterministic fallback mode"
 
+        prov_labels = {
+            "MEASURED_BENCHMARK": "Measured",
+            "SYNTHETIC_FIXTURE": "Synthetic",
+            "ANALYTICAL_ESTIMATE": "Analytical est.",
+            "DETERMINISTIC_VIRTUAL_TIME": "Deterministic sim",
+        }
+        active_short = str(active.get("name") or "Baseline").split(" — ")[0].strip()
         rows = [
-            f"| Baseline ({active.get('name')}) | {active.get('qps')} req/s | — | {active.get('p95_latency_ms')} ms | ${active.get('cost_usd_month')}/mo |",
+            f"| Baseline ({active_short}) | {active.get('qps'):g} req/s | — | {active.get('p95_latency_ms')} ms | ${active.get('cost_usd_month')}/mo |",
         ]
         note_lines: List[str] = []
 
@@ -582,35 +589,39 @@ class ArchitectResponderAgent:
                 t.get("name") and t.get("name") == active.get("name")
             )
             if not is_same:
+                alt_short = str(t.get("name") or "Alt").split(" — ")[0].strip()
                 rows.append(
-                    f"| Alternative ({t.get('name')}) | — | — | {t.get('p95_ms')} ms | ${t.get('cost_usd')}/mo |"
+                    f"| {alt_short} | — | — | {t.get('p95_ms')} ms | ${t.get('cost_usd')}/mo |"
                 )
         if evidence.updated_simulation:
             sim = evidence.updated_simulation
             sim_qps = sim.get("effective_qps") or sim.get("qps") or sim.get("achieved_rps") or active.get("qps")
+            sim_qps_fmt = f"{round(float(sim_qps))}" if sim_qps is not None else "—"
             sim_winner = sim.get("winner") or {}
             sim_p95 = sim_winner.get("p95_latency_ms") or sim.get("p95_latency_ms")
             if sim.get("tool") == "simulate_custom_topology" or sim.get("swapped_component"):
                 swapped = sim.get("swapped_component") or "Custom Stack"
-                prov = sim.get("provenance") or evidence.execution_determinism
+                raw_prov = sim.get("provenance") or evidence.execution_determinism
+                prov = prov_labels.get(str(raw_prov), str(raw_prov))
                 rows.append(
-                    f"| Custom ({swapped}) | {sim_qps} req/s | {sim.get('p50_latency_ms')} ms | {sim_p95} ms | {prov} |"
+                    f"| Custom ({swapped}) | {sim_qps_fmt} req/s | {sim.get('p50_latency_ms')} ms | {sim_p95} ms | {prov} |"
                 )
                 note_lines.append(
-                    f"Simulated in deterministic virtual time (`{evidence.execution_determinism}`). "
-                    f"External hop priors (e.g., edge PoP RTT) can add latency compared to local in-memory cache hits."
+                    "Simulated in deterministic virtual time. External hop priors (e.g., edge PoP RTT) can exceed local in-memory cache hits."
                 )
             else:
-                winner_label = sim.get("winner_name") or sim.get("winner_id") or active.get("name") or "Selected Architecture"
+                winner_short = str(sim.get("winner_name") or sim.get("winner_id") or active_short).split(" — ")[0].strip()
                 rows.append(
-                    f"| Stress ({winner_label}) | {sim_qps} req/s | — | {sim_p95} ms | SIMPY |"
+                    f"| Stress ({winner_short}) | {sim_qps_fmt} req/s | — | {sim_p95} ms | SimPy |"
                 )
         if evidence.limitations:
             note_lines.append(f"Limitation: {'; '.join(evidence.limitations)}")
 
-        lead = f"**{active.get('name')}** — direct quantitative summary ({reason_lead.lower()}):"
+        lead_reason = reason_lead.replace("Live AI", "live AI")
+        lead_reason = lead_reason[0].lower() + lead_reason[1:] if lead_reason and not lead_reason.startswith("AI") else lead_reason
+        lead = f"**{active_short}** — quantitative summary ({lead_reason}):"
         table = "\n".join([
-            "| Configuration | Throughput | p50 | p95 | Cost / Provenance |",
+            "| Config | RPS | p50 | p95 | Est. / Source |",
             "| :--- | :--- | :--- | :--- | :--- |",
             *rows,
         ])

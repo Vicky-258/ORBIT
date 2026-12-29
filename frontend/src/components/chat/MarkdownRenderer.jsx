@@ -275,7 +275,7 @@ function renderBlockToken(token, index, isUser = false) {
                   <th
                     key={`th-${index}-${colIdx}`}
                     style={{ textAlign: align[colIdx] || 'left' }}
-                    className="px-3 py-2 font-mono font-medium uppercase tracking-[0.06em] text-[var(--text-muted)] text-[10px]"
+                    className="px-2.5 py-2 font-mono font-medium uppercase tracking-[0.06em] text-[var(--text-muted)] text-[10px] whitespace-nowrap"
                   >
                     {col.tokens
                       ? col.tokens.map((t, i) => renderInlineToken(t, `th-${index}-${colIdx}-${i}`, isUser))
@@ -294,7 +294,9 @@ function renderBlockToken(token, index, isUser = false) {
                     <td
                       key={`td-${index}-${rowIdx}-${cellIdx}`}
                       style={{ textAlign: align[cellIdx] || 'left' }}
-                      className="px-3 py-2 text-xs text-[var(--text-primary)]"
+                      className={`px-2.5 py-2 text-[11px] sm:text-xs text-[var(--text-primary)] whitespace-nowrap ${
+                        cellIdx === 0 ? 'font-sans font-medium' : 'font-mono tabular-nums'
+                      }`}
                     >
                       {cell.tokens
                         ? cell.tokens.map((t, i) =>

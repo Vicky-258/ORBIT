@@ -110,7 +110,7 @@ export default function FollowupClarification({
                   </div>
 
                   {option.description && (
-                    <p className="text-xs text-[var(--text-muted)] leading-snug line-clamp-1">
+                    <p className="text-xs text-[var(--text-muted)] leading-snug line-clamp-2">
                       {option.description}
                     </p>
                   )}

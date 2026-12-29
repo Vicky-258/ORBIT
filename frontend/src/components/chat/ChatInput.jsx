@@ -25,7 +25,7 @@ export default function ChatInput({
   onChange,
   onSubmit,
   disabled = false,
-  placeholder = "Describe your application requirements, operational load, or ask an architectural trade-off question...",
+  placeholder = "Describe your app, scale, or ask a trade-off...",
   onSelectQuickPrompt = null,
   onRecallLastPrompt = null,
   pinnedContext = null,
@@ -47,7 +47,9 @@ export default function ChatInput({
     if (el) {
       el.style.height = 'auto';
       const scrollH = el.scrollHeight;
-      el.style.height = `${Math.min(Math.max(scrollH, 26), 180)}px`;
+      const nextH = Math.min(Math.max(scrollH, 24), 180);
+      el.style.height = `${nextH}px`;
+      el.style.overflowY = scrollH > 180 ? 'auto' : 'hidden';
     }
   }, [value]);
 
@@ -123,6 +125,8 @@ export default function ChatInput({
         {/* Text Input Row */}
         <div className="px-5 pt-4 pb-2">
           <textarea
+            id="orbit-chat-composer"
+            name="chat_prompt"
             ref={textareaRef}
             rows={1}
             value={value}
@@ -131,11 +135,11 @@ export default function ChatInput({
             disabled={disabled}
             placeholder={
               pinnedContext
-                ? `Ask a question about ${pinnedContext.title}...`
+                ? `Ask about ${pinnedContext.title}...`
                 : placeholder
             }
-            className="w-full bg-transparent text-[15px] sm:text-base text-[var(--text-primary)] placeholder-[var(--text-tertiary)] resize-none outline-none overflow-y-auto leading-relaxed scrollbar-thin scrollbar-thumb-[var(--border-muted)] m-0 p-0 block font-sans"
-            style={{ minHeight: '30px', maxHeight: '180px' }}
+            className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] resize-none outline-none overflow-hidden leading-[22px] scrollbar-thin scrollbar-thumb-[var(--border-default)] m-0 p-0 block font-sans"
+            style={{ minHeight: '24px', maxHeight: '180px' }}
           />
         </div>
 
