@@ -1171,7 +1171,7 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
               onCustomizePrompt={(p) => setInputValue(p)}
             />
           ) : (
-            <div className="max-w-[740px] w-full mx-auto flex-1 flex flex-col justify-start space-y-6 pb-8">
+            <div className="max-w-[880px] w-full mx-auto flex-1 flex flex-col justify-start space-y-5 pb-8">
               {messages.map((msg, idx) => {
                 const isLastAssistant =
                   msg.sender === 'assistant' &&

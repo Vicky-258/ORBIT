@@ -266,7 +266,7 @@ function renderBlockToken(token, index, isUser = false) {
       return (
         <div
           key={`block-${index}`}
-          className="my-3 rounded-[6px] border border-[var(--border-default)] overflow-hidden bg-[var(--bg-surface)] overflow-x-auto scrollbar-thin"
+          className="my-3 rounded-lg border border-[var(--border-default)] overflow-hidden bg-[var(--bg-surface)] overflow-x-auto scrollbar-thin"
         >
           <table className="w-full text-left text-xs border-collapse font-mono tabular-nums">
             <thead>

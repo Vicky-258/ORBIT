@@ -205,7 +205,7 @@ export default function App() {
           className={`h-full min-h-0 flex flex-col bg-[var(--primary-sheet)] overflow-hidden transition-[width,opacity,transform] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             showChat
               ? showSplit
-                ? 'w-full lg:w-[36%] xl:w-[34%] border-r border-[var(--hairline-border)]'
+                ? 'w-full lg:w-[40%] xl:w-[38%] border-r border-[var(--hairline-border)]'
                 : 'w-full'
               : 'w-0 opacity-0 pointer-events-none'
           }`}
@@ -219,7 +219,7 @@ export default function App() {
             className={`h-full min-h-0 flex flex-col bg-[var(--elevated-folio)] overflow-hidden transition-[width,opacity,transform] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
               showCanvas
                 ? showSplit
-                  ? 'hidden lg:flex lg:w-[64%] xl:w-[66%] animate-folio-slide shadow-[var(--shadow-folio)]'
+                  ? 'hidden lg:flex lg:w-[60%] xl:w-[62%] animate-folio-slide shadow-[var(--shadow-folio)]'
                   : 'flex w-full animate-folio-slide'
                 : 'w-0 opacity-0 pointer-events-none'
             }`}

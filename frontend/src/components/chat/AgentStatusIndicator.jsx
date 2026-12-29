@@ -74,8 +74,8 @@ export default function AgentStatusIndicator({
   // ---------------------------------------------------------------------------
   if (isComplete) {
     return (
-      <div className="my-2 w-full max-w-2xl font-sans animate-orbit-enter">
-        <div className="rounded-md bg-[var(--subtle-recess)] border border-[var(--hairline-border)] overflow-hidden transition-colors duration-200">
+      <div className="w-full font-sans animate-orbit-enter">
+        <div className="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] overflow-hidden transition-colors duration-150">
           {/* Collapsed Bar: Clickable Header Strip */}
           <button
             type="button"
