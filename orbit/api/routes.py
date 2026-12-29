@@ -431,6 +431,8 @@ class AgentExplainRequest(BaseModel):
     workload: Dict[str, Any]
     candidates: Optional[List[Dict[str, Any]]] = None
     audience_mode: str = "engineer"
+    user_prompt: Optional[str] = None
+    app_type: Optional[str] = None
 
 
 class AgentConsultRequest(BaseModel):
@@ -460,6 +462,8 @@ def explain_architecture_decision(req: AgentExplainRequest, request: Request) ->
         workload=req.workload,
         candidates=req.candidates or [],
         audience_mode=req.audience_mode,
+        user_prompt=req.user_prompt,
+        app_type=req.app_type,
     )
 
 

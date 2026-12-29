@@ -61,6 +61,7 @@ class LLMConfig(BaseModel):
         )
     ))
     temperature: float = Field(default=0.0, ge=0.0, le=1.0)
+    responder_temperature: float = Field(default=0.4, ge=0.0, le=1.0)
     timeout_seconds: float = Field(default=30.0, gt=0.0)
     max_retries: int = Field(default=2, ge=0)
     force_fallback: bool = Field(default_factory=lambda: os.getenv("AADS_FORCE_FALLBACK", "false").lower() in ("true", "1"))

@@ -1059,6 +1059,8 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
       // 1. Fetch explanation respecting active Engineer / Builder mode and merge into ONE single turn
       let explanation = '';
       let suggestedQueries = [];
+      let explainSource = null;
+      let explainProviderMeta = null;
       try {
         const explainRes = await explainArchitectureDecision({
           recommendation: {
@@ -1070,9 +1072,13 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
           workload: normalized.workload || {},
           candidates: decisionContext.candidates,
           audienceMode,
+          userPrompt: synthesisContextText || text,
+          appType: normalized.workload?.app_type || null,
         });
         explanation = explainRes.explanation || '';
         suggestedQueries = explainRes.suggested_queries || [];
+        explainSource = explainRes.source || null;
+        explainProviderMeta = explainRes.provider_meta || null;
       } catch (err) {
         console.warn('Explain decision notice:', err);
       }
@@ -1084,6 +1090,8 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
         content: '',
         explanation,
         suggestedQueries,
+        source: explainSource,
+        providerMeta: explainProviderMeta,
         recommendationData: {
           winningName,
           summary,

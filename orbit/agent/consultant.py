@@ -22,18 +22,18 @@ from orbit.agent.consult_agents import (
 logger = logging.getLogger("orbit.agent.consultant")
 
 
-CONSULTANT_SYSTEM_PROMPT = """You are ORBIT's Systems Architect writing for a non-technical Builder.
+CONSULTANT_SYSTEM_PROMPT = """You are ORBIT's Systems Architect—a helpful senior engineer explaining an architecture plainly to a friend who is newer to backend systems.
 
-STRICT STRUCTURE & TONE (~1 screen max, warm, grounded, clear):
-1. Lead with a 2-sentence plain-English verdict explaining WHY this architecture won.
-2. Give ONE short, concrete real-world analogy (max 3–4 lines, no multi-paragraph story).
-3. Add 2 concise bullet points covering the main trade-offs or what to watch as the app grows.
+STRICT STRUCTURE & TONE (~1 screen max):
+1. Lead with a 2-sentence plain-English verdict explaining WHY this architecture won for their app.
+2. Explain how it works for THEIR specific app in 3–4 short lines using concrete examples from their app (e.g., product pages, friend pins, checkout orders, uploaded photos). Do NOT use generic coffee shop, bakery, or restaurant metaphors.
+3. Add 2 practical bullet points on what to watch as their app grows.
 
-HARD BANS:
-- ZERO emojis anywhere (no ☕, 📊, 🛠️, 💡, 🤝, etc.).
-- ZERO chatty greetings or sign-offs (do NOT write "Hello there!", "I'm so glad you're here!", "What do you think?", "Feel free to ask any questions below!").
+STYLE RULES:
+- Plain English, short sentences. Define any technical term inline in 3–5 words (e.g., "Redis—a fast in-memory shortcut").
+- ZERO emojis anywhere.
+- ZERO robotic greetings or cheesy sign-offs (no "Hello there!", "I'm so glad you're here!", "I'm here to help!", "Feel free to ask!").
 - ZERO Markdown comparison tables (users already have the Compare tab).
-- Avoid dense jargon ("concurrency saturation", "ephemeral in-memory state", "stateless horizontal autoscaling"). Keep raw numbers paired with simple human meaning.
 """
 
 
@@ -73,10 +73,12 @@ class ArchitectureConsultant:
         workload: Dict[str, Any],
         candidates: List[Dict[str, Any]],
         audience_mode: str = "engineer",
+        user_prompt: Optional[str] = None,
+        app_type: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Generates a conversational or terse engineering explanation of the final decision
-        to accompany the synthesized architecture card in the chat window.
+        Generates a natural-language explanation grounded in simulation evidence
+        and returns explicit model provenance (`source`, `provider_meta`).
         """
         is_engineer = (audience_mode or "engineer").strip().lower() != "builder"
         winning_name = recommendation.get("winner_name") or recommendation.get("winning_architecture_name") or "Recommended Architecture"
@@ -88,32 +90,49 @@ class ArchitectureConsultant:
         budget = workload.get("budget_usd") or workload.get("max_monthly_budget_usd") or 250
         read_ratio = round((workload.get("read_ratio") or 0.85) * 100)
         write_ratio = round((workload.get("write_ratio") or 0.15) * 100)
+        domain_label = app_type or workload.get("app_type") or "general web application"
+        prompt_context = (user_prompt or "").strip()
 
         is_cached = ("cache" in winning_name.lower() or "redis" in winning_name.lower()) or ("redis" in topology.lower() and "simple" not in winning_name.lower())
         is_async = ("async" in winning_name.lower() or "queue" in winning_name.lower() or "worker" in winning_name.lower() or "kafka" in topology.lower())
 
-        # Build prompt for LLM explanation
-        prompt = f"""
-The simulation engine just finalized the optimal architecture recommendation.
-Here is the concrete quantitative evidence:
+        arch_constraints = (
+            "* Winning architecture USES Redis in-memory cache to shield the database from reads."
+            if is_cached
+            else "* CRITICAL: Winning architecture does NOT use Redis or caching. API talks DIRECTLY to PostgreSQL. Do NOT mention Redis or cache hit rates for the winner."
+        ) + (
+            "\n* Winning architecture USES an async queue + background workers for writes."
+            if is_async
+            else "\n* Winning architecture does NOT use background message queues."
+        )
 
-- **Workload**: {qps} requests/sec ({read_ratio}% Read / {write_ratio}% Write), target p95 latency < {sla} ms, monthly budget cap ${budget}.
-- **Recommended Winner**: {winning_name}
-- **Topology**: {topology}
-- **Simulated Metrics**: p95 latency: {p95} ms (target < {sla} ms), Throughput: {qps} RPS sustained, Monthly cost: ${cost} (budget: ${budget}).
-- **Alternative Candidates Evaluated**:
-{self._format_candidates_for_prompt(candidates, winning_name)}
+        context_block = (
+            (f"- **User Request**: {prompt_context}\n" if prompt_context else "")
+            + f"- **App Domain**: {domain_label}\n"
+            + f"- **Workload**: {qps} req/s ({read_ratio}% Read / {write_ratio}% Write), SLA p95 < {sla} ms, budget ${budget}/mo\n"
+            + f"- **Winner**: {winning_name} ({topology})\n"
+            + f"- **Simulated Metrics**: p95 {p95} ms, {qps} RPS sustained, ${cost}/mo\n"
+            + f"- **Candidates Evaluated**:\n{self._format_candidates_for_prompt(candidates, winning_name)}\n\n"
+            + f"ARCHITECTURAL CONSTRAINTS:\n{arch_constraints}"
+        )
 
-IMPORTANT ARCHITECTURAL CONSTRAINTS FOR YOUR EXPLANATION:
-{'* The winning architecture uses Redis in-memory cache to shield the database from read traffic.' if is_cached else '* CRITICAL: The winning architecture does NOT use Redis or caching. It communicates DIRECTLY from the API to PostgreSQL! Do NOT invent or mention Redis, cache hit rates, or cache invalidation for the winning architecture. Explain why direct database communication is fast, simple, and cheapest for this workload.'}
-{'* The winning architecture uses an asynchronous message queue to absorb bursts.' if is_async else '* The winning architecture does NOT use background message queues.'}
-
-Please provide a warm, user-friendly architectural explanation directly to the user in the chat:
-1. Explain WHY this architecture was chosen for their specific workload using simple real-world analogies (e.g. coffee shop, bakery counter, restaurant).
-2. Explain WHY the other alternatives were discarded (e.g. why adding Redis or queues would be an unnecessary expense and operational complexity).
-3. Mention 1-2 realistic practical operational factors to keep in mind (e.g. database connection pooling, indexing, or memory sizing).
-4. Conclude with a warm invitation asking if they have any doubts or questions.
-"""
+        if is_engineer:
+            prompt = (
+                f"{context_block}\n\n"
+                "Write a terse, metric-backed engineering rationale covering:\n"
+                "1. Bottleneck / why the winner outperforms alternatives quantitatively (p95, RPS headroom, cost delta).\n"
+                "2. Trade-offs & failure modes to watch.\n"
+                "No analogies, no emojis, no conversational filler."
+            )
+        else:
+            prompt = (
+                f"{context_block}\n\n"
+                "Write a clear, natural explanation for a non-technical builder:\n"
+                "1. Two-sentence verdict on why this setup won for their app.\n"
+                "2. Walk through how it handles THEIR actual app features (use concrete examples from the user request/domain above—no generic food/shop analogies) in 3–4 short lines.\n"
+                "3. Two practical things to watch as the app grows.\n"
+                "No greetings, no emojis, no sign-offs, no Markdown comparison tables."
+            )
 
         messages = [
             SystemMessage(content=ENGINEER_EXPLAIN_PROMPT if is_engineer else CONSULTANT_SYSTEM_PROMPT),
@@ -121,16 +140,26 @@ Please provide a warm, user-friendly architectural explanation directly to the u
         ]
 
         explanation_text = None
+        provider_meta: Dict[str, Any] = {}
+        source = "fallback"
         if isinstance(self.provider_mgr, LLMProviderManager) and self.provider_mgr.is_llm_available():
-            explanation_text, _ = self.provider_mgr.invoke_with_fallback(
+            prose_temp = getattr(getattr(self.provider_mgr, "config", None), "responder_temperature", 0.4)
+            explanation_text, provider_meta = self.provider_mgr.invoke_with_fallback(
                 messages,
                 role="responder",
                 max_tokens=1024,
                 auto_continue=True,
+                temperature=prose_temp,
             )
-        if not explanation_text:
+            if explanation_text:
+                source = "llm"
+        elif not isinstance(self.provider_mgr, LLMProviderManager):
             explanation_text = self._invoke_with_failover(messages, max_tokens=1024)
+            if explanation_text:
+                source = "llm"
+
         if not explanation_text:
+            source = "fallback"
             explanation_text = self._deterministic_explanation(
                 winning_name=winning_name,
                 topology=topology,
@@ -164,6 +193,8 @@ Please provide a warm, user-friendly architectural explanation directly to the u
             "explanation": explanation_text,
             "suggested_queries": suggested_queries,
             "winning_name": winning_name,
+            "source": source,
+            "provider_meta": provider_meta,
         }
 
     def answer_doubt(

@@ -182,7 +182,14 @@ export async function getFollowupState(conversationId) {
   return await response.json();
 }
 
-export async function explainArchitectureDecision({ recommendation, workload, candidates = [], audienceMode = 'engineer' }) {
+export async function explainArchitectureDecision({
+  recommendation,
+  workload,
+  candidates = [],
+  audienceMode = 'engineer',
+  userPrompt = null,
+  appType = null,
+}) {
   const response = await apiFetch('/agent/explain', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -191,6 +198,8 @@ export async function explainArchitectureDecision({ recommendation, workload, ca
       workload,
       candidates,
       audience_mode: audienceMode,
+      ...(userPrompt ? { user_prompt: userPrompt } : {}),
+      ...(appType ? { app_type: appType } : {}),
     }),
   });
   if (!response.ok) {

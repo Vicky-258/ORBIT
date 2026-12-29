@@ -155,11 +155,20 @@ export default function ChatMessage({
             <OrbitLogo size={14} className="w-3.5 h-3.5 shrink-0" />
             <span>ORBIT Systems Architect</span>
           </div>
-          <span className="text-[11px] font-mono text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity">
-            {message.timestamp
-              ? new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-              : ''}
-          </span>
+          <div className="flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity">
+            {message.source && (
+              <span className="whitespace-nowrap">
+                {message.source === 'llm' || message.source === 'LLM'
+                  ? `Model: ${message.providerMeta?.model || 'LLM'}`
+                  : 'Deterministic Fallback'}
+              </span>
+            )}
+            <span>
+              {message.timestamp
+                ? new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : ''}
+            </span>
+          </div>
         </div>
 
         {/* Summary Card (Locked to exact vertical spine, no pl-10 gutter) */}

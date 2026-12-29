@@ -313,6 +313,7 @@ class LLMProviderManager:
         role: str = "responder",
         est_input_tokens: int = 0,
         max_tokens: Optional[int] = None,
+        temperature: Optional[float] = None,
     ) -> List[Tuple[str, BaseChatModel, ModelCandidate]]:
         """
         Returns ordered list of (model_key, bound_client, candidate) that are NOT in cooldown
@@ -356,7 +357,10 @@ class LLMProviderManager:
             client = cand.client
             if hasattr(client, "bind"):
                 try:
-                    client = client.bind(max_tokens=target_tokens)
+                    bind_kwargs: Dict[str, Any] = {"max_tokens": target_tokens}
+                    if temperature is not None:
+                        bind_kwargs["temperature"] = float(temperature)
+                    client = client.bind(**bind_kwargs)
                 except Exception:
                     pass
             available.append((key, client, cand))
@@ -388,6 +392,7 @@ class LLMProviderManager:
         role: str = "responder",
         max_tokens: Optional[int] = None,
         auto_continue: bool = True,
+        temperature: Optional[float] = None,
     ) -> Tuple[Optional[str], Dict[str, Any]]:
         """
         Invokes the best available model for `role` with per-model cooldowns, RPM/TPM pacing,
@@ -397,7 +402,12 @@ class LLMProviderManager:
             return None, {"error": "LLM unavailable", "attempts": []}
 
         est_in = self.usage_band.estimate_tokens(messages)
-        chain = self.get_model_chain(role=role, est_input_tokens=est_in, max_tokens=max_tokens)
+        chain = self.get_model_chain(
+            role=role,
+            est_input_tokens=est_in,
+            max_tokens=max_tokens,
+            temperature=temperature,
+        )
         attempts: List[Dict[str, Any]] = []
 
         for key, client, cand in chain:

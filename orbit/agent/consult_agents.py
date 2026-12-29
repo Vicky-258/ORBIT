@@ -542,11 +542,13 @@ class ArchitectResponderAgent:
                     pass
             return self._evidence_fallback(plan, evidence), {"mode": "evidence_fallback"}
 
+        prose_temp = getattr(getattr(provider_mgr, "config", None), "responder_temperature", 0.4)
         reply_text, meta = provider_mgr.invoke_with_fallback(
             messages,
             role="responder",
             max_tokens=max_tokens,
             auto_continue=True,
+            temperature=prose_temp,
         )
         if reply_text:
             return reply_text, meta
