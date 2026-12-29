@@ -39,6 +39,7 @@ export default function ChatMessage({
   onRerunPrompt,
   onRegenerate,
   hideOpenBlueprint = false,
+  isLastAssistant = true,
 }) {
   const isUser = message.sender === 'user';
   const [copied, setCopied] = useState(false);
@@ -124,6 +125,7 @@ export default function ChatMessage({
           suggestedActions={message.suggestedActions || []}
           selectedOptionId={message.selectedOptionId}
           isSubmitting={message.isSubmitting}
+          showProbes={isLastAssistant}
           onSelectOption={(qId, optId) =>
             onSelectFollowupOption && onSelectFollowupOption(message.id, qId, optId)
           }
@@ -264,7 +266,7 @@ export default function ChatMessage({
           </div>
         )}
 
-        {message.suggestedQueries && message.suggestedQueries.length > 0 && (
+        {isLastAssistant && message.suggestedQueries && message.suggestedQueries.length > 0 && (
           <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
             <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-[0.08em] block font-medium">
               Follow-up probes
@@ -560,8 +562,8 @@ export default function ChatMessage({
             </div>
           )}
 
-          {/* Interactive Suggested Doubts & Query Chips */}
-          {message.suggestedQueries && message.suggestedQueries.length > 0 && !message.isTyping && !message.isStreaming && (
+          {/* Interactive Suggested Doubts & Query Chips (final assistant message only) */}
+          {isLastAssistant && message.suggestedQueries && message.suggestedQueries.length > 0 && !message.isTyping && !message.isStreaming && (
             <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] space-y-2 animate-fadeIn">
               <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-[0.08em] block font-medium">
                 Follow-up probes

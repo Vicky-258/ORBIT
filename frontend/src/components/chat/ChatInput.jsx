@@ -25,7 +25,7 @@ export default function ChatInput({
   onChange,
   onSubmit,
   disabled = false,
-  placeholder = "Describe your app, scale, or ask a trade-off...",
+  placeholder = "Describe your system, load, or ask a trade-off question...",
   onSelectQuickPrompt = null,
   onRecallLastPrompt = null,
   pinnedContext = null,

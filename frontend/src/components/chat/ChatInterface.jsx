@@ -1172,10 +1172,15 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
             />
           ) : (
             <div className="max-w-[740px] w-full mx-auto flex-1 flex flex-col justify-start space-y-6 pb-8">
-              {messages.map((msg) => (
+              {messages.map((msg, idx) => {
+                const isLastAssistant =
+                  msg.sender === 'assistant' &&
+                  !messages.slice(idx + 1).some((m) => m.sender === 'assistant' && m.type !== 'status');
+                return (
                 <ChatMessage
                   key={msg.id}
                   message={msg}
+                  isLastAssistant={isLastAssistant}
                   onSelectOption={(opt) => handleSendMessage(opt)}
                   onSelectFollowupOption={handleSelectFollowupOption}
                   onSubmitFollowupFreeText={handleSubmitFollowupFreeText}
@@ -1189,7 +1194,8 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
                   onRegenerate={handleRegenerateResponse}
                   hideOpenBlueprint={embeddedInWorkbench}
                 />
-              ))}
+                );
+              })}
               <div ref={messagesEndRef} className="h-2" />
             </div>
           )}

@@ -4,6 +4,7 @@ import {
   Send,
   Loader2,
   ChevronRight,
+  Check,
 } from 'lucide-react';
 
 export default function FollowupClarification({
@@ -14,6 +15,7 @@ export default function FollowupClarification({
   onSelectOption,
   onSubmitFreeText,
   onTriggerSuggestedAction,
+  showProbes = true,
 }) {
   const [customText, setCustomText] = useState('');
   const [showFreeTextInput, setShowFreeTextInput] = useState(false);
@@ -31,10 +33,27 @@ export default function FollowupClarification({
     setShowFreeTextInput(false);
   };
 
+  const selectedOption =
+    clarification && selectedOptionId
+      ? clarification.options.find((o) => o.id === selectedOptionId)
+      : null;
+
   return (
     <div className="space-y-3 font-sans w-full">
-      {/* ── Compact 2×2 Clarification Card ── */}
-      {clarification && (
+      {/* ── Clarification Card (Collapses to a single muted row once answered) ── */}
+      {clarification && selectedOptionId && !isSubmitting && (
+        <div className="flex items-center gap-2 px-3 py-2 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs text-[var(--text-secondary)]">
+          <Check className="w-3.5 h-3.5 text-[var(--tel-pass)] shrink-0" strokeWidth={1.75} />
+          <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)] shrink-0">
+            Clarification:
+          </span>
+          <span className="text-[var(--text-primary)] font-medium truncate">
+            {selectedOption?.label || selectedOptionId}
+          </span>
+        </div>
+      )}
+
+      {clarification && (!selectedOptionId || isSubmitting) && (
         <div className="rounded-lg overflow-hidden border border-[var(--border-default)] bg-[var(--bg-surface)]">
           {/* Header Strip */}
           <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--border-subtle)]">
@@ -166,55 +185,28 @@ export default function FollowupClarification({
         </div>
       )}
 
-      {/* ── Suggested Next Investigations (Collapsed when required clarification is active) ── */}
-      {suggestedActions && suggestedActions.length > 0 && (() => {
-        const isRequiredActive = Boolean(clarification?.is_required && !selectedOptionId);
-        const showList = !isRequiredActive || exploreOpen;
-
-        return (
-          <div className="space-y-2 pt-0.5">
-            {isRequiredActive ? (
+      {/* ── Suggested Next Probes (suppressed on clarification turns; compact single-line chips) ── */}
+      {!clarification && showProbes && suggestedActions && suggestedActions.length > 0 && (
+        <div className="space-y-2 pt-0.5">
+          <span className="text-[10px] font-mono font-medium uppercase tracking-[0.08em] text-[var(--text-muted)] px-0.5 block">
+            Next probes
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {suggestedActions.map((action) => (
               <button
+                key={action.id}
                 type="button"
-                onClick={() => setExploreOpen((prev) => !prev)}
-                aria-expanded={exploreOpen}
-                className="flex items-center gap-1 px-0.5 text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+                disabled={isSubmitting}
+                onClick={() => onTriggerSuggestedAction && onTriggerSuggestedAction(action)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-active)] transition-colors text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap cursor-pointer"
               >
-                <ChevronRight className={`w-3 h-3 transition-transform ${exploreOpen ? 'rotate-90' : ''}`} strokeWidth={1.5} />
-                <span>Explore further ({suggestedActions.length})</span>
+                <span>{action.label}</span>
+                <ArrowRight className="w-3 h-3 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
               </button>
-            ) : (
-              <span className="text-[10px] font-mono font-medium uppercase tracking-[0.08em] text-[var(--text-muted)] px-0.5 block">
-                Next probes
-              </span>
-            )}
-
-            {showList && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {suggestedActions.map((action) => (
-                  <button
-                    key={action.id}
-                    type="button"
-                    disabled={isSubmitting}
-                    onClick={() => onTriggerSuggestedAction && onTriggerSuggestedAction(action)}
-                    className="px-3.5 py-2.5 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-active)] transition-colors text-left flex items-center justify-between gap-2 group cursor-pointer"
-                  >
-                    <div className="space-y-0.5 min-w-0">
-                      <div className="text-xs font-medium text-[var(--text-primary)] truncate">
-                        {action.label}
-                      </div>
-                      <div className="text-[11px] text-[var(--text-muted)] leading-snug line-clamp-1">
-                        {action.description}
-                      </div>
-                    </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] shrink-0" strokeWidth={1.5} />
-                  </button>
-                ))}
-              </div>
-            )}
+            ))}
           </div>
-        );
-      })()}
+        </div>
+      )}
     </div>
   );
 }

@@ -48,9 +48,14 @@ export default function ChatSidebar({
             Projects
           </span>
         ) : (
-          <div className="w-full flex justify-center">
-            <OrbitLogo size={18} className="w-4 h-4" />
-          </div>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title="Expand sidebar"
+            className="w-full flex justify-center p-1 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors cursor-pointer"
+          >
+            <PanelLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+          </button>
         )}
 
         <button
