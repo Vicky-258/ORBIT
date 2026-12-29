@@ -333,11 +333,16 @@ export default function ChatMessage({
           </div>
         </div>
 
-        {rationaleContent && (
+        {message.isExplaining && !rationaleContent ? (
+          <div className="flex items-center gap-2 py-2 text-xs font-mono text-[var(--text-muted)]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--tel-warn)] animate-pulse shrink-0" aria-hidden="true" />
+            <span>Synthesizing explanation for your workload...</span>
+          </div>
+        ) : rationaleContent ? (
           <div className="text-sm text-[var(--text-secondary)]">
             <MarkdownRenderer content={rationaleContent} isUser={false} />
           </div>
-        )}
+        ) : null}
 
         {isLastAssistant && message.suggestedQueries && message.suggestedQueries.length > 0 && (
           <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">

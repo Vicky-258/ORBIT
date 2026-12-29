@@ -1056,42 +1056,19 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
         })),
       };
 
-      // 1. Fetch explanation respecting active Engineer / Builder mode and merge into ONE single turn
-      let explanation = '';
-      let suggestedQueries = [];
-      let explainSource = null;
-      let explainProviderMeta = null;
-      try {
-        const explainRes = await explainArchitectureDecision({
-          recommendation: {
-            winner_name: winningName,
-            topology,
-            p95_latency_ms: winnerP95,
-            cost_usd_month: winnerCost,
-          },
-          workload: normalized.workload || {},
-          candidates: decisionContext.candidates,
-          audienceMode,
-          userPrompt: synthesisContextText || text,
-          appType: normalized.workload?.app_type || null,
-        });
-        explanation = explainRes.explanation || '';
-        suggestedQueries = explainRes.suggested_queries || [];
-        explainSource = explainRes.source || null;
-        explainProviderMeta = explainRes.provider_meta || null;
-      } catch (err) {
-        console.warn('Explain decision notice:', err);
-      }
-
+      // 1. Immediately render the unified Recommendation Card and open Split workspace
+      //    so the user never stares at STAGE 5/5 waiting on LLM explanation latency.
+      const recMsgId = `rec_${Date.now()}`;
       const botResponse = {
-        id: `rec_${Date.now()}`,
+        id: recMsgId,
         sender: 'assistant',
         type: 'recommendation',
         content: '',
-        explanation,
-        suggestedQueries,
-        source: explainSource,
-        providerMeta: explainProviderMeta,
+        explanation: '',
+        isExplaining: true,
+        suggestedQueries: [],
+        source: null,
+        providerMeta: null,
         recommendationData: {
           winningName,
           summary,
@@ -1121,6 +1098,58 @@ export default function ChatInterface({ embeddedInWorkbench = false }) {
         )
       );
       goToResults();
+
+      // 2. Fetch live explanation in the background and patch into the same unified turn
+      try {
+        const explainRes = await explainArchitectureDecision({
+          recommendation: {
+            winner_name: winningName,
+            topology,
+            p95_latency_ms: winnerP95,
+            cost_usd_month: winnerCost,
+          },
+          workload: normalized.workload || {},
+          candidates: decisionContext.candidates,
+          audienceMode,
+          userPrompt: synthesisContextText || text,
+          appType: normalized.workload?.app_type || null,
+        });
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === convId
+              ? {
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id === recMsgId
+                      ? {
+                          ...m,
+                          isExplaining: false,
+                          explanation: explainRes.explanation || '',
+                          suggestedQueries: explainRes.suggested_queries || [],
+                          source: explainRes.source || null,
+                          providerMeta: explainRes.provider_meta || null,
+                        }
+                      : m
+                  ),
+                }
+              : c
+          )
+        );
+      } catch (err) {
+        console.warn('Explain decision notice:', err);
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === convId
+              ? {
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id === recMsgId ? { ...m, isExplaining: false } : m
+                  ),
+                }
+              : c
+          )
+        );
+      }
     } catch (err) {
       console.error('Architecture analysis error logged to system:', err);
       setConversations((prev) =>
