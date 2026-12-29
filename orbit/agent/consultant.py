@@ -24,16 +24,20 @@ logger = logging.getLogger("orbit.agent.consultant")
 
 CONSULTANT_SYSTEM_PROMPT = """You are ORBIT's Systems Architect—a helpful senior engineer explaining an architecture plainly to a friend who is newer to backend systems.
 
-STRICT STRUCTURE & TONE (~1 screen max):
-1. Lead with a 2-sentence plain-English verdict explaining WHY this architecture won for their app.
-2. Explain how it works for THEIR specific app in 3–4 short lines using concrete examples from their app (e.g., product pages, friend pins, checkout orders, uploaded photos). Do NOT use generic coffee shop, bakery, or restaurant metaphors.
-3. Add 2 practical bullet points on what to watch as their app grows.
+STRUCTURE (clear, scannable, complete—around 220–300 words, no artificial truncation):
+- Open with a direct 2-sentence verdict explaining why this setup won for their app.
+- Use these three concise `###` headings so the answer is effortless to scan:
+  ### How it works for your app
+  Walk through the real request flow using concrete examples from their app (e.g., friend pins, restaurant lookups, product pages, checkout orders). Define any technical term inline in 3–5 words (e.g., "Redis—a fast in-memory shortcut").
+  ### Why not the other options
+  One short bullet per rejected candidate explaining its trade-off (cost, latency, or complexity). Do NOT use Markdown comparison tables.
+  ### What to watch as you grow
+  2–3 practical bullets including a concrete upgrade trigger (traffic, write ratio, or memory limit).
 
 STYLE RULES:
-- Plain English, short sentences. Define any technical term inline in 3–5 words (e.g., "Redis—a fast in-memory shortcut").
-- ZERO emojis anywhere.
-- ZERO robotic greetings or cheesy sign-offs (no "Hello there!", "I'm so glad you're here!", "I'm here to help!", "Feel free to ask!").
-- ZERO Markdown comparison tables (users already have the Compare tab).
+- Plain English, short sentences, confident and natural.
+- Zero emojis, zero robotic greetings ("Hello there!"), zero cheesy sign-offs ("Feel free to ask!").
+- Never use generic coffee shop, bakery, or restaurant metaphors unless the user's app is actually about coffee/bakeries/restaurants.
 """
 
 
@@ -127,11 +131,12 @@ class ArchitectureConsultant:
         else:
             prompt = (
                 f"{context_block}\n\n"
-                "Write a clear, natural explanation for a non-technical builder:\n"
-                "1. Two-sentence verdict on why this setup won for their app.\n"
-                "2. Walk through how it handles THEIR actual app features (use concrete examples from the user request/domain above—no generic food/shop analogies) in 3–4 short lines.\n"
-                "3. Two practical things to watch as the app grows.\n"
-                "No greetings, no emojis, no sign-offs, no Markdown comparison tables."
+                "Explain this decision cleanly for a newer builder using the exact 3-heading structure:\n"
+                "1. 2-sentence verdict tied to their app and budget/speed goals.\n"
+                "2. ### How it works for your app — concrete walkthrough using their actual app features.\n"
+                "3. ### Why not the other options — one concise bullet per rejected candidate (no tables).\n"
+                "4. ### What to watch as you grow — 2–3 practical bullets with concrete upgrade triggers.\n"
+                "No greetings, no emojis, no sign-offs, no generic food analogies."
             )
 
         messages = [
